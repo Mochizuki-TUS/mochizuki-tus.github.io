@@ -36,7 +36,7 @@
       pred: mean,                                   /* 事後予測 p(x=1|D) は事後平均に等しい */
       sd: Math.sqrt(D.variance),
       ml: N > 0 ? m / N : null,                     /* 最尤推定 m/N */
-      mlNote: N > 0 ? '' : 'N = 0 では m/N が定義できません（0/0）．',
+      mlNote: N > 0 ? '' : 'm/N is undefined when N = 0 (0/0).',
       ci: [D.ppf((1 - level) / 2), D.ppf(1 - (1 - level) / 2)], level: level,
       w: N / (a + b + N)                            /* 事後平均 = w·(m/N) + (1−w)·a/(a+b) */
     };
@@ -45,13 +45,13 @@
     if (aN > 1 && bN > 1) { r.map = (aN - 1) / (aN + bN - 2); r.mapNote = ''; }
     else if (aN >= 1 && bN >= 1 && aN + bN > 2) {
       r.map = (aN - 1) / (aN + bN - 2); r.mapEdge = true;
-      r.mapNote = (bN === 1 ? 'b+l = 1 なので密度は端 μ = 1 で最大です' : 'a+m = 1 なので密度は端 μ = 0 で最大です') + '（公式の値もこの端に一致します）．';
+      r.mapNote = (bN === 1 ? 'b+l = 1, so the density is maximal at the endpoint μ = 1' : 'a+m = 1, so the density is maximal at the endpoint μ = 0') + ' (the formula value also coincides with this endpoint).';
     } else {
       r.map = null;
-      if (aN === 1 && bN === 1) r.mapNote = '事後分布が一様なので，最大の点は 1 つに決まりません．';
-      else if (aN < 1 && bN < 1) r.mapNote = 'a+m < 1 かつ b+l < 1 なので，密度は両端 μ = 0，1 で発散し，内部に最大がありません．';
-      else if (aN < 1) r.mapNote = 'a+m < 1 なので，密度は端 μ = 0 で発散し，公式 (a+m−1)/(a+b+N−2) は使えません．';
-      else r.mapNote = 'b+l < 1 なので，密度は端 μ = 1 で発散し，公式 (a+m−1)/(a+b+N−2) は使えません．';
+      if (aN === 1 && bN === 1) r.mapNote = 'The posterior is uniform, so the maximum is not a single point.';
+      else if (aN < 1 && bN < 1) r.mapNote = 'a+m < 1 and b+l < 1, so the density diverges at both endpoints μ = 0 and 1 and has no interior maximum.';
+      else if (aN < 1) r.mapNote = 'a+m < 1, so the density diverges at the endpoint μ = 0 and the formula (a+m−1)/(a+b+N−2) cannot be used.';
+      else r.mapNote = 'b+l < 1, so the density diverges at the endpoint μ = 1 and the formula (a+m−1)/(a+b+N−2) cannot be used.';
     }
     return r;
   }
@@ -110,7 +110,7 @@
     var z = C.normInv(1 - (1 - level) / 2);
     var predVar = sigma * sigma + varN;
     return {
-      N: N, xbar: xbar, ml: xbar, mlNote: N ? '' : 'N = 0 では標本平均が定義できません．',
+      N: N, xbar: xbar, ml: xbar, mlNote: N ? '' : 'The sample mean is undefined when N = 0.',
       mu0: mu0, sigma0: sigma0, sigma: sigma,
       muN: muN, varN: varN, sigmaN: Math.sqrt(varN),
       w: N * sigma0 * sigma0 / (N * sigma0 * sigma0 + sigma * sigma),   /* μN = w x̄ + (1−w) μ0 */

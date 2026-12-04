@@ -33,30 +33,30 @@
 
   /* 分布族の定義．params：key，表示名（HTML），範囲，刻み，既定値．type:'int' は整数，'list' は選択肢 */
   var FAMILIES = {
-    binomial: { label: '二項分布', discrete: true, variable: 'x', params: [
-      { key: 'N', label: '試行の回数 <i>N</i>', min: 1, max: 200, step: 1, value: 20, type: 'int' },
-      { key: 'mu', label: '成功の確率 <i>μ</i>', min: 0, max: 1, step: 0.01, value: 0.3 }] },
-    poisson: { label: 'Poisson 分布', discrete: true, variable: 'x', params: [
-      { key: 'lambda', label: '平均の回数 <i>λ</i>', min: 0.1, max: 60, step: 0.1, value: 4 }] },
-    gauss: { label: 'Gauss 分布', discrete: false, variable: 'x', params: [
-      { key: 'mu', label: '平均 <i>μ</i>', min: -5, max: 5, step: 0.1, value: 0 },
-      { key: 'sigma', label: '標準偏差 <i>σ</i>', min: 0.1, max: 5, step: 0.05, value: 1 }] },
-    cauchy: { label: 'Cauchy 分布（Lorentz 型）', discrete: false, variable: 'x', params: [
-      { key: 'x0', label: '中心 <i>x</i><sub>0</sub>', min: -5, max: 5, step: 0.1, value: 0 },
-      { key: 'gamma', label: '半値半幅 <i>γ</i>', min: 0.1, max: 5, step: 0.05, value: 1 }] },
-    gamma: { label: 'Gamma 分布', discrete: false, variable: 'x', params: [
-      { key: 'a', label: '形 <i>a</i>', min: 0.2, max: 20, step: 0.1, value: 2 },
-      { key: 'b', label: '率 <i>b</i>', min: 0.1, max: 10, step: 0.1, value: 1 }] },
-    beta: { label: 'Beta 分布', discrete: false, variable: 'x', params: [
+    binomial: { label: 'Binomial distribution', discrete: true, variable: 'x', params: [
+      { key: 'N', label: 'number of trials <i>N</i>', min: 1, max: 200, step: 1, value: 20, type: 'int' },
+      { key: 'mu', label: 'success probability <i>μ</i>', min: 0, max: 1, step: 0.01, value: 0.3 }] },
+    poisson: { label: 'Poisson distribution', discrete: true, variable: 'x', params: [
+      { key: 'lambda', label: 'mean count <i>λ</i>', min: 0.1, max: 60, step: 0.1, value: 4 }] },
+    gauss: { label: 'Gaussian distribution', discrete: false, variable: 'x', params: [
+      { key: 'mu', label: 'mean <i>μ</i>', min: -5, max: 5, step: 0.1, value: 0 },
+      { key: 'sigma', label: 'standard deviation <i>σ</i>', min: 0.1, max: 5, step: 0.05, value: 1 }] },
+    cauchy: { label: 'Cauchy distribution (Lorentz form)', discrete: false, variable: 'x', params: [
+      { key: 'x0', label: 'center <i>x</i><sub>0</sub>', min: -5, max: 5, step: 0.1, value: 0 },
+      { key: 'gamma', label: 'half width at half maximum <i>γ</i>', min: 0.1, max: 5, step: 0.05, value: 1 }] },
+    gamma: { label: 'Gamma distribution', discrete: false, variable: 'x', params: [
+      { key: 'a', label: 'shape <i>a</i>', min: 0.2, max: 20, step: 0.1, value: 2 },
+      { key: 'b', label: 'rate <i>b</i>', min: 0.1, max: 10, step: 0.1, value: 1 }] },
+    beta: { label: 'Beta distribution', discrete: false, variable: 'x', params: [
       { key: 'a', label: '<i>a</i>', min: 0.2, max: 20, step: 0.1, value: 2 },
       { key: 'b', label: '<i>b</i>', min: 0.2, max: 20, step: 0.1, value: 5 }] },
-    studentT: { label: 'Student の t 分布', discrete: false, variable: 'x', params: [
-      { key: 'nu', label: '自由度 <i>ν</i>', type: 'list', list: NU_LIST, value: 3 },
-      { key: 'mu', label: '位置 <i>μ</i>', min: -5, max: 5, step: 0.1, value: 0 },
-      { key: 's', label: '尺度 <i>s</i>', min: 0.1, max: 5, step: 0.05, value: 1 }] },
-    weibull: { label: 'Weibull 分布', discrete: false, variable: 's', params: [
-      { key: 'm', label: 'Weibull 係数 <i>m</i>', min: 0.5, max: 30, step: 0.1, value: 5 },
-      { key: 's0', label: '尺度 <i>s</i><sub>0</sub>', min: 0.2, max: 5, step: 0.05, value: 1 }] }
+    studentT: { label: 'Student’s t distribution', discrete: false, variable: 'x', params: [
+      { key: 'nu', label: 'degrees of freedom <i>ν</i>', type: 'list', list: NU_LIST, value: 3 },
+      { key: 'mu', label: 'location <i>μ</i>', min: -5, max: 5, step: 0.1, value: 0 },
+      { key: 's', label: 'scale <i>s</i>', min: 0.1, max: 5, step: 0.05, value: 1 }] },
+    weibull: { label: 'Weibull distribution', discrete: false, variable: 's', params: [
+      { key: 'm', label: 'Weibull modulus <i>m</i>', min: 0.5, max: 30, step: 0.1, value: 5 },
+      { key: 's0', label: 'scale <i>s</i><sub>0</sub>', min: 0.2, max: 5, step: 0.05, value: 1 }] }
   };
   var ORDER = ['binomial', 'poisson', 'gauss', 'cauchy', 'gamma', 'beta', 'studentT', 'weibull'];
 
@@ -85,7 +85,7 @@
       case 'studentT': return C.dist.studentT({ nu: p.nu, mu: p.mu, s: p.s });
       case 'weibull': return C.dist.weibull({ m: p.m, s0: p.s0 });
     }
-    throw new Error('未知の分布：' + fam);
+    throw new Error('Unknown distribution: ' + fam);
   }
 
   /* ---------------- 形の情報：最頻値と半値全幅 ---------------- */
@@ -98,30 +98,30 @@
       case 'gauss': return { mode: p.mu, note: '' };
       case 'cauchy': return { mode: p.x0, note: '' };
       case 'studentT': return { mode: p.mu, note: '' };
-      case 'gamma': return p.a > 1 ? { mode: (p.a - 1) / p.b, note: '' } : { mode: null, note: p.a === 1 ? '最大は端 x = 0 にあります．' : 'a < 1 では x → 0 で密度が発散します．' };
+      case 'gamma': return p.a > 1 ? { mode: (p.a - 1) / p.b, note: '' } : { mode: null, note: p.a === 1 ? 'The maximum is at the edge x = 0.' : 'For a < 1 the density diverges as x → 0.' };
       case 'beta':
         if (p.a > 1 && p.b > 1) return { mode: (p.a - 1) / (p.a + p.b - 2), note: '' };
-        return { mode: null, note: 'a > 1 かつ b > 1 でないと，内部に最大がありません（端で最大または発散）．' };
-      case 'weibull': return p.m > 1 ? { mode: p.s0 * Math.pow((p.m - 1) / p.m, 1 / p.m), note: '' } : { mode: null, note: p.m === 1 ? '最大は端 s = 0 にあります．' : 'm < 1 では s → 0 で密度が発散します．' };
+        return { mode: null, note: 'Unless a > 1 and b > 1, there is no interior maximum (the maximum is at an edge, or the density diverges).' };
+      case 'weibull': return p.m > 1 ? { mode: p.s0 * Math.pow((p.m - 1) / p.m, 1 / p.m), note: '' } : { mode: null, note: p.m === 1 ? 'The maximum is at the edge s = 0.' : 'For m < 1 the density diverges as s → 0.' };
       /* (N+1)μ や λ が整数のときは，隣り合う 2 つの整数が同じ確率で最大になる（最頻値が 2 つ）．大きい方を返し，note に書く */
       case 'binomial': {
         var y = (p.N + 1) * p.mu, k = Math.floor(y + 1e-9);
         var tie = p.mu > 0 && p.mu < 1 && Math.abs(y - Math.round(y)) < 1e-9 && k >= 1 && k <= p.N;
-        return { mode: Math.min(p.N, k), note: tie ? (k - 1) + ' と ' + k + ' が同じ確率で最大です（(N + 1)μ が整数）．' : '' }; }
+        return { mode: Math.min(p.N, k), note: tie ? (k - 1) + ' and ' + k + ' have the same maximal probability ((N + 1)μ is an integer).' : '' }; }
       case 'poisson': {
         var L = Math.floor(p.lambda + 1e-9), tieP = L >= 1 && Math.abs(p.lambda - Math.round(p.lambda)) < 1e-9;
-        return { mode: L, note: tieP ? (L - 1) + ' と ' + L + ' が同じ確率で最大です（λ が整数）．' : '' }; }
+        return { mode: L, note: tieP ? (L - 1) + ' and ' + L + ' have the same maximal probability (λ is an integer).' : '' }; }
     }
     return { mode: null, note: '' };
   }
   /* 半値全幅：Gauss・Cauchy・t は解析式，他（単峰で内部に最大があるもの）は二分法．離散分布は定義しない */
   function fwhm(fam, p) {
     p = clampParams(fam, p);
-    if (FAMILIES[fam].discrete) return { value: null, note: '離散分布では半値全幅を定義しません．', method: '' };
+    if (FAMILIES[fam].discrete) return { value: null, note: 'The FWHM is not defined for a discrete distribution.', method: '' };
     if (fam === 'gauss') return { value: FW_GAUSS * p.sigma, note: '', method: '2√(2 ln 2) σ' };
     if (fam === 'cauchy') return { value: 2 * p.gamma, note: '', method: '2γ' };
     if (fam === 'studentT') return { value: p.s * tFwhmFactor(p.nu), note: '', method: '2s√(ν(2^{2/(ν+1)} − 1))' };
-    var mo = modeOf(fam, p); if (mo.mode === null) return { value: null, note: '最大が定義域の端にあるため，半値全幅を定義しません．', method: '' };
+    var mo = modeOf(fam, p); if (mo.mode === null) return { value: null, note: 'The FWHM is not defined because the maximum lies at an edge of the domain.', method: '' };
     var D = make(fam, p), half = D.pdf(mo.mode) / 2, lo = D.support[0];
     var hiEnd = D.ppf(1 - 1e-12); if (!isFinite(hiEnd)) hiEnd = mo.mode + 1e6;
     function bis(a, b) { /* f(a) と f(b) の符号が違う区間で pdf − half = 0 */
@@ -130,18 +130,18 @@
       return 0.5 * (a + b);
     }
     var xl = bis(lo, mo.mode), xr = bis(mo.mode, (fam === 'beta') ? 1 : hiEnd);
-    return { value: xr - xl, left: xl, right: xr, note: '', method: '二分法' };
+    return { value: xr - xl, left: xl, right: xr, note: '', method: 'bisection' };
   }
   /* 2 つ目の分布（gauss・cauchy・studentT）の尺度を変えて半値全幅を target にそろえる．位置は loc */
   function matchFWHM(fam, p, target, loc) {
     var q = clampParams(fam, p), note = '';
-    if (!(target > 0)) return { params: q, ok: false, note: '1 つ目の分布の半値全幅が定義されていません．' };
+    if (!(target > 0)) return { params: q, ok: false, note: 'The FWHM of the first distribution is not defined.' };
     if (fam === 'gauss') { q.sigma = target / FW_GAUSS; if (loc != null) q.mu = loc; }
     else if (fam === 'cauchy') { q.gamma = target / 2; if (loc != null) q.x0 = loc; }
     else if (fam === 'studentT') { q.s = target / tFwhmFactor(q.nu); if (loc != null) q.mu = loc; }
-    else return { params: q, ok: false, note: '半値全幅をそろえられるのは Gauss・Cauchy・t 分布です．' };
+    else return { params: q, ok: false, note: 'The FWHM can be matched only for Gaussian, Cauchy, and t distributions.' };
     var r = clampParams(fam, q), ok = true;
-    Object.keys(r).forEach(function (k) { if (Math.abs(r[k] - q[k]) > 1e-12) { ok = false; note = 'パラメーターの範囲を超えるので，範囲の端に丸めました．'; } });
+    Object.keys(r).forEach(function (k) { if (Math.abs(r[k] - q[k]) > 1e-12) { ok = false; note = 'The value exceeded the parameter range, so it was clipped to the edge of the range.'; } });
     return { params: q, clamped: r, ok: ok, note: note };
   }
 

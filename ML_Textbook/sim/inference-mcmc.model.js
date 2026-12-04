@@ -70,7 +70,7 @@
       };
       T.plotRange = [m1 - 4.5 * SIG_MIX, m2 + 4.5 * SIG_MIX];
       T.gridRange = [m1 - 10 * SIG_MIX, m2 + 10 * SIG_MIX];
-      T.label = '双峰（w = ' + w + '，d = ' + d + '）';
+      T.label = 'Bimodal (w = ' + w + ', d = ' + d + ')';
     } else if (kind === 'well') {
       var bb = prm.b;
       T.support = [-Infinity, Infinity];
@@ -80,7 +80,7 @@
       var xp = Math.sqrt(1 + Math.sqrt(12 / bb)), xg = Math.sqrt(1 + Math.sqrt(46 / bb));
       T.plotRange = [-xp, xp];
       T.gridRange = [-xg, xg];
-      T.label = '二重井戸（b = ' + bb + '）';
+      T.label = 'Double well (b = ' + bb + ')';
     } else throw new Error('unknown target ' + kind);
     buildGrid(T);
     T.modes = findModes(T);
@@ -164,7 +164,7 @@
       if (!q.trunc) {
         var out = outsideMass(T, q);
         if (out > 0) return { Elp: -Infinity, Elq: -0.5 * (1 + LN2PI) - Math.log(q.s), H: 0.5 * (1 + LN2PI) + Math.log(q.s), elbo: -Infinity, klqp: Infinity, outside: out,
-          reason: 'q が 0 < x < 1 の外に確率 ' + out.toPrecision(3) + ' を置き，そこでは p̃ = 0（ln p̃ = −∞）なので KL(q‖p) = ∞，ELBO = −∞ です．' };
+          reason: 'q puts probability ' + out.toPrecision(3) + ' outside 0 < x < 1, where p̃ = 0 (ln p̃ = −∞), so KL(q‖p) = ∞ and ELBO = −∞.' };
       }
       /* 標的の格子の上で，切断した q を格子で正規化する */
       var g = T.grid, n = g.x.length, lq = new Array(n), terms = [];
@@ -201,7 +201,7 @@
   /* Laplace 近似：選んだモード x* で ln p̃ を 2 次まで展開．q = 𝒩(x*, 1/A)，A = −(d²/dx²) ln p̃ |_{x*}．
      周辺尤度の近似 ln Z_Laplace = ln p̃(x*) + ½ ln(2π/A)．（変数名は A だが，画面と本文の記号は曲率 Λ．第20章） */
   function laplace(T, idx) {
-    if (!T.modes.length) return { ok: false, reason: '内部に極大（モード）がありません．' };
+    if (!T.modes.length) return { ok: false, reason: 'There is no interior maximum (mode).' };
     var k = Math.max(0, Math.min(T.modes.length - 1, idx | 0)), md = T.modes[k];
     return { ok: true, index: k, mode: md.x, A: md.A, mean: md.x, var: 1 / md.A, sd: Math.sqrt(1 / md.A), lnZ: md.lp + 0.5 * (LN2PI - Math.log(md.A)), lpMode: md.lp };
   }
@@ -389,7 +389,7 @@
     var means = cs.map(C.mean), grand = C.mean(means), B = 0;
     means.forEach(function (m) { B += (m - grand) * (m - grand); }); B *= n / (Mn - 1);
     var Wv = C.mean(cs.map(function (c) { return C.variance(c, 1); }));
-    if (!(Wv > 0)) return { rhat: null, W: Wv, B: B, varPlus: null, M: Mn, n: n, reason: '連鎖内の分散が 0 です（すべて棄却されて動いていない連鎖があります）．' };
+    if (!(Wv > 0)) return { rhat: null, W: Wv, B: B, varPlus: null, M: Mn, n: n, reason: 'The within-chain variance is 0 (some chain rejected every proposal and did not move).' };
     var vp = (n - 1) / n * Wv + B / n;
     return { rhat: Math.sqrt(vp / Wv), W: Wv, B: B, varPlus: vp, M: Mn, n: n };
   }

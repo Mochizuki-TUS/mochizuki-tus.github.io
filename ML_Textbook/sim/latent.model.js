@@ -35,27 +35,27 @@
      ================================================================= */
   var PRESETS = {
     separated: {
-      label: '分離', K: 3,
+      label: 'Separated', K: 3,
       comps: [{ w: 1 / 3, m: [-2.0, -1.2], s: [0.55, 0.55], th: 0 }, { w: 1 / 3, m: [2.0, -1.0], s: [0.55, 0.55], th: 0 }, { w: 1 / 3, m: [0.0, 2.0], s: [0.55, 0.55], th: 0 }],
       anchors: [[-2.0, -1.2], [0.0, -1.1], [0.0, 2.0]]
     },
     overlap: {
-      label: '重なり', K: 2,
+      label: 'Overlapping', K: 2,
       comps: [{ w: 0.55, m: [-1.0, -0.4], s: [0.9, 0.6], th: 20 }, { w: 0.45, m: [1.2, 0.6], s: [0.7, 0.7], th: 0 }],
       anchors: [[-1.0, -0.4], [0.1, 0.1], [1.2, 0.6]]
     },
     elongated: {
-      label: '細長い', K: 2,
+      label: 'Elongated', K: 2,
       comps: [{ w: 0.5, m: [-0.7, 0.7], s: [1.7, 0.22], th: 45 }, { w: 0.5, m: [0.7, -0.7], s: [1.7, 0.22], th: 45 }],
       anchors: [[-0.7, 0.7], [0.0, 0.0], [0.7, -0.7]]
     },
     sizes: {
-      label: '大きさが違う', K: 2,
+      label: 'Different sizes', K: 2,
       comps: [{ w: 0.8, m: [-0.6, 0.0], s: [1.25, 1.25], th: 0 }, { w: 0.2, m: [1.6, 0.4], s: [0.22, 0.22], th: 0 }],
       anchors: [[-0.6, 0.0], [1.0, 0.3], [1.6, 0.4]]
     },
     degenerate: {
-      label: '退化の例', K: 2,
+      label: 'Degenerate example', K: 2,
       comps: [{ w: 1, m: [0.0, 0.0], s: [0.8, 0.6], th: 30 }],
       outliers: [[3.6, 3.0]],
       anchors: [[0.0, 0.0], [1.2, 0.8], [3.6, 3.0]],
@@ -67,7 +67,7 @@
   function rot(th) { var a = th * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; }
   /* 生成．戻り値 {X（N×2）, label（真の成分の番号．外れ点は −1）, anchors（代表 3 点の添字）, outlierIndex} */
   function makeData(key, rng, N) {
-    var P = PRESETS[key]; if (!P) throw new Error('未知のデータ ' + key);
+    var P = PRESETS[key]; if (!P) throw new Error('Unknown data ' + key);
     N = Math.round(C.clamp(N, LIMITS.N[0], LIMITS.N[1]));
     var nOut = P.outliers ? P.outliers.length : 0, nIn = N - nOut;
     var counts = P.comps.map(function (c) { return Math.round(c.w * nIn); });
@@ -170,13 +170,13 @@
   /* E ステップ：ln ρ_nk = ln π_k + ln N(x_n|μ_k,Σ_k)，γ_nk = exp(ln ρ_nk − LSE_n)，ln p = Σ_n LSE_n */
   function eStep(X, p) {
     var K = p.K, Ls = [], k, n;
-    for (k = 0; k < K; k++) { var L = chol2(p.Sigma[k]); if (!L) return { ok: false, reason: '成分 ' + (k + 1) + ' の共分散行列が正定値ではありません（Cholesky 分解ができません）．', k: k }; Ls.push(L); }
+    for (k = 0; k < K; k++) { var L = chol2(p.Sigma[k]); if (!L) return { ok: false, reason: 'The covariance matrix of component ' + (k + 1) + ' is not positive definite (the Cholesky decomposition fails).', k: k }; Ls.push(L); }
     var gamma = [], logRho = [], lse = [], ll = 0;
     for (n = 0; n < X.length; n++) {
       var r = [];
       for (k = 0; k < K; k++) r.push((p.pi[k] > 0 ? Math.log(p.pi[k]) : -Infinity) + logGauss2(X[n], p.mu[k], Ls[k]));
       var s = C.logsumexp(r);
-      if (!isFinite(s)) return { ok: false, reason: '点 ' + (n + 1) + ' の確率が 0 に丸まりました（どの成分からも遠すぎます）．' };
+      if (!isFinite(s)) return { ok: false, reason: 'The probability of point ' + (n + 1) + ' rounded to 0 (it is too far from every component).' };
       logRho.push(r); lse.push(s); ll += s;
       gamma.push(r.map(function (v) { return Math.exp(v - s); }));
     }
@@ -194,7 +194,7 @@
       for (n = 0; n < N; n++) { var g = gamma[n][k]; s += g; sx += g * X[n][0]; sy += g * X[n][1]; }
       Nk.push(s);
       if (!(s > 1e-12)) {           /* どの点も担当していない成分：前の値を残し，π_k = N_k/N */
-        notes.push('成分 ' + (k + 1) + ' の N_k が ' + (s === 0 ? '0' : s.toExponential(1)) + ' で，どの点もほとんど担当していません（平均・共分散は前の値のまま）．');
+        notes.push('Component ' + (k + 1) + ' has N_k = ' + (s === 0 ? '0' : s.toExponential(1)) + ' and takes almost no points (its mean and covariance keep their previous values).');
         var pv = opt.prev;
         mu.push(pv ? pv.mu[k].slice() : [0, 0]); Sigma.push(pv ? [pv.Sigma[k][0].slice(), pv.Sigma[k][1].slice()] : [[1, 0], [0, 1]]);
         pi.push(s / N); floored.push(false); minVar.push(pv ? eig2(pv.Sigma[k]).values[1] : 1); continue;
@@ -254,7 +254,7 @@
       if (st.stop) return false;
       if (method === 'gmm') {
         var e = eStep(X, st.params);
-        if (!e.ok) { st.stop = { kind: 'error', text: '計算を止めました：' + e.reason }; return false; }
+        if (!e.ok) { st.stop = { kind: 'error', text: 'Computation stopped: ' + e.reason }; return false; }
         st.gamma = e.gamma; st.lastE = e; st.ll = e.logLik; st.eParams = copyParams(st.params);
       } else {
         var a = kmeansAssign(X, st.params.mu);
@@ -275,19 +275,19 @@
           var d = m.degenerate;
           st.stop = {
             kind: 'degenerate', k: d.k, minVar: d.minVar, mu: d.mu,
-            text: 'M ステップの結果，成分 ' + (d.k + 1) + ' の共分散行列の最小の固有値（その向きの分散）が ' + fmtE(d.minVar) + ' になり，下限なしのときの停止の目安 ' + fmtE(LIMITS.collapseVar) + ' を下回りました．この成分は 1 点（または 1 本の直線）に縮みかけていて，続けると対数尤度はいくらでも大きくなります（発散）．この更新は採用せずに止めました．分散の下限を入れて，同じ seed でやり直してください．'
+            text: 'After the M step, the smallest eigenvalue of the covariance matrix of component ' + (d.k + 1) + ' (the variance in that direction) became ' + fmtE(d.minVar) + ', below the stopping threshold ' + fmtE(LIMITS.collapseVar) + ' used when there is no floor. This component is collapsing onto a single point (or a single line), and if you continue the log-likelihood grows without bound (it diverges). This update was not accepted and the run was stopped. Turn on the variance floor and start over with the same seed.'
           };
           st.lastM = m; return false;
         }
         st.prevParams = st.params; st.params = m.params; st.lastM = m; st.iter++;
         var e2 = eStep(X, st.params);
-        if (!e2.ok) { st.stop = { kind: 'error', text: '計算を止めました：' + e2.reason }; return false; }
+        if (!e2.ok) { st.stop = { kind: 'error', text: 'Computation stopped: ' + e2.reason }; return false; }
         st.ll = e2.logLik; st.llBefore = before;
         st.hist.push({ iter: st.iter, half: 'M', value: e2.logLik });
         var inc = e2.logLik - before;
         if (Math.abs(inc) <= LIMITS.tolRel * (Math.abs(e2.logLik) + 1)) st.converged = true;
         st.lastInc = inc;
-        if (!isFinite(e2.logLik)) { st.stop = { kind: 'error', text: '計算を止めました：対数尤度が有限ではありません．' }; return false; }
+        if (!isFinite(e2.logLik)) { st.stop = { kind: 'error', text: 'Computation stopped: the log-likelihood is not finite.' }; return false; }
         st.phase = 'E'; return true;
       }
       var u = kmeansUpdate(X, st.r, st.params.K, st.params.mu);
@@ -300,7 +300,7 @@
     /* 1 反復：E → M（k-means は 割り当て → 平均の更新）．収束・停止・上限なら false */
     function iterate() {
       if (st.stop || st.converged) return false;
-      if (st.iter >= LIMITS.maxIter) { st.stop = { kind: 'limit', text: '反復の上限（' + LIMITS.maxIter + ' 回）に達したので止めました．' }; return false; }
+      if (st.iter >= LIMITS.maxIter) { st.stop = { kind: 'limit', text: 'Stopped because the iteration limit (' + LIMITS.maxIter + ') was reached.' }; return false; }
       if (st.phase === 'E') { if (!E()) return false; if (method === 'kmeans' && st.converged) return false; }
       if (!Mst()) return false;
       return !st.converged;
@@ -337,7 +337,7 @@
     Y.forEach(function (r) { mu[0] += r[0] / N; mu[1] += r[1] / N; });
     Y.forEach(function (r) { v[0] += sq(r[0] - mu[0]) / N; v[1] += sq(r[1] - mu[1]) / N; });
     var sd = [Math.sqrt(v[0]), Math.sqrt(v[1])];
-    if (!(sd[0] > 0) || !(sd[1] > 0)) return { X: Y, sd: null, reason: '分散が 0 の列があるので標準化できません．' };
+    if (!(sd[0] > 0) || !(sd[1] > 0)) return { X: Y, sd: null, reason: 'A column has zero variance, so standardization is impossible.' };
     return { X: Y.map(function (r) { return [r[0] / sd[0], r[1] / sd[1]]; }), sd: sd };
   }
   /* PCA の本体（どの次元でも）．中心化した X を SVD し，λ_i = s_i²/N．
@@ -382,9 +382,9 @@
   var SPEC = {
     nu0: 200, nu1: 1100,
     comps: [
-      { name: '成分 1', peaks: [[320, 18, 1.0], [610, 25, 0.55]] },
-      { name: '成分 2', peaks: [[480, 20, 0.9], [820, 30, 0.7]] },
-      { name: '成分 3', peaks: [[700, 35, 0.8], [1000, 22, 0.5]] }
+      { name: 'Component 1', peaks: [[320, 18, 1.0], [610, 25, 0.55]] },
+      { name: 'Component 2', peaks: [[480, 20, 0.9], [820, 30, 0.7]] },
+      { name: 'Component 3', peaks: [[700, 35, 0.8], [1000, 22, 0.5]] }
     ],
     I: [0.7, 1.3]
   };

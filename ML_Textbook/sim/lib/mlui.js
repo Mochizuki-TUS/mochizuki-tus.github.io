@@ -747,7 +747,7 @@
   MLUI.guardFinite = function (values, msgEl, what) {
     var ok = true;
     (function walk(v) { if (!ok) return; if (typeof v === 'number') { if (!isFinite(v)) ok = false; } else if (v && v.length !== undefined) for (var i = 0; i < v.length; i++) walk(v[i]); })(values);
-    if (!ok) MLUI.status(msgEl, '計算を止めました：' + (what || '計算結果') + 'に NaN または無限大が出ました．パラメーター（学習率・幅など）を小さくして，やり直してください．', 'warn');
+    if (!ok) MLUI.status(msgEl, 'Calculation stopped: ' + (what || 'the result') + ' became NaN or infinite. Reduce the parameters (learning rate, width, etc.) and try again.', 'warn');
     return ok;
   };
 
@@ -756,7 +756,7 @@
   MLUI.seedBox = function (opt) {
     var id = MLUI.uid('seed'), def = opt.defaultSeed != null ? opt.defaultSeed : opt.value;
     var wrap = MLUI.el('div', 'ctl seedbox');
-    var lab = MLUI.el('label', 'ctlhead', '乱数の seed'); lab.setAttribute('for', id);
+    var lab = MLUI.el('label', 'ctlhead', 'Random-number seed'); lab.setAttribute('for', id);
     var inp = document.createElement('input'); inp.type = 'number'; inp.id = id; inp.className = 'num seed'; inp.min = 0; inp.max = 4294967295; inp.step = 1; inp.value = opt.value;
     inp.setAttribute('inputmode', 'numeric');
     var cur = opt.value;
@@ -765,9 +765,9 @@
     inp.addEventListener('change', function () { cur = read(); fire('input'); });
     var row = MLUI.el('div', 'ctlrow'); row.appendChild(inp);
     var bs = MLUI.el('div', 'pills');
-    bs.appendChild(MLUI.button('同じ seed でやり直す', function () { cur = read(); fire('same'); }));
-    bs.appendChild(MLUI.button('seed を変える', function () { cur = (read() + 1) % 4294967296; fire('next'); }));
-    bs.appendChild(MLUI.button('既定に戻す', function () { cur = def; fire('default'); }, { title: '既定の seed ' + def }));
+    bs.appendChild(MLUI.button('Rerun with same seed', function () { cur = read(); fire('same'); }));
+    bs.appendChild(MLUI.button('Change seed', function () { cur = (read() + 1) % 4294967296; fire('next'); }));
+    bs.appendChild(MLUI.button('Reset to default', function () { cur = def; fire('default'); }, { title: 'Default seed ' + def }));
     wrap.appendChild(lab); wrap.appendChild(row); wrap.appendChild(bs);
     return { el: wrap, input: inp, get: function () { return cur; }, set: function (v, silent) { cur = v; inp.value = v; if (!silent && opt.onChange) opt.onChange(v, 'input'); } };
   };
@@ -779,7 +779,7 @@
            labels:{run, stop, step, reset}, stepLabel, status（状態を書く要素．省略時は内部に作る）}
      戻り値 {el, run, stop, toggle, stepOnce, reset, isRunning(), steps()} */
   MLUI.runner = function (opt) {
-    var L = Object.assign({ run: '実行', stop: '停止', step: '1 ステップ', reset: 'やり直す' }, opt.labels || {});
+    var L = Object.assign({ run: 'Run', stop: 'Stop', step: '1 step', reset: 'Reset' }, opt.labels || {});
     var budget = opt.budgetMs || 12, maxSteps = opt.maxSteps || Infinity, spf = opt.stepsPerFrame || Infinity;
     var running = false, raf = 0, nsteps = 0, state = 'stop';
     var el = MLUI.el('div', 'runner');
@@ -802,26 +802,26 @@
     function frame() {
       raf = 0;
       if (!running) return;
-      if (!visible()) { setState('pause', '画面が隠れたので一時停止しました．「' + L.run + '」で再開します．'); return; }
+      if (!visible()) { setState('pause', 'The view is hidden, so the run was paused. Press “' + L.run + '” to resume.'); return; }
       var t0 = performance.now(), k = 0, cont = true;
       while (k < spf && performance.now() - t0 < budget) {
-        if (nsteps >= maxSteps) { cont = false; setState('limit', '計算量の上限（' + MLUI.fmtInt(maxSteps) + ' 回）に達したので止めました．'); break; }
+        if (nsteps >= maxSteps) { cont = false; setState('limit', 'Reached the computation limit (' + MLUI.fmtInt(maxSteps) + ' steps), so the run was stopped.'); break; }
         var r = opt.step(); nsteps++; k++;
-        if (r === false) { cont = false; if (state === 'run') setState('done', '終了しました（' + MLUI.fmtInt(nsteps) + ' 回）．'); break; }
+        if (r === false) { cont = false; if (state === 'run') setState('done', 'Finished (' + MLUI.fmtInt(nsteps) + ' steps).'); break; }
       }
       if (opt.draw) opt.draw();
       if (cont && running) raf = requestAnimationFrame(frame);
     }
     var api = {
       el: el, status: st, buttons: { run: bRun, step: bStep, reset: bReset },
-      run: function () { if (running) return; if (nsteps >= maxSteps) { setState('limit', '計算量の上限（' + MLUI.fmtInt(maxSteps) + ' 回）に達しています．「' + L.reset + '」で最初から．'); return; } setState('run', '実行中です．'); raf = requestAnimationFrame(frame); },
-      stop: function () { if (raf) cancelAnimationFrame(raf); raf = 0; if (running) setState('stop', '停止しました（' + MLUI.fmtInt(nsteps) + ' 回）．'); },
+      run: function () { if (running) return; if (nsteps >= maxSteps) { setState('limit', 'Reached the computation limit (' + MLUI.fmtInt(maxSteps) + ' steps). Press “' + L.reset + '” to start over.'); return; } setState('run', 'Running.'); raf = requestAnimationFrame(frame); },
+      stop: function () { if (raf) cancelAnimationFrame(raf); raf = 0; if (running) setState('stop', 'Stopped (' + MLUI.fmtInt(nsteps) + ' steps).'); },
       toggle: function () { if (running) api.stop(); else api.run(); },
-      stepOnce: function () { api.stop(); if (nsteps >= maxSteps) { setState('limit', '計算量の上限に達しています．'); return; } var r = opt.step(); nsteps++; if (opt.draw) opt.draw(); MLUI.status(st, (r === false ? '終了しました' : '1 ステップ進めました') + '（' + MLUI.fmtInt(nsteps) + ' 回）．'); },
+      stepOnce: function () { api.stop(); if (nsteps >= maxSteps) { setState('limit', 'Reached the computation limit.'); return; } var r = opt.step(); nsteps++; if (opt.draw) opt.draw(); MLUI.status(st, (r === false ? 'Finished' : 'Advanced 1 step') + ' (' + MLUI.fmtInt(nsteps) + ' steps).'); },
       reset: function () { api.stop(); nsteps = 0; if (opt.reset) opt.reset(); if (opt.draw) opt.draw(); setState('stop', ''); },
       isRunning: function () { return running; }, steps: function () { return nsteps; }, setSteps: function (n) { nsteps = n; }
     };
-    document.addEventListener('visibilitychange', function () { if (document.hidden && running) { api.stop(); setState('pause', '画面が隠れたので一時停止しました．'); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && running) { api.stop(); setState('pause', 'The view is hidden, so the run was paused.'); } });
     return api;
   };
 
@@ -869,7 +869,7 @@
       if (url.only && url.only !== k) { p.parentNode.removeChild(p); return; }
       p.id = p.id || 'panel-' + k; p.setAttribute('role', 'tabpanel');
       try { sims[k] = opt.panels[k](p) || { update: function () {} }; }
-      catch (e) { p.insertBefore(MLUI.el('p', 'msg warn', '初期化に失敗しました：' + (e && e.message ? e.message : e)), p.firstChild); if (window.console) console.error(e); sims[k] = { update: function () {} }; }
+      catch (e) { p.insertBefore(MLUI.el('p', 'msg warn', 'Initialization failed: ' + (e && e.message ? e.message : e)), p.firstChild); if (window.console) console.error(e); sims[k] = { update: function () {} }; }
       sims[k].root = p;
     });
     tabs.forEach(function (t) {

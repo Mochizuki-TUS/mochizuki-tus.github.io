@@ -76,7 +76,7 @@
       },
       /* Gamma(k, 1)（形 k，尺度 1）．Marsaglia–Tsang 法．k<1 は k+1 から変換 */
       gamma: function (k) {
-        if (!(k > 0)) throw new Error('rng.gamma: k > 0 が必要です');
+        if (!(k > 0)) throw new Error('rng.gamma: k > 0 is required');
         if (k < 1) {
           var g = R.gamma(k + 1), u = 1 - next();
           return g * Math.pow(u, 1 / k);
@@ -107,13 +107,13 @@
       bernoulli: function (p) { return next() < p ? 1 : 0; },
       /* 二項乱数（n 回の Bernoulli の和．n は 10^6 まで） */
       binomial: function (n, p) {
-        n = n | 0; if (n > 1e6) throw new Error('rng.binomial: n は 10^6 まで');
+        n = n | 0; if (n > 1e6) throw new Error('rng.binomial: n must be at most 10^6');
         var c = 0; for (var i = 0; i < n; i++) if (next() < p) c++;
         return c;
       },
       /* Poisson 乱数．λ<30 は Knuth の積の方法，λ≥30 は PTRS（Hörmann 1993．NumPy と同じ方式） */
       poisson: function (lam) {
-        if (!(lam >= 0)) throw new Error('rng.poisson: λ ≥ 0 が必要です');
+        if (!(lam >= 0)) throw new Error('rng.poisson: λ ≥ 0 is required');
         if (lam === 0) return 0;
         if (lam < 30) {
           var L = Math.exp(-lam), k = 0, p = 1;
@@ -137,8 +137,8 @@
       /* 重み（和が 1 でなくてよい．負は不可）に比例して添字を返す */
       categorical: function (probs) {
         var s = 0, i;
-        for (i = 0; i < probs.length; i++) { if (!(probs[i] >= 0)) throw new Error('rng.categorical: 負または NaN の重み'); s += probs[i]; }
-        if (!(s > 0)) throw new Error('rng.categorical: 重みの和が 0');
+        for (i = 0; i < probs.length; i++) { if (!(probs[i] >= 0)) throw new Error('rng.categorical: negative or NaN weight'); s += probs[i]; }
+        if (!(s > 0)) throw new Error('rng.categorical: weights sum to 0');
         var u = next() * s, c = 0;
         for (i = 0; i < probs.length; i++) { c += probs[i]; if (u < c) return i; }
         for (i = probs.length - 1; i >= 0; i--) if (probs[i] > 0) return i;
@@ -340,7 +340,7 @@
   /* softmax(v/τ)．最大値を引いて安定化．−∞（mask）は 0．全部 −∞ なら null */
   function softmax(v, tau) {
     tau = tau === undefined ? 1 : tau;
-    if (!(tau > 0)) throw new Error('softmax: τ > 0 が必要です');
+    if (!(tau > 0)) throw new Error('softmax: τ > 0 is required');
     var n = v.length, z = new Array(n), m = -Infinity, i;
     for (i = 0; i < n; i++) { z[i] = v[i] / tau; if (z[i] > m) m = z[i]; }
     if (m === -Infinity || !isFinite(m)) return null;
@@ -374,7 +374,7 @@
   function norm(x) { var s = 0, sc = 0, i; for (i = 0; i < x.length; i++) sc = Math.max(sc, Math.abs(x[i])); if (sc === 0) return 0; for (i = 0; i < x.length; i++) { var t = x[i] / sc; s += t * t; } return sc * Math.sqrt(s); }
   function matmul(A, B) {
     var n = A.length, k = B.length, m = k ? B[0].length : 0, C = zeros(n, m);
-    if (n && A[0].length !== k) throw new Error('matmul: 形が合いません ' + A[0].length + ' と ' + k);
+    if (n && A[0].length !== k) throw new Error('matmul: shape mismatch ' + A[0].length + ' and ' + k);
     for (var i = 0; i < n; i++) { var Ai = A[i], Ci = C[i]; for (var p = 0; p < k; p++) { var a = Ai[p]; if (a === 0) continue; var Bp = B[p]; for (var j = 0; j < m; j++) Ci[j] += a * Bp[j]; } }
     return C;
   }
@@ -514,7 +514,7 @@
   }
   function qr(A) {
     var m = A.length, n = A[0].length;
-    if (m < n) throw new Error('qr: 行数 ≥ 列数 が必要です');
+    if (m < n) throw new Error('qr: rows ≥ columns is required');
     var H = householder(A), Q = zeros(m, n), R = zeros(n, n), i, j;
     for (i = 0; i < n; i++) for (j = i; j < n; j++) R[i][j] = H.R[i][j];
     for (j = 0; j < n; j++) { /* Q e_j を作る */
@@ -532,7 +532,7 @@
      戻り値 {x, residual (‖Ax−y‖), rankDeficient, rcondEst} */
   function lstsq(A, y) {
     var m = A.length, n = A[0].length;
-    if (m < n) throw new Error('lstsq: データ数 ≥ 未知数 が必要です（正則化つきは ridge を使う）');
+    if (m < n) throw new Error('lstsq: number of data points ≥ number of unknowns is required (use ridge for the regularized version)');
     var H = householder(A), z = applyQt(H, y), R = H.R;
     var dmax = 0, dmin = Infinity, i;
     for (i = 0; i < n; i++) { var d = Math.abs(R[i][i]); dmax = Math.max(dmax, d); dmin = Math.min(dmin, d); }
@@ -756,7 +756,7 @@
     },
     /* 二項 binomial({n, mu}) */
     binomial: function (P) {
-      var n = P.n, mu = P.mu; need(n >= 0 && isInt(n) && mu >= 0 && mu <= 1, 'binomial: n は 0 以上の整数，0 ≤ μ ≤ 1');
+      var n = P.n, mu = P.mu; need(n >= 0 && isInt(n) && mu >= 0 && mu <= 1, 'binomial: n must be an integer ≥ 0 and 0 ≤ μ ≤ 1');
       var lp = function (k) {
         if (k < 0 || k > n || !isInt(k)) return -Infinity;
         var c = lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1);
@@ -827,8 +827,8 @@
           return x0 - g / Math.tan(Math.PI * (1 - q));
         },
         sample: function (r) { return r.cauchy(x0, g); },
-        mean: null, meanNote: '∫|x| p(x) dx が発散するため，平均は存在しません（主値は x0 ですが期待値ではありません）．',
-        variance: null, varianceNote: '∫x² p(x) dx が発散するため，分散は存在しません．' });
+        mean: null, meanNote: '∫|x| p(x) dx diverges, so the mean does not exist (the principal value is x0, but it is not an expected value).',
+        variance: null, varianceNote: '∫x² p(x) dx diverges, so the variance does not exist.' });
     },
     /* Gamma({a, b})：p(x)=b^a x^{a−1} e^{−bx}/Γ(a)．a は形，b は率（rate．尺度は 1/b） */
     gamma: function (P) {
@@ -858,7 +858,7 @@
         sample: function (r) { return r.beta(a, b); },
         mean: a / (a + b), variance: a * b / ((a + b) * (a + b) * (a + b + 1)),
         mode: (a > 1 && b > 1) ? (a - 1) / (a + b - 2) : null,
-        modeNote: (a > 1 && b > 1) ? '' : 'a > 1 かつ b > 1 でないと，内部に最大がありません（端 0 または 1 で最大，または a=b=1 で一定）．' });
+        modeNote: (a > 1 && b > 1) ? '' : 'Unless a > 1 and b > 1, there is no interior maximum (the maximum is at an endpoint, 0 or 1, or the density is constant when a=b=1).' });
     },
     /* Student の t({nu, mu, s})：位置 mu（既定 0），尺度 s（既定 1） */
     studentT: function (P) {
@@ -878,9 +878,9 @@
           return mu + s * (p < 0.5 ? -t : t);
         },
         sample: function (r) { var z = r.normal(); var g = r.gamma(nu / 2) * 2; return mu + s * z / Math.sqrt(g / nu); },
-        mean: nu > 1 ? mu : null, meanNote: nu > 1 ? '' : 'ν ≤ 1 では ∫|x| p(x) dx が発散するため，平均は存在しません．',
+        mean: nu > 1 ? mu : null, meanNote: nu > 1 ? '' : 'For ν ≤ 1 the integral ∫|x| p(x) dx diverges, so the mean does not exist.',
         variance: nu > 2 ? s * s * nu / (nu - 2) : null,
-        varianceNote: nu > 2 ? '' : (nu > 1 ? '1 < ν ≤ 2 では分散が発散します（無限大）．' : 'ν ≤ 1 では平均が存在しないため，分散も定義できません．') });
+        varianceNote: nu > 2 ? '' : (nu > 1 ? 'For 1 < ν ≤ 2 the variance diverges (infinite).' : 'For ν ≤ 1 the mean does not exist, so the variance is also undefined.') });
     },
     /* Weibull({m, s0})：F(s)=1−exp[−(s/s0)^m]（m：Weibull 係数，s0：尺度） */
     weibull: function (P) {

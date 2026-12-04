@@ -25,8 +25,8 @@
   'use strict';
 
   var LIMITS = { Tmax: 200, Tmin: 10, Tenum: 8, KalmanTmax: 200, KalmanTmin: 10 };
-  var STATES = ['正常', '劣化'];
-  var SYMBOLS = ['低', '中', '高'];
+  var STATES = ['Normal', 'Degraded'];
+  var SYMBOLS = ['Low', 'Mid', 'High'];
   var LN2PI = Math.log(2 * Math.PI);
 
   /* ---------------- パラメーターの組み立て ---------------- */
@@ -50,12 +50,12 @@
   /* ---------------- 検査 ---------------- */
   function checkParams(pi, A) {
     var K = pi.length, s = 0, i, j;
-    for (i = 0; i < K; i++) { if (!(pi[i] >= 0 && pi[i] <= 1)) return '初期分布 π に 0〜1 の外の値があります．'; s += pi[i]; }
-    if (Math.abs(s - 1) > 1e-9) return '初期分布 π の和が 1 ではありません．';
+    for (i = 0; i < K; i++) { if (!(pi[i] >= 0 && pi[i] <= 1)) return 'The initial distribution π has a value outside 0–1.'; s += pi[i]; }
+    if (Math.abs(s - 1) > 1e-9) return 'The initial distribution π does not sum to 1.';
     for (i = 0; i < K; i++) {
       var r = 0;
-      for (j = 0; j < K; j++) { if (!(A[i][j] >= 0 && A[i][j] <= 1)) return '遷移行列 A に 0〜1 の外の値があります．'; r += A[i][j]; }
-      if (Math.abs(r - 1) > 1e-9) return '遷移行列 A の第 ' + (i + 1) + ' 行の和が 1 ではありません．';
+      for (j = 0; j < K; j++) { if (!(A[i][j] >= 0 && A[i][j] <= 1)) return 'The transition matrix A has a value outside 0–1.'; r += A[i][j]; }
+      if (Math.abs(r - 1) > 1e-9) return 'Row ' + (i + 1) + ' of the transition matrix A does not sum to 1.';
     }
     return null;
   }
@@ -70,14 +70,14 @@
     for (var t = 0; t < T; t++) {
       var mt = -Infinity, j, i;
       for (j = 0; j < K; j++) if (logE[t][j] > mt) mt = logE[t][j];
-      if (mt === -Infinity) return { error: '時刻 ' + (t + 1) + ' の観測は，どの状態からも出ない（確率 0）値です．', t: t + 1 };
+      if (mt === -Infinity) return { error: 'The observation at time ' + (t + 1) + ' is a value that no state can emit (probability 0).', t: t + 1 };
       var pr = new Array(K), a = new Array(K), s = 0;
       for (j = 0; j < K; j++) {
         if (t === 0) pr[j] = pi[j];
         else { var acc = 0; for (i = 0; i < K; i++) acc += alphaHat[t - 1][i] * A[i][j]; pr[j] = acc; }
         a[j] = Math.exp(logE[t][j] - mt) * pr[j]; s += a[j];
       }
-      if (!(s > 0)) return { error: '時刻 ' + (t + 1) + ' までの観測列の確率が 0 になりました（遷移の確率 0 と出力の確率 0 が重なっています）．', t: t + 1 };
+      if (!(s > 0)) return { error: 'The probability of the observation sequence up to time ' + (t + 1) + ' became 0 (zero-probability transitions and zero-probability emissions coincide).', t: t + 1 };
       for (j = 0; j < K; j++) a[j] /= s;
       alphaHat.push(a); c.push(s); m.push(mt); pred.push(pr);
       logLik += Math.log(s) + mt;
@@ -125,7 +125,7 @@
       la.push(row);
     }
     var logLik = C.logsumexp(la[T - 1]);
-    if (logLik === -Infinity) return { error: '観測列の確率が 0 です．', logAlpha: la };
+    if (logLik === -Infinity) return { error: 'The probability of the observation sequence is 0.', logAlpha: la };
     lb[T - 1] = []; for (i = 0; i < K; i++) lb[T - 1].push(0);
     for (t = T - 2; t >= 0; t--) {
       var b = new Array(K);
@@ -196,7 +196,7 @@
   }
   function enumerate(pi, A, logE) {
     var T = logE.length, K = pi.length;
-    if (T > LIMITS.Tenum) return { error: '全列挙は T ≤ ' + LIMITS.Tenum + ' に限ります（' + K + '^T 通り）．' };
+    if (T > LIMITS.Tenum) return { error: 'Full enumeration is limited to T ≤ ' + LIMITS.Tenum + ' (' + K + '^T state sequences).' };
     var n = Math.pow(K, T), rows = [], lps = [], k, t;
     for (k = 0; k < n; k++) {
       var z = new Array(T), r = k;
@@ -261,17 +261,17 @@
   /* 手計算モード（K = 2，T = 3）．値は小数 1 桁の手計算しやすいもの */
   var HAND_PRESETS = {
     base: { pi1: 0.6, a11: 0.7, a22: 0.6, B: [[0.5, 0.4, 0.1], [0.1, 0.3, 0.6]], x: [0, 1, 2],
-      label: '既定（低・中・高）' },
+      label: 'Default (Low, Mid, High)' },
     mismatch: { pi1: 0.6, a11: 0.7, a22: 0.6, B: [[0.5, 0.4, 0.1], [0.1, 0.3, 0.6]], x: [0, 2, 1],
-      label: '食い違う例（低・高・中）' }
+      label: 'Mismatch example (Low, High, Mid)' }
   };
   function handAll(pi, A, B, x) {
     var err = checkParams(pi, A);
     if (err) return { error: err };
-    for (var j = 0; j < B.length; j++) { var s = B[j][0] + B[j][1] + B[j][2]; if (Math.abs(s - 1) > 1e-9 || B[j].some(function (v) { return v < -1e-12; })) return { error: '出力確率 B の第 ' + (j + 1) + ' 行の和が 1 ではないか，負の値があります．' }; }
+    for (var j = 0; j < B.length; j++) { var s = B[j][0] + B[j][1] + B[j][2]; if (Math.abs(s - 1) > 1e-9 || B[j].some(function (v) { return v < -1e-12; })) return { error: 'Row ' + (j + 1) + ' of the emission matrix B does not sum to 1, or has a negative value.' }; }
     var logE = logEmissionDiscrete(B, x);
     var raw = forwardBackwardRaw(pi, A, logE), en = enumerate(pi, A, logE), vt = viterbi(pi, A, logE);
-    if (!(raw.lik > 0)) return { error: 'この観測列の確率は 0 です（出力の確率 0 と遷移の確率 0 が重なっています）．', raw: raw, enumr: en };
+    if (!(raw.lik > 0)) return { error: 'The probability of this observation sequence is 0 (zero-probability emissions and zero-probability transitions coincide).', raw: raw, enumr: en };
     var zG = argmaxRows(raw.gamma);
     return { raw: raw, enumr: en, viterbi: vt, zGamma: zG, logE: logE,
       pGammaSeq: Math.exp(logJoint(pi, A, logE, zG)), pViterbi: Math.exp(vt.logPmax),
@@ -285,7 +285,7 @@
      （計算は P_t = P_{t|t−1} r / (P_{t|t−1} + r)．引き算をしないので負にならない）．
      観測が欠けた時刻（x_t = null）は更新しない：μ_t = μ_{t|t−1}，P_t = P_{t|t−1}（K_t = 0 として扱う）． */
   function kalman(x, q, r, mu0, P0) {
-    if (!(q >= 0) || !(r > 0) || !(P0 >= 0)) return { error: '分散 q ≥ 0，r > 0，P_0 ≥ 0 が必要です．' };
+    if (!(q >= 0) || !(r > 0) || !(P0 >= 0)) return { error: 'Variances q ≥ 0, r > 0, P_0 ≥ 0 are required.' };
     var T = x.length, mP = [], PP = [], K = [], mu = [], P = [], S = [], innov = [], logLik = 0, nObs = 0;
     for (var t = 0; t < T; t++) {
       var mp = t === 0 ? mu0 : mu[t - 1], pp = t === 0 ? P0 : P[t - 1] + q;
@@ -294,7 +294,7 @@
       var s = pp + r, k = pp / s, e = x[t] - mp;
       K.push(k); mu.push(mp + k * e); P.push(pp * r / s); S.push(s); innov.push(e);
       logLik += -0.5 * (LN2PI + Math.log(s) + e * e / s); nObs++;
-      if (!isFinite(mu[t]) || !isFinite(P[t])) return { error: '時刻 ' + (t + 1) + ' で NaN または無限大が出ました．' };
+      if (!isFinite(mu[t]) || !isFinite(P[t])) return { error: 'NaN or infinity appeared at time ' + (t + 1) + '.' };
     }
     return { muPred: mP, PPred: PP, K: K, mu: mu, P: P, S: S, innov: innov, logLik: logLik, nObs: nObs };
   }
