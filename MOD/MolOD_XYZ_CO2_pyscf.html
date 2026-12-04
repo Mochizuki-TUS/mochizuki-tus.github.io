@@ -84,7 +84,7 @@
 <body>
 <div id="page">
 <h1>Molecular-orbital diagram: CO<sub>2</sub> <span style="color:#90a4ae;font-size:14px">O2 + C, PySCF</span></h1>
-<div><span class="chip">CO<sub>2</sub></span><span class="chip">D*h</span><span class="chip">O2 + C</span><span class="chip">Hartree-Fock method / def2-svp basis (PySCF)</span><span class="chip">HOMO&ndash;LUMO gap 19.63 eV</span></div>
+<div><span class="chip">CO<sub>2</sub></span><span class="chip">D&infin;h</span><span class="chip">O2 + C</span><span class="chip">Hartree-Fock method / def2-svp basis (PySCF)</span><span class="chip">HOMO&ndash;LUMO gap 19.63 eV</span></div>
 
 <div id="controls">
  Energy window (eV): <input id="emin" type="number" step="1"> &ndash;
@@ -172,25 +172,58 @@ function segments(level) {
   return out;
 }
 
-// push overlapping labels apart, keeping clusters centered
-function nudge(values, gap) {
+// push overlapping labels apart, keeping clusters centered: a cluster is a
+// run of labels `gap` apart (the chains of the forward push), centered on
+// its levels; a cluster that reaches its neighbour after the centering is
+// merged with it and re-centered, so that clusters never overlap, and
+// every cluster is kept within [lo, hi] (the plot clip). When the labels
+// cannot all fit at `gap`, the spacing shrinks down to minGap; below that
+// the cluster spills out of the window as little as possible.
+function nudge(values, gap, lo, hi, minGap) {
   const order = values.map((v, i) => i).sort((a, b) => values[a] - values[b]);
   const out = values.slice();
-  for (let k = 1; k < order.length; k++) {
-    const p = order[k - 1], c = order[k];
-    if (out[c] < out[p] + gap) out[c] = out[p] + gap;
+  const n = order.length;
+  if (!n) return out;
+  const bounded = isFinite(lo) && isFinite(hi) && hi > lo;
+  let g = gap;
+  if (bounded && n > 1 && (n - 1) * gap > hi - lo)
+    g = Math.max((hi - lo) / (n - 1), Math.min(gap, minGap || gap));
+  // block = [first rank, count, sum over members of (value - rank-in-block * g), top]
+  const blocks = [];
+  const place = b => {
+    let top = b[2] / b[1];
+    if (bounded) {
+      const span = (b[1] - 1) * g;
+      if (span <= hi - lo) top = Math.min(Math.max(top, lo), hi - span);
+      else top = Math.min(Math.max(top, hi - span), lo);
+    }
+    b[3] = top;
+  };
+  // forward push: its chains are the initial clusters
+  const pushed = order.map(i => values[i]);
+  const starts = [0];
+  for (let k = 1; k < n; k++) {
+    if (pushed[k] < pushed[k - 1] + g) pushed[k] = pushed[k - 1] + g;
+    if (pushed[k] - pushed[k - 1] >= g + 1e-6) starts.push(k);
   }
-  let cluster = order.length ? [order[0]] : [];
-  const clusters = [];
-  for (let k = 1; k < order.length; k++) {
-    const p = order[k - 1], c = order[k];
-    if (out[c] - out[p] < gap + 1e-6) cluster.push(c);
-    else { clusters.push(cluster); cluster = [c]; }
+  starts.push(n);
+  for (let s = 0; s + 1 < starts.length; s++) {
+    const b = [starts[s], starts[s + 1] - starts[s], 0, 0];
+    for (let j = 0; j < b[1]; j++) b[2] += values[order[b[0] + j]] - j * g;
+    place(b);
+    blocks.push(b);
+    while (blocks.length > 1) {
+      const p = blocks[blocks.length - 2], c = blocks[blocks.length - 1];
+      if (p[3] + p[1] * g <= c[3] + 1e-6) break;
+      // merge c into p: c's members continue p's run
+      for (let j = 0; j < c[1]; j++) p[2] += values[order[c[0] + j]] - (p[1] + j) * g;
+      p[1] += c[1];
+      blocks.pop();
+      place(p);
+    }
   }
-  if (cluster.length) clusters.push(cluster);
-  clusters.forEach(members => {
-    const off = members.reduce((s, i) => s + out[i] - values[i], 0) / members.length;
-    members.forEach(i => out[i] -= off);
+  blocks.forEach(b => {
+    for (let j = 0; j < b[1]; j++) out[order[b[0] + j]] = b[3] + j * g;
   });
   return out;
 }
@@ -494,7 +527,9 @@ function render() {
   CFG.order.forEach(col => {
     const levels = visible.filter(l => l.col === col);
     const rawY = levels.map(l => yOf(l.e));
-    const labY = nudge(rawY, 13);
+    // the label box spans y - 8 .. y + 12 (font ascent, subscripts): keep it
+    // inside the clip rectangle [top - 10, top + H + 10] of the plot
+    const labY = nudge(rawY, 13, CFG.top - 2, CFG.top + CFG.H - 2, 11);
     const side = CFG.side[col];
     levels.forEach((level, i) => {
       const x = CFG.columns[col], y = rawY[i], h = CFG.half[col];
