@@ -1859,25 +1859,58 @@
 <span class="s2">  return out;</span>
 <span class="s2">}</span>
 
-<span class="s2">// push overlapping labels apart, keeping clusters centered</span>
-<span class="s2">function nudge(values, gap) {</span>
+<span class="s2">// push overlapping labels apart, keeping clusters centered: a cluster is a</span>
+<span class="s2">// run of labels `gap` apart (the chains of the forward push), centered on</span>
+<span class="s2">// its levels; a cluster that reaches its neighbour after the centering is</span>
+<span class="s2">// merged with it and re-centered, so that clusters never overlap, and</span>
+<span class="s2">// every cluster is kept within [lo, hi] (the plot clip). When the labels</span>
+<span class="s2">// cannot all fit at `gap`, the spacing shrinks down to minGap; below that</span>
+<span class="s2">// the cluster spills out of the window as little as possible.</span>
+<span class="s2">function nudge(values, gap, lo, hi, minGap) {</span>
 <span class="s2">  const order = values.map((v, i) =&gt; i).sort((a, b) =&gt; values[a] - values[b]);</span>
 <span class="s2">  const out = values.slice();</span>
-<span class="s2">  for (let k = 1; k &lt; order.length; k++) {</span>
-<span class="s2">    const p = order[k - 1], c = order[k];</span>
-<span class="s2">    if (out[c] &lt; out[p] + gap) out[c] = out[p] + gap;</span>
+<span class="s2">  const n = order.length;</span>
+<span class="s2">  if (!n) return out;</span>
+<span class="s2">  const bounded = isFinite(lo) &amp;&amp; isFinite(hi) &amp;&amp; hi &gt; lo;</span>
+<span class="s2">  let g = gap;</span>
+<span class="s2">  if (bounded &amp;&amp; n &gt; 1 &amp;&amp; (n - 1) * gap &gt; hi - lo)</span>
+<span class="s2">    g = Math.max((hi - lo) / (n - 1), Math.min(gap, minGap || gap));</span>
+<span class="s2">  // block = [first rank, count, sum over members of (value - rank-in-block * g), top]</span>
+<span class="s2">  const blocks = [];</span>
+<span class="s2">  const place = b =&gt; {</span>
+<span class="s2">    let top = b[2] / b[1];</span>
+<span class="s2">    if (bounded) {</span>
+<span class="s2">      const span = (b[1] - 1) * g;</span>
+<span class="s2">      if (span &lt;= hi - lo) top = Math.min(Math.max(top, lo), hi - span);</span>
+<span class="s2">      else top = Math.min(Math.max(top, hi - span), lo);</span>
+<span class="s2">    }</span>
+<span class="s2">    b[3] = top;</span>
+<span class="s2">  };</span>
+<span class="s2">  // forward push: its chains are the initial clusters</span>
+<span class="s2">  const pushed = order.map(i =&gt; values[i]);</span>
+<span class="s2">  const starts = [0];</span>
+<span class="s2">  for (let k = 1; k &lt; n; k++) {</span>
+<span class="s2">    if (pushed[k] &lt; pushed[k - 1] + g) pushed[k] = pushed[k - 1] + g;</span>
+<span class="s2">    if (pushed[k] - pushed[k - 1] &gt;= g + 1e-6) starts.push(k);</span>
 <span class="s2">  }</span>
-<span class="s2">  let cluster = order.length ? [order[0]] : [];</span>
-<span class="s2">  const clusters = [];</span>
-<span class="s2">  for (let k = 1; k &lt; order.length; k++) {</span>
-<span class="s2">    const p = order[k - 1], c = order[k];</span>
-<span class="s2">    if (out[c] - out[p] &lt; gap + 1e-6) cluster.push(c);</span>
-<span class="s2">    else { clusters.push(cluster); cluster = [c]; }</span>
+<span class="s2">  starts.push(n);</span>
+<span class="s2">  for (let s = 0; s + 1 &lt; starts.length; s++) {</span>
+<span class="s2">    const b = [starts[s], starts[s + 1] - starts[s], 0, 0];</span>
+<span class="s2">    for (let j = 0; j &lt; b[1]; j++) b[2] += values[order[b[0] + j]] - j * g;</span>
+<span class="s2">    place(b);</span>
+<span class="s2">    blocks.push(b);</span>
+<span class="s2">    while (blocks.length &gt; 1) {</span>
+<span class="s2">      const p = blocks[blocks.length - 2], c = blocks[blocks.length - 1];</span>
+<span class="s2">      if (p[3] + p[1] * g &lt;= c[3] + 1e-6) break;</span>
+<span class="s2">      // merge c into p: c&#39;s members continue p&#39;s run</span>
+<span class="s2">      for (let j = 0; j &lt; c[1]; j++) p[2] += values[order[c[0] + j]] - (p[1] + j) * g;</span>
+<span class="s2">      p[1] += c[1];</span>
+<span class="s2">      blocks.pop();</span>
+<span class="s2">      place(p);</span>
+<span class="s2">    }</span>
 <span class="s2">  }</span>
-<span class="s2">  if (cluster.length) clusters.push(cluster);</span>
-<span class="s2">  clusters.forEach(members =&gt; {</span>
-<span class="s2">    const off = members.reduce((s, i) =&gt; s + out[i] - values[i], 0) / members.length;</span>
-<span class="s2">    members.forEach(i =&gt; out[i] -= off);</span>
+<span class="s2">  blocks.forEach(b =&gt; {</span>
+<span class="s2">    for (let j = 0; j &lt; b[1]; j++) out[order[b[0] + j]] = b[3] + j * g;</span>
 <span class="s2">  });</span>
 <span class="s2">  return out;</span>
 <span class="s2">}</span>
@@ -2181,7 +2214,9 @@
 <span class="s2">  CFG.order.forEach(col =&gt; {</span>
 <span class="s2">    const levels = visible.filter(l =&gt; l.col === col);</span>
 <span class="s2">    const rawY = levels.map(l =&gt; yOf(l.e));</span>
-<span class="s2">    const labY = nudge(rawY, 13);</span>
+<span class="s2">    // the label box spans y - 8 .. y + 12 (font ascent, subscripts): keep it</span>
+<span class="s2">    // inside the clip rectangle [top - 10, top + H + 10] of the plot</span>
+<span class="s2">    const labY = nudge(rawY, 13, CFG.top - 2, CFG.top + CFG.H - 2, 11);</span>
 <span class="s2">    const side = CFG.side[col];</span>
 <span class="s2">    levels.forEach((level, i) =&gt; {</span>
 <span class="s2">      const x = CFG.columns[col], y = rawY[i], h = CFG.half[col];</span>
@@ -2418,6 +2453,7 @@
     <span class="n">variants</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">axis_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;E (eV)&quot;</span><span class="p">,</span>
     <span class="n">extra_css</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="n">notices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Write the standalone interactive MO-diagram page.</span>
 
@@ -2427,6 +2463,9 @@
 <span class="sd">    column titles (SVG-ready). The level records carry everything else; the</span>
 <span class="sd">    embedded script renders the plot client-side so the energy window can be</span>
 <span class="sd">    changed interactively (input boxes, Ctrl/Cmd + scroll zoom, drag pan).</span>
+<span class="sd">    ``notices`` are lines shown under the chips, as pairs of the HTML text</span>
+<span class="sd">    and a flag that marks a warning (amber) instead of a note (grey); without</span>
+<span class="sd">    notices the page has no such block.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="mi">960</span><span class="p">,</span> <span class="mi">780</span>
     <span class="n">top</span><span class="p">,</span> <span class="n">left</span> <span class="o">=</span> <span class="mi">84</span><span class="p">,</span> <span class="mi">74</span>
@@ -2445,6 +2484,20 @@
         <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">headers</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="p">)</span>
     <span class="n">chip_html</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;&lt;span class=&quot;chip&quot;&gt;</span><span class="si">{</span><span class="n">chip</span><span class="si">}</span><span class="s1">&lt;/span&gt;&#39;</span> <span class="k">for</span> <span class="n">chip</span> <span class="ow">in</span> <span class="n">chips</span> <span class="k">if</span> <span class="n">chip</span><span class="p">)</span>
+    <span class="n">notice_html</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">notices</span><span class="p">:</span>
+        <span class="c1"># inline styles: pages without notices keep their stylesheet unchanged</span>
+        <span class="n">notice_html</span> <span class="o">=</span> <span class="s1">&#39;&lt;div id=&quot;notice&quot;&gt;&#39;</span> <span class="o">+</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="s1">&#39;&lt;div class=&quot;notice</span><span class="si">{}</span><span class="s1">&quot; style=&quot;font-size:12.5px;margin:0 0 6px;&#39;</span>
+            <span class="s1">&#39;padding:3px 9px;border-radius:4px;</span><span class="si">{}</span><span class="s1">&quot;&gt;</span><span class="si">{}</span><span class="s1">&lt;/div&gt;&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="s2">&quot; warn&quot;</span> <span class="k">if</span> <span class="n">warning</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;color:#7a4100;background:#fff4e0;border-left:3px solid #e0a030&quot;</span>
+                <span class="k">if</span> <span class="n">warning</span> <span class="k">else</span>
+                <span class="s2">&quot;color:#37474f;background:#f1f3f4;border-left:3px solid #b0bec5&quot;</span><span class="p">,</span>
+                <span class="n">text</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">warning</span> <span class="ow">in</span> <span class="n">notices</span>
+        <span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;&lt;/div&gt;</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="n">script</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">_DIAGRAM_SCRIPT</span>
         <span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;__CONFIG__&quot;</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
@@ -2552,7 +2605,7 @@
 <span class="s2">&lt;div id=&quot;page&quot;&gt;</span>
 <span class="s2">&lt;h1&gt;</span><span class="si">{</span><span class="n">heading_html</span><span class="si">}</span><span class="s2">&lt;/h1&gt;</span>
 <span class="s2">&lt;div&gt;</span><span class="si">{</span><span class="n">chip_html</span><span class="si">}</span><span class="s2">&lt;/div&gt;</span>
-<span class="si">{</span><span class="n">kbar_html</span><span class="si">}</span>
+<span class="si">{</span><span class="n">notice_html</span><span class="si">}{</span><span class="n">kbar_html</span><span class="si">}</span>
 <span class="s2">&lt;div id=&quot;controls&quot;&gt;</span>
 <span class="s2"> Energy window (eV): &lt;input id=&quot;emin&quot; type=&quot;number&quot; step=&quot;1&quot;&gt; &amp;ndash;</span>
 <span class="s2"> &lt;input id=&quot;emax&quot; type=&quot;number&quot; step=&quot;1&quot;&gt;</span>
