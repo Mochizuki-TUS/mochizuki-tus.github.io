@@ -30,7 +30,13 @@
   MLUI.$$ = function (rootEl, sel) { return Array.prototype.slice.call((rootEl || document).querySelectorAll(sel)); };
   MLUI.clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
   MLUI.reducedMotion = function () { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
-  var uid = 0; MLUI.uid = function (p) { uid++; return (p || 'ml') + '-' + uid; };
+  var uid = 0; MLUI.uid = function (p) { if (ezDepth) return ezUid(p); uid++; return (p || 'ml') + '-' + uid; };
+  /* やさしい表示の部品の id は別の通し番号（接頭辞 ez-）．場面の中（作る時・update・show・hide・やさしい表示の部品のボタン）で
+     MLUI.uid を呼んでも ez- の番号になり，くわしい表示の部品の id（rg-2 など）の進み方は控えと同じになる．2026-12-04 P */
+  var ezN = 0, ezDepth = 0;
+  function ezUid(p) { ezN++; return 'ez-' + (p || 'ml') + '-' + ezN; }
+  function ezRun(fn, self, args) { ezDepth++; try { return fn.apply(self, args || []); } finally { ezDepth--; } }
+  function ezWrap(fn) { return typeof fn === 'function' ? function () { return ezRun(fn, this, arguments); } : fn; }
 
   /* ---------------- 数値の整形（マイナスは U+2212，指数は ×10ⁿ） */
   var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '−': '⁻', '+': '' };
@@ -747,7 +753,7 @@
   MLUI.guardFinite = function (values, msgEl, what) {
     var ok = true;
     (function walk(v) { if (!ok) return; if (typeof v === 'number') { if (!isFinite(v)) ok = false; } else if (v && v.length !== undefined) for (var i = 0; i < v.length; i++) walk(v[i]); })(values);
-    if (!ok) MLUI.status(msgEl, 'Calculation stopped: ' + (what || 'the result') + ' became NaN or infinite. Reduce the parameters (learning rate, width, etc.) and try again.', 'warn');
+    if (!ok) MLUI.status(msgEl, '計算を止めました：' + (what || '計算結果') + 'に NaN または無限大が出ました．パラメーター（学習率・幅など）を小さくして，やり直してください．', 'warn');
     return ok;
   };
 
@@ -756,7 +762,7 @@
   MLUI.seedBox = function (opt) {
     var id = MLUI.uid('seed'), def = opt.defaultSeed != null ? opt.defaultSeed : opt.value;
     var wrap = MLUI.el('div', 'ctl seedbox');
-    var lab = MLUI.el('label', 'ctlhead', 'Random-number seed'); lab.setAttribute('for', id);
+    var lab = MLUI.el('label', 'ctlhead', '乱数の seed'); lab.setAttribute('for', id);
     var inp = document.createElement('input'); inp.type = 'number'; inp.id = id; inp.className = 'num seed'; inp.min = 0; inp.max = 4294967295; inp.step = 1; inp.value = opt.value;
     inp.setAttribute('inputmode', 'numeric');
     var cur = opt.value;
@@ -765,9 +771,9 @@
     inp.addEventListener('change', function () { cur = read(); fire('input'); });
     var row = MLUI.el('div', 'ctlrow'); row.appendChild(inp);
     var bs = MLUI.el('div', 'pills');
-    bs.appendChild(MLUI.button('Rerun with same seed', function () { cur = read(); fire('same'); }));
-    bs.appendChild(MLUI.button('Change seed', function () { cur = (read() + 1) % 4294967296; fire('next'); }));
-    bs.appendChild(MLUI.button('Reset to default', function () { cur = def; fire('default'); }, { title: 'Default seed ' + def }));
+    bs.appendChild(MLUI.button('同じ seed でやり直す', function () { cur = read(); fire('same'); }));
+    bs.appendChild(MLUI.button('seed を変える', function () { cur = (read() + 1) % 4294967296; fire('next'); }));
+    bs.appendChild(MLUI.button('既定に戻す', function () { cur = def; fire('default'); }, { title: '既定の seed ' + def }));
     wrap.appendChild(lab); wrap.appendChild(row); wrap.appendChild(bs);
     return { el: wrap, input: inp, get: function () { return cur; }, set: function (v, silent) { cur = v; inp.value = v; if (!silent && opt.onChange) opt.onChange(v, 'input'); } };
   };
@@ -779,7 +785,7 @@
            labels:{run, stop, step, reset}, stepLabel, status（状態を書く要素．省略時は内部に作る）}
      戻り値 {el, run, stop, toggle, stepOnce, reset, isRunning(), steps()} */
   MLUI.runner = function (opt) {
-    var L = Object.assign({ run: 'Run', stop: 'Stop', step: '1 step', reset: 'Reset' }, opt.labels || {});
+    var L = Object.assign({ run: '実行', stop: '停止', step: '1 ステップ', reset: 'やり直す' }, opt.labels || {});
     var budget = opt.budgetMs || 12, maxSteps = opt.maxSteps || Infinity, spf = opt.stepsPerFrame || Infinity;
     var running = false, raf = 0, nsteps = 0, state = 'stop';
     var el = MLUI.el('div', 'runner');
@@ -802,26 +808,26 @@
     function frame() {
       raf = 0;
       if (!running) return;
-      if (!visible()) { setState('pause', 'The view is hidden, so the run was paused. Press “' + L.run + '” to resume.'); return; }
+      if (!visible()) { setState('pause', '画面が隠れたので一時停止しました．「' + L.run + '」で再開します．'); return; }
       var t0 = performance.now(), k = 0, cont = true;
       while (k < spf && performance.now() - t0 < budget) {
-        if (nsteps >= maxSteps) { cont = false; setState('limit', 'Reached the computation limit (' + MLUI.fmtInt(maxSteps) + ' steps), so the run was stopped.'); break; }
+        if (nsteps >= maxSteps) { cont = false; setState('limit', '計算量の上限（' + MLUI.fmtInt(maxSteps) + ' 回）に達したので止めました．'); break; }
         var r = opt.step(); nsteps++; k++;
-        if (r === false) { cont = false; if (state === 'run') setState('done', 'Finished (' + MLUI.fmtInt(nsteps) + ' steps).'); break; }
+        if (r === false) { cont = false; if (state === 'run') setState('done', '終了しました（' + MLUI.fmtInt(nsteps) + ' 回）．'); break; }
       }
       if (opt.draw) opt.draw();
       if (cont && running) raf = requestAnimationFrame(frame);
     }
     var api = {
       el: el, status: st, buttons: { run: bRun, step: bStep, reset: bReset },
-      run: function () { if (running) return; if (nsteps >= maxSteps) { setState('limit', 'Reached the computation limit (' + MLUI.fmtInt(maxSteps) + ' steps). Press “' + L.reset + '” to start over.'); return; } setState('run', 'Running.'); raf = requestAnimationFrame(frame); },
-      stop: function () { if (raf) cancelAnimationFrame(raf); raf = 0; if (running) setState('stop', 'Stopped (' + MLUI.fmtInt(nsteps) + ' steps).'); },
+      run: function () { if (running) return; if (nsteps >= maxSteps) { setState('limit', '計算量の上限（' + MLUI.fmtInt(maxSteps) + ' 回）に達しています．「' + L.reset + '」で最初から．'); return; } setState('run', '実行中です．'); raf = requestAnimationFrame(frame); },
+      stop: function () { if (raf) cancelAnimationFrame(raf); raf = 0; if (running) setState('stop', '停止しました（' + MLUI.fmtInt(nsteps) + ' 回）．'); },
       toggle: function () { if (running) api.stop(); else api.run(); },
-      stepOnce: function () { api.stop(); if (nsteps >= maxSteps) { setState('limit', 'Reached the computation limit.'); return; } var r = opt.step(); nsteps++; if (opt.draw) opt.draw(); MLUI.status(st, (r === false ? 'Finished' : 'Advanced 1 step') + ' (' + MLUI.fmtInt(nsteps) + ' steps).'); },
+      stepOnce: function () { api.stop(); if (nsteps >= maxSteps) { setState('limit', '計算量の上限に達しています．'); return; } var r = opt.step(); nsteps++; if (opt.draw) opt.draw(); MLUI.status(st, (r === false ? '終了しました' : '1 ステップ進めました') + '（' + MLUI.fmtInt(nsteps) + ' 回）．'); },
       reset: function () { api.stop(); nsteps = 0; if (opt.reset) opt.reset(); if (opt.draw) opt.draw(); setState('stop', ''); },
       isRunning: function () { return running; }, steps: function () { return nsteps; }, setSteps: function (n) { nsteps = n; }
     };
-    document.addEventListener('visibilitychange', function () { if (document.hidden && running) { api.stop(); setState('pause', 'The view is hidden, so the run was paused.'); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && running) { api.stop(); setState('pause', '画面が隠れたので一時停止しました．'); } });
     return api;
   };
 
@@ -853,8 +859,14 @@
      ・?only=key → そのタブだけ（他のパネルは DOM から外す）．#key → タブ選択
      ・タブは role=tablist/tab，aria-selected，aria-controls，←→ Home End で移動
      ・resize・ResizeObserver で update，load・resize・タブ切替・details の開閉で postHeight
-     戻り値 {sims, select(key), active()} */
+     戻り値 {sims, select(key), active()}
+     （2026-12-04 P）やさしい表示の場面（.panel[data-level="easy"]）を持つページは bootLeveled（下）で立ち上げる．
+     場面の無い旧ページ（NAME.html）は，ここから下の bootPlain で，いままでと同じ動作のまま． */
   MLUI.boot = function (app, opt) {
+    if (MLUI.$$(app, '.panel[data-level="easy"]').length) return bootLeveled(app, opt);
+    return bootPlain(app, opt);
+  };
+  function bootPlain(app, opt) {
     var keys = Object.keys(opt.panels);
     var url = MLUI.readURL(keys);
     if (url.embed) app.classList.add('is-embed');
@@ -869,7 +881,7 @@
       if (url.only && url.only !== k) { p.parentNode.removeChild(p); return; }
       p.id = p.id || 'panel-' + k; p.setAttribute('role', 'tabpanel');
       try { sims[k] = opt.panels[k](p) || { update: function () {} }; }
-      catch (e) { p.insertBefore(MLUI.el('p', 'msg warn', 'Initialization failed: ' + (e && e.message ? e.message : e)), p.firstChild); if (window.console) console.error(e); sims[k] = { update: function () {} }; }
+      catch (e) { p.insertBefore(MLUI.el('p', 'msg warn', '初期化に失敗しました：' + (e && e.message ? e.message : e)), p.firstChild); if (window.console) console.error(e); sims[k] = { update: function () {} }; }
       sims[k].root = p;
     });
     tabs.forEach(function (t) {
@@ -914,6 +926,278 @@
     app.addEventListener('toggle', function () { setTimeout(MLUI.postHeight, 20); }, true);
     app.sims = sims;
     return { sims: sims, select: select, active: function () { return active; }, url: url };
+  }
+
+  /* =================================================================
+     2 段の表示（やさしい表示／くわしい表示）．2026-12-04 P
+     ページの作り（W2/API_EASY.md）：
+       ・#qsim に data-deriv="NAME-derivation.html"（解説ページ）
+       ・やさしい表示の場面：<button class="tab" data-tab="KEY" data-level="easy"> と
+         <section class="panel scene" data-panel="KEY" data-level="easy">．くわしい表示のタブ・パネルは旧ページのまま（印を付けない）
+       ・場面の中身は NAME.easy.js で MLUI.defineScenes({KEY: function (panelEl) {… return {update, show, hide};}}) と登録する
+         （旧ページの UI の script より前に読む．旧 script の MLUI.boot(app, {panels, initial}) は 1 文字も変えない）
+     URL：引数なし → やさしい表示の最初の場面．#KEY → その場面（段は KEY の段）．?level=easy|detail → 段の指定．
+          ?embed=1・?only=KEY で段の指定がなければ，くわしい表示．?only=KEY は KEY の場面だけ（段は KEY の段）．localStorage は使わない．
+     ================================================================= */
+  var sceneReg = {};
+  MLUI.defineScenes = function (scenes) { Object.keys(scenes).forEach(function (k) { sceneReg[k] = scenes[k]; }); };
+
+  function bootLeveled(app, opt) {
+    var easyPanels = MLUI.$$(app, '.panel[data-level="easy"]');
+    var easyKeys = easyPanels.map(function (p) { return p.dataset.panel; });
+    var panels = {};
+    easyKeys.forEach(function (k) { panels[k] = sceneReg[k] || function (p) { p.insertBefore(MLUI.el('p', 'msg warn', '場面 ' + k + ' が登録されていません（MLUI.defineScenes）．'), p.firstChild); return { update: function () {} }; }; });
+    Object.keys(opt.panels).forEach(function (k) { panels[k] = opt.panels[k]; });
+    var keys = Object.keys(panels);
+    var levelOf = function (k) { return easyKeys.indexOf(k) >= 0 ? 'easy' : 'detail'; };
+    var url = MLUI.readURL(keys);
+    var m = /[?&]level=(easy|detail)(?:&|$)/.exec(location.search), lvParam = m ? m[1] : null;
+    var level = url.only ? levelOf(url.only) : url.hash ? levelOf(url.hash) : lvParam ? lvParam : url.embed ? 'detail' : 'easy';
+    app.setAttribute('data-level', level);
+    if (url.embed) app.classList.add('is-embed');
+    if (url.only) app.classList.add('is-single');
+    if (MLUI.reducedMotion()) app.classList.add('reduced-motion');
+    if (opt.fixSup !== false) MLUI.watchSup(app);
+    MLUI.$$(app, 'details.aboutfold').forEach(function (d) { d.open = !url.embed; });
+    var sims = {}, tabs = MLUI.$$(app, '.tabs .tab'), tablist = MLUI.$(app, '.tabs');
+    if (tablist) tablist.setAttribute('role', 'tablist');
+    /* 段の帯：「やさしい表示｜くわしい表示」と解説ページへのリンク（?only= のときは出さない） */
+    var bar = null, lvBtns = {};
+    if (!url.only && tablist) {
+      bar = MLUI.el('div', 'levelbar');
+      var grp = MLUI.el('div', 'lvgroup'); grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', '表示の段');
+      [['easy', 'やさしい表示'], ['detail', 'くわしい表示']].forEach(function (q) {
+        var b = MLUI.el('button', 'lv', q[1]); b.type = 'button'; b.dataset.lv = q[0];
+        b.addEventListener('click', function () { setLevel(q[0], true); });
+        lvBtns[q[0]] = b; grp.appendChild(b);
+      });
+      bar.appendChild(grp);
+      if (app.dataset.deriv) {
+        var a = MLUI.el('a', 'derivlink', '数式と解説 → 解説ページ'); a.href = app.dataset.deriv;
+        if (url.embed) { a.target = '_blank'; a.rel = 'noopener'; }
+        bar.appendChild(a);
+      }
+      tablist.parentNode.insertBefore(bar, tablist);
+    }
+    keys.forEach(function (k) {
+      var p = MLUI.$(app, '[data-panel="' + k + '"]'); if (!p) return;
+      if (url.only && url.only !== k) { p.parentNode.removeChild(p); return; }
+      p.id = p.id || 'panel-' + k; p.setAttribute('role', 'tabpanel');
+      try {
+        if (levelOf(k) === 'easy') {
+          /* やさしい表示の場面：作る時と update・show・hide の中の MLUI.uid は ez- の番号 */
+          var sc = ezRun(panels[k], null, [p]) || { update: function () {} };
+          ['update', 'show', 'hide'].forEach(function (f) { if (sc[f]) sc[f] = ezWrap(sc[f]); });
+          sims[k] = sc;
+        } else sims[k] = panels[k](p) || { update: function () {} };
+      }
+      catch (e) { p.insertBefore(MLUI.el('p', 'msg warn', '初期化に失敗しました：' + (e && e.message ? e.message : e)), p.firstChild); if (window.console) console.error(e); sims[k] = { update: function () {} }; }
+      sims[k].root = p;
+    });
+    tabs.forEach(function (t) {
+      var k = t.dataset.tab; t.setAttribute('role', 'tab'); t.type = 'button';
+      t.id = t.id || 'tab-' + k;
+      var p = MLUI.$(app, '[data-panel="' + k + '"]'); if (p) { t.setAttribute('aria-controls', p.id); p.setAttribute('aria-labelledby', t.id); }
+    });
+    var firstOf = function (lv) {
+      if (lv === 'detail' && opt.initial && sims[opt.initial] && levelOf(opt.initial) === 'detail') return opt.initial;
+      return keys.filter(function (k) { return sims[k] && levelOf(k) === lv; })[0] || null;
+    };
+    var last = { easy: null, detail: null };
+    var active = url.only || url.hash || firstOf(level) || keys.filter(function (k) { return sims[k]; })[0];
+    function syncLevel() {
+      app.setAttribute('data-level', level);
+      tabs.forEach(function (t) { var k = t.dataset.tab; t.hidden = !sims[k] || levelOf(k) !== level; });
+      Object.keys(lvBtns).forEach(function (lv) { var on = lv === level; lvBtns[lv].classList.toggle('on', on); lvBtns[lv].setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    /* 狭い画面（幅 820 px 以下）では，やさしい表示の絵（.scene-stage）を画面の上端に留める（class stick．CSS は mlsim.css）．
+       絵の高さが画面の高さの 55 % 以下のときだけ．画面の高さ 600 px 未満と ?embed=1 では留めない．2026-12-04 P */
+    function evalStick(k) {
+      if (!sims[k] || levelOf(k) !== 'easy') return;
+      var p = sims[k].root, st = MLUI.$(p, '.scene-stage');
+      var narrow = window.matchMedia ? window.matchMedia('(max-width: 820px)').matches : window.innerWidth <= 820;
+      var on = !!st && !url.embed && narrow && window.innerHeight >= 600 && !p.hidden && st.getBoundingClientRect().height <= 0.55 * window.innerHeight;
+      p.classList.toggle('stick', on);
+      /* 留まった絵の下に，キーボードの移動やスクロールで部品が隠れないように（CSS の scroll-margin-top が使う） */
+      if (on) p.style.setProperty('--stage-h', Math.ceil(st.getBoundingClientRect().height) + 'px'); else p.style.removeProperty('--stage-h');
+    }
+    function setHash() { if (!url.only && history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + active); }
+    function select(k, focus) {
+      if (!sims[k]) return;
+      var prev = active; active = k;
+      if (levelOf(k) !== level) level = levelOf(k);
+      syncLevel();
+      last[level] = k;
+      tabs.forEach(function (t) { var on = t.dataset.tab === k; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+      MLUI.$$(app, '.panel').forEach(function (p) { p.hidden = p.dataset.panel !== k; });
+      if (prev && prev !== k && sims[prev] && sims[prev].hide) sims[prev].hide();
+      if (sims[k].show) sims[k].show();
+      sims[k].update();
+      evalStick(k);
+      MLUI.postHeightLater();
+    }
+    function setLevel(lv, fromBar) {
+      var k = last[lv] || firstOf(lv);
+      if (!k) return;
+      select(k); setHash();
+      if (fromBar && lvBtns[lv]) lvBtns[lv].focus();
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { select(t.dataset.tab); setHash(); });
+      t.addEventListener('keydown', function (e) {
+        var vis = tabs.filter(function (x) { return !x.hidden; }), j = vis.indexOf(t), n = vis.length, to = -1;
+        if (e.key === 'ArrowRight') to = (j + 1) % n; else if (e.key === 'ArrowLeft') to = (j - 1 + n) % n; else if (e.key === 'Home') to = 0; else if (e.key === 'End') to = n - 1;
+        if (to >= 0) { e.preventDefault(); select(vis[to].dataset.tab, true); setHash(); }
+      });
+    });
+    /* 場面の中のリンク a[data-goto="KEY"]（「くわしい表示で数値を確かめる →」）：同じページの中で切り替える．
+       KEY がこのページに無い（?only=）ときは，新しいタブで KEY の場面を開く */
+    MLUI.$$(app, 'a[data-goto]').forEach(function (a) {
+      var k = a.dataset.goto;
+      if (!sims[k]) { a.href = location.pathname + '#' + k; a.target = '_blank'; a.rel = 'noopener'; return; }
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); select(k); setHash();
+        var tb = bar || tablist; if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start', behavior: MLUI.reducedMotion() ? 'auto' : 'smooth' });
+        var t = MLUI.$(app, '.tab[data-tab="' + k + '"]'); if (t && !t.hidden) t.focus({ preventScroll: true });
+      });
+    });
+    if (url.embed) MLUI.$$(app, 'a.deriv-out').forEach(function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+    select(active);
+    if (!url.only) window.addEventListener('hashchange', function () { var h = location.hash.replace('#', ''); if (sims[h] && h !== active) select(h); });
+    var rz = 0;
+    window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (sims[active]) { sims[active].update(); evalStick(active); } MLUI.postHeight(); }, 80); });
+    if (window.ResizeObserver) {
+      Object.keys(sims).forEach(function (k) {
+        var lastW = 0, t = 0;
+        var ro = new ResizeObserver(function (en) { var w = Math.round(en[0].contentRect.width); if (!w || w === lastW) return; lastW = w; clearTimeout(t); t = setTimeout(function () { if (!sims[k].root.hidden) { sims[k].update(); evalStick(k); } }, 60); });
+        ro.observe(sims[k].root);
+      });
+      var lastH = 0; new ResizeObserver(function () { var h = document.documentElement.scrollHeight; if (h !== lastH) { lastH = h; MLUI.postHeight(); } }).observe(document.body);
+    }
+    window.addEventListener('load', MLUI.postHeight);
+    window.addEventListener('pageshow', MLUI.postHeight);
+    app.addEventListener('toggle', function () { setTimeout(MLUI.postHeight, 20); }, true);
+    app.sims = sims;
+    return { sims: sims, select: select, active: function () { return active; }, url: url, level: function () { return level; }, setLevel: setLevel };
+  }
+
+  /* =================================================================
+     やさしい表示の部品（MLUI.easy）．2026-12-04 P．見た目は mlsim.css の「やさしい表示」の節．
+     ================================================================= */
+  var E = MLUI.easy = {};
+  /* 主役のボタン（1 場面に 1 つ）．label は「▶ コインを投げる」のように ▶ と動詞で */
+  /* やさしい表示用の id（ez-p-n）．easy.js の中では MLUI.uid ではなくこれを使う */
+  E.uid = function (p) { return ezUid(p); };
+  E.mainButton = function (label, onClick, opt) { opt = opt || {}; return MLUI.button(label, ezWrap(onClick), { cls: 'btn-main', title: opt.title }); };
+  /* 脇のボタン（主役より小さい）．「最初から」「答え合わせ」など */
+  E.button = function (label, onClick, opt) { opt = opt || {}; return MLUI.button(label, ezWrap(onClick), { cls: 'btn btn-sub', title: opt.title }); };
+  /* 絵の札の選択（排他．aria-pressed）．opt: {label, options:[{value, label, sub, icon（SVG の文字列か，function(value)→SVG 文字列）}], value, onChange(v)}
+     戻り値 {el, buttons, get(), set(v, silent)} */
+  E.choice = function (opt) {
+    var wrap = MLUI.el('div', 'picks-wrap'), gid = ezUid('pk');
+    if (opt.label) { var h = MLUI.el('div', 'ctlhead', opt.label); h.id = gid; wrap.appendChild(h); }
+    var box = MLUI.el('div', 'picks'); box.setAttribute('role', 'group'); if (opt.label) box.setAttribute('aria-labelledby', gid);
+    var cur = opt.value, btns = [];
+    opt.options.forEach(function (o) {
+      var icon = typeof o.icon === 'function' ? o.icon(o.value) : (o.icon || '');
+      var b = MLUI.el('button', 'pick', (icon ? '<span class="pick-ico" aria-hidden="true">' + icon + '</span>' : '') + '<span class="pick-l">' + o.label + '</span>' + (o.sub ? '<span class="pick-s">' + o.sub + '</span>' : ''));
+      b.type = 'button'; b.dataset.value = String(o.value);
+      b.addEventListener('click', function () { ezRun(api.set, api, [o.value]); });
+      btns.push(b); box.appendChild(b);
+    });
+    wrap.appendChild(box);
+    function sync() { btns.forEach(function (b) { var on = b.dataset.value === String(cur); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+    var api = { el: wrap, buttons: btns, get: function () { return cur; }, set: function (v, silent) { cur = v; sync(); if (!silent && opt.onChange) opt.onChange(v); } };
+    sync();
+    return api;
+  };
+  /* 読み出し（3 つまで．言葉を添える）．rows: [{label, value, note}]．el は aria-live="polite" にする */
+  E.readout = function (el, rows) {
+    el.setAttribute('aria-live', 'polite'); el.classList.add('easy-read');
+    el.innerHTML = rows.slice(0, 3).map(function (r) {
+      return '<div class="er"><span class="er-l">' + r.label + '</span><span class="er-v">' + r.value + '</span>' + (r.note ? '<span class="er-n">' + r.note + '</span>' : '') + '</div>';
+    }).join('');
+  };
+  /* 「やってみよう」と「わかったこと」．items: [{label（ボタンの文字）, look（どこを見るか．1 文）, run(done)（条件をそろえて再生．終わったら done() を呼ぶ）, learned（わかったこと．文字列か function→文字列）}]
+     わかったことは done() のあとにだけ出す（先に答えを見せない）．戻り値 {el, learned, buttons, clear()} */
+  E.tryList = function (items, opt) {
+    opt = opt || {};
+    var wrap = MLUI.el('div', 'tryit');
+    wrap.appendChild(MLUI.el('h3', '', opt.title || 'やってみよう'));
+    var ol = MLUI.el('ol'), btns = [];
+    var learned = MLUI.el('div', 'learned'); learned.hidden = true; learned.setAttribute('aria-live', 'polite');
+    var lh = MLUI.el('h3', '', 'わかったこと'), lp = MLUI.el('p'); learned.appendChild(lh); learned.appendChild(lp);
+    var token = 0;
+    items.forEach(function (it, i) {
+      var li = MLUI.el('li');
+      var b = MLUI.button(it.label, function () {
+        var my = ++token; learned.hidden = true; MLUI.postHeightLater();
+        btns.forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on');
+        /* 狭い画面で絵が留まっていない（絵が縦に長い）とき：絵が画面に入っていなければ，絵の上端へスクロールしてから再生する．2026-12-04 P */
+        var delay = E.bringStage(wrap);
+        if (delay) setTimeout(function () { if (my === token) start(); }, delay); else start();
+        function start() { ezRun(it.run, it, [function () {
+          if (my !== token) return;
+          li.classList.add('done');
+          lp.innerHTML = typeof it.learned === 'function' ? it.learned() : it.learned;
+          learned.hidden = false; MLUI.postHeightLater();
+        }]); }
+      }, { cls: 'btn btn-try' });
+      b.dataset.try = String(i + 1);
+      btns.push(b); li.appendChild(b);
+      li.appendChild(MLUI.el('p', 'look', it.look));
+      ol.appendChild(li);
+    });
+    wrap.appendChild(ol); wrap.appendChild(learned);
+    return { el: wrap, learned: learned, buttons: btns, clear: function () { token++; learned.hidden = true; btns.forEach(function (x) { x.classList.remove('on'); }); MLUI.$$(ol, 'li').forEach(function (li) { li.classList.remove('done'); }); MLUI.postHeightLater(); } };
+  };
+  /* 絵を画面に入れる（狭い画面・embed でない・絵が留まっていない・絵が画面から外れている ときだけ）．戻り値は再生を待つ ms（0 ならすぐ） */
+  E.bringStage = function (el) {
+    var p = el && el.closest ? el.closest('.panel.scene') : null, app = el && el.closest ? el.closest('#qsim') : null;
+    if (!p || p.classList.contains('stick') || (app && app.classList.contains('is-embed'))) return 0;
+    if (!(window.matchMedia ? window.matchMedia('(max-width: 820px)').matches : window.innerWidth <= 820)) return 0;
+    var st = MLUI.$(p, '.scene-stage'); if (!st) return 0;
+    var r = st.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= window.innerHeight) return 0;
+    var rm = MLUI.reducedMotion();
+    try { st.scrollIntoView({ block: 'start', behavior: rm ? 'auto' : 'smooth' }); } catch (e) { st.scrollIntoView(true); }
+    return rm ? 0 : 450;
+  };
+  /* 場面の下の 2 本のリンク．opt: {detail: くわしい表示の key, deriv: 解説ページの URL（#節 つき）} */
+  E.sceneLinks = function (opt) {
+    var p = MLUI.el('p', 'scene-links');
+    if (opt.detail) { var a = MLUI.el('a', '', 'くわしい表示で数値を確かめる →'); a.href = '#' + opt.detail; a.dataset.goto = opt.detail; p.appendChild(a); }
+    if (opt.deriv) { var d = MLUI.el('a', 'deriv-out', '数式と解説 →'); d.href = opt.deriv; p.appendChild(d); }
+    return p;
+  };
+  /* アニメーション．ms ミリ秒で t を 0→1 に進め，毎コマ frame(t)（t はなめらかにした値），終われば done()．
+     prefers-reduced-motion のとき（と ms ≤ 0 のとき）は frame(1) をすぐに呼び（途中を描かない），done() は戻り値を返した後（microtask）に呼ぶ．
+     done() はどの経路でも必ず戻り値の後に呼ばれる（player = E.anim(…, function () { player = null; }) の形で書いてよい）．cancel() の後は呼ばない．
+     戻り値 {cancel(), running()}．再生中かどうかは running() で判定する． */
+  E.ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  E.anim = function (ms, frame, done) {
+    var raf = 0, on = true, t0 = 0, dead = false;
+    var api = { cancel: function () { if (raf) cancelAnimationFrame(raf); raf = 0; on = false; dead = true; }, running: function () { return on; } };
+    if (MLUI.reducedMotion() || !(ms > 0)) {
+      frame(1); on = false;
+      if (done) Promise.resolve().then(function () { if (!dead) done(); });
+      return api;
+    }
+    function step(now) {
+      if (!on) return;
+      if (!t0) t0 = now;
+      var t = Math.min(1, (now - t0) / ms);
+      frame(E.ease(t));
+      if (t < 1) raf = requestAnimationFrame(step); else { on = false; raf = 0; if (done) done(); }
+    }
+    raf = requestAnimationFrame(step);
+    return api;
+  };
+  /* 絵の canvas を幅に合わせて作り直す（狭い画面では縦長に）．opt: {aspect（既定 0.56）, narrow（幅 < 560 px のときの比．既定 0.9）, minHeight, maxHeight} */
+  E.fit = function (cv, opt) {
+    opt = opt || {};
+    var w = cv.getBoundingClientRect().width || (cv.parentNode && cv.parentNode.clientWidth) || 600;
+    return MLUI.fitCanvas(cv, { aspect: w < 560 ? (opt.narrow || 0.9) : (opt.aspect || 0.56), minHeight: opt.minHeight || 240, maxHeight: opt.maxHeight || 470 });
   };
 
   root.MLUI = MLUI;

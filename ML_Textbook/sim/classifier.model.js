@@ -34,11 +34,11 @@
      点 n のクラスは n の偶奇で交互に決める（y = 0, 1, 0, 1, …）．
      ------------------------------------------------------------------- */
   var DATASETS = [
-    { key: 'linear', label: 'Linearly separable', formula: 'x = s(1, 1) + 0.7ε(ε ~ N(0, I)), s = +1 (y=1) / −1 (y=0). Points with s(x₁+x₂)/√2 < 0.3 are redrawn (the line x₁+x₂=0 separates them with a margin)' },
-    { key: 'overlap', label: 'Overlapping', formula: 'x = s(0.8, 0.8) + 1.0ε; s = +1 (y=1) / −1 (y=0)' },
-    { key: 'circles', label: 'Concentric circles', formula: 'x = r(cos θ, sin θ); θ ~ U(0, 2π); r = r_y + 0.25ε; r₀ = 1.0 (y=0, inner); r₁ = 2.2 (y=1, outer)' },
-    { key: 'moons', label: 'Two moons', formula: 'y=0: u = (cos t, sin t); y=1: u = (1 − cos t, 0.5 − sin t); t ~ U(0, π); x = 1.8{u − (0.5, 0.25)} + 0.22ε' },
-    { key: 'xor', label: 'XOR', formula: 'x = (a, b)·1.2 + 0.55ε; (a, b) is (1,1) or (−1,−1) if y=1, and (1,−1) or (−1,1) if y=0 (equal probability)' }
+    { key: 'linear', label: '線形分離できる', formula: 'x = s(1, 1) + 0.7ε（ε ~ N(0, I)），s = +1（y=1）／−1（y=0）．s(x₁+x₂)/√2 < 0.3 の点は引き直す（直線 x₁+x₂=0 で余裕をもって分けられる）' },
+    { key: 'overlap', label: '重なりあり', formula: 'x = s(0.8, 0.8) + 1.0ε，s = +1（y=1）／−1（y=0）' },
+    { key: 'circles', label: '同心円', formula: 'x = r(cos θ, sin θ)，θ ~ U(0, 2π)，r = r_y + 0.25ε，r₀ = 1.0（y=0，内側），r₁ = 2.2（y=1，外側）' },
+    { key: 'moons', label: '三日月', formula: 'y=0：u = (cos t, sin t)，y=1：u = (1 − cos t, 0.5 − sin t)，t ~ U(0, π)，x = 1.8{u − (0.5, 0.25)} + 0.22ε' },
+    { key: 'xor', label: 'XOR', formula: 'x = (a, b)·1.2 + 0.55ε，(a, b) は y=1 なら (1,1) か (−1,−1)，y=0 なら (1,−1) か (−1,1)（等確率）' }
   ];
   function datasetInfo(kind) { for (var i = 0; i < DATASETS.length; i++) if (DATASETS[i].key === kind) return DATASETS[i]; return null; }
 
@@ -62,7 +62,7 @@
         var q = rng.int(2), a = q ? 1 : -1, b = y ? a : -a;
         x1 = 1.2 * a + 0.55 * rng.normal(); x2 = 1.2 * b + 0.55 * rng.normal(); break;
       }
-      default: throw new Error('Unknown data type: ' + kind);
+      default: throw new Error('データの型が不明です：' + kind);
     }
     return [x1, x2];
   }
@@ -135,16 +135,16 @@
   function logisticNewton(Phi, y, lambda, opt) {
     opt = opt || {};
     var N = Phi.length, D = Phi.length ? Phi[0].length : (opt.D || 2);
-    if (!N) return { w: null, b: null, status: 'nodata', reason: 'There are no data.' };
+    if (!N) return { w: null, b: null, status: 'nodata', reason: 'データがありません．' };
     var n1 = 0; for (var q = 0; q < N; q++) n1 += y[q] === 1 ? 1 : 0;
-    if (n1 === 0 || n1 === N) return { w: null, b: null, status: 'oneclass', reason: 'The data contain only one class. Because b is not regularized, the loss keeps decreasing as b → ' + (n1 ? '+' : '−') + '∞, and the minimum is not attained at a finite value.' };
+    if (n1 === 0 || n1 === N) return { w: null, b: null, status: 'oneclass', reason: 'データが 1 クラスだけです．b を正則化しないので，b → ' + (n1 ? '+' : '−') + '∞ で損失が下がり続け，最小値は有限の値では達成されません．' };
     var res = newtonCore(Phi, y, lambda, opt, N, D);
     /* λ = 0 で，すべての点が境界の正しい側に（a ≠ 0 で）あるなら，(w, b) を何倍にしても損失は下がり続ける：
        下限 0 は有限の重みでは達成されない（本文 9.6 節）．Newton 法が勾配の小ささで止まっても最小値とは呼ばない． */
     if (lambda === 0 && res.w) {
       var sep = true;
       for (var r = 0; r < N && sep; r++) { var a = res.b; for (var k = 0; k < D; k++) a += res.w[k] * Phi[r][k]; if (!(y[r] === 1 ? a > 0 : a < 0)) sep = false; }
-      if (sep) return { w: null, b: null, status: 'separable', wStop: res.w, bStop: res.b, iters: res.iters, reason: 'With λ = 0, the data are linearly separable with these features. The larger the weights, the closer the loss gets to 0, and the minimum is not attained at finite weights (Newton’s method stopped where the gradient became as small as the rounding error).' };
+      if (sep) return { w: null, b: null, status: 'separable', wStop: res.w, bStop: res.b, iters: res.iters, reason: 'λ = 0 で，この特徴ではデータが線形分離できます．重みを大きくするほど損失は 0 に近づき，最小値は有限の重みでは達成されません（Newton 法は勾配が丸めの大きさになった所で止まりました）．' };
     }
     return res;
   }
@@ -154,7 +154,7 @@
     for (var it = 0; it < maxIt; it++) {
       if (e.gnorm <= tol) return { w: w, b: b, L: e.L, iters: it, gnorm: e.gnorm, status: 'ok' };
       var H = logisticHessian(Phi, y, w, b, lambda), L = C.cholesky(H);
-      if (!L) return { w: null, b: null, status: 'diverge', iters: it, reason: 'The Hessian matrix became numerically singular (the weights grew and ŷ(1−ŷ) approached 0). For data that are linearly separable with λ = 0 (or data with only one class), the minimum of the loss is not attained at finite weights.' };
+      if (!L) return { w: null, b: null, status: 'diverge', iters: it, reason: 'ヘッセ行列が数値的に特異になりました（重みが大きくなり ŷ(1−ŷ) が 0 に近づいた）．λ = 0 で線形分離できるデータ（または 1 クラスだけのデータ）では，損失の最小値は有限の重みでは達成されません．' };
       var g = e.gw.concat([e.gb]), d = C.cholSolve(L, g), gd = C.dot(g, d), t = 1, e2, w2, b2;
       for (var ls = 0; ls < 60; ls++) {
         w2 = w.map(function (wi, i) { return wi - t * d[i]; }); b2 = b - t * d[D];
@@ -162,12 +162,12 @@
         if (isFinite(e2.L) && e2.L <= e.L - 1e-4 * t * gd) break;
         t *= 0.5;
       }
-      if (!isFinite(e2.L)) return { w: null, b: null, status: 'error', iters: it, reason: 'The loss is no longer finite.' };
+      if (!isFinite(e2.L)) return { w: null, b: null, status: 'error', iters: it, reason: '損失が有限でなくなりました．' };
       if (e2.L >= e.L && e.gnorm <= 1e-6 * Math.max(1, N)) return { w: w, b: b, L: e.L, iters: it, gnorm: e.gnorm, status: 'ok' };
       w = w2; b = b2; e = e2;
-      if (Math.sqrt(C.dot(w, w) + b * b) > LIMITS.wDiverge) return { w: null, b: null, status: 'diverge', iters: it + 1, reason: 'The weights kept growing beyond 10⁶. For data that are linearly separable with λ = 0, the minimum of the loss is not attained at finite weights.' };
+      if (Math.sqrt(C.dot(w, w) + b * b) > LIMITS.wDiverge) return { w: null, b: null, status: 'diverge', iters: it + 1, reason: '重みが 10⁶ を超えて増え続けました．λ = 0 で線形分離できるデータでは，損失の最小値は有限の重みでは達成されません．' };
     }
-    return { w: w, b: b, L: e.L, iters: maxIt, gnorm: e.gnorm, status: e.gnorm <= 1e-6 * Math.max(1, N) ? 'ok' : 'maxiter', reason: 'The iteration limit was reached.' };
+    return { w: w, b: b, L: e.L, iters: maxIt, gnorm: e.gnorm, status: e.gnorm <= 1e-6 * Math.max(1, N) ? 'ok' : 'maxiter', reason: '反復の上限に達しました．' };
   }
   /* 学習率の目安：L の勾配の Lipschitz 定数 L_c ≤ ¼ λ_max(Φ̃ᵀΦ̃) + λ．η < 2/L_c なら損失は毎回減る（十分条件） */
   function etaBound(Phi, lambda, D) {
@@ -185,10 +185,10 @@
      双対問題：max D(α) = Σα_n − ½ ΣΣ α_n α_m y_n y_m k(x_n, x_m)，0 ≤ α_n ≤ C，Σ α_n y_n = 0
      =================================================================== */
   var KERNELS = [
-    { key: 'linear', label: 'Linear', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = <b>x</b><sup>T</sup><b>x</b>′' },
-    { key: 'poly2', label: 'Polynomial, degree 2', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = (<b>x</b><sup>T</sup><b>x</b>′ + 1)<sup>2</sup>' },
-    { key: 'poly3', label: 'Polynomial, degree 3', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = (<b>x</b><sup>T</sup><b>x</b>′ + 1)<sup>3</sup>' },
-    { key: 'rbf', label: 'RBF (Gaussian)', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = exp(−<i>γ</i>‖<b>x</b> − <b>x</b>′‖<sup>2</sup>)' }
+    { key: 'linear', label: '線形', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = <b>x</b><sup>T</sup><b>x</b>′' },
+    { key: 'poly2', label: '多項式 2 次', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = (<b>x</b><sup>T</sup><b>x</b>′ + 1)<sup>2</sup>' },
+    { key: 'poly3', label: '多項式 3 次', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = (<b>x</b><sup>T</sup><b>x</b>′ + 1)<sup>3</sup>' },
+    { key: 'rbf', label: 'RBF（Gauss）', html: '<i>k</i>(<b>x</b>, <b>x</b>′) = exp(−<i>γ</i>‖<b>x</b> − <b>x</b>′‖<sup>2</sup>)' }
   ];
   function makeKernel(kind, gamma) {
     switch (kind) {
@@ -196,7 +196,7 @@
       case 'poly2': return function (a, b) { var s = a[0] * b[0] + a[1] * b[1] + 1; return s * s; };
       case 'poly3': return function (a, b) { var s = a[0] * b[0] + a[1] * b[1] + 1; return s * s * s; };
       case 'rbf': return function (a, b) { var d0 = a[0] - b[0], d1 = a[1] - b[1]; return Math.exp(-gamma * (d0 * d0 + d1 * d1)); };
-      default: throw new Error('Unknown kernel: ' + kind);
+      default: throw new Error('カーネルが不明です：' + kind);
     }
   }
   function gram(X, kern) {
@@ -214,8 +214,8 @@
     opt = opt || {};
     var N = X.length, eps = opt.eps != null ? opt.eps : LIMITS.smoEps, maxIter = opt.maxIter != null ? opt.maxIter : LIMITS.smoIter[1];
     var npos = 0, nneg = 0; y.forEach(function (v) { if (v > 0) npos++; else nneg++; });
-    if (!npos || !nneg) return { ok: false, reason: 'At least one point of each of the two classes (y = +1 and y = −1) is required.' };
-    if (!(Cc > 0) || !isFinite(Cc)) return { ok: false, reason: 'C must be a positive finite value.' };
+    if (!npos || !nneg) return { ok: false, reason: '2 つのクラス（y = +1 と y = −1）が少なくとも 1 点ずつ必要です．' };
+    if (!(Cc > 0) || !isFinite(Cc)) return { ok: false, reason: 'C は正の有限の値にしてください．' };
     var K = opt.K || gram(X, kern);
     var alpha = new Array(N).fill(0), F = y.map(function (v) { return -v; });
     var TAU = 1e-12, iter = 0, converged = false, stalled = false, gap = Infinity, hist = [];

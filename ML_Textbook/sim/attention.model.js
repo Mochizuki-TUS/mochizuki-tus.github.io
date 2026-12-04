@@ -45,7 +45,7 @@
     var scale = opt.scale !== false, causal = !!opt.causal;
     var Q = matmul(X, WQ), K = matmul(X, WK), V = matmul(X, WV);
     var T = X.length, dk = WQ[0].length;
-    if (WK[0].length !== dk) throw new Error('The numbers of columns (d_k) of W_Q and W_K differ');
+    if (WK[0].length !== dk) throw new Error('W_Q と W_K の列の数（d_k）が違います');
     var S = matmul(Q, transpose(K));
     var f = scale ? Math.sqrt(dk) : 1;
     var Ss = S.map(function (r) { return r.map(function (s) { return s / f; }); });
@@ -62,11 +62,11 @@
   /* 既定値（第24章 24.3 の手計算と同じ）：T = 3，d_model = d_k = d_v = 2，W_Q = W_K = W_V = I */
   var DEFAULT_X = [[1, 0], [0, 1], [1, 1]];
   var PRESETS = {
-    hand: { label: 'Default (hand calculation, Section 24.3)', X: [[1, 0], [0, 1], [1, 1]], WQ: eye(2), WK: eye(2), WV: eye(2) },
-    sharp: { label: 'W_Q × 3 (larger scores)', X: [[1, 0], [0, 1], [1, 1]], WQ: [[3, 0], [0, 3]], WK: eye(2), WV: eye(2) },
-    same: { label: 'Two identical keys', X: [[1, 0], [1, 0], [0, 1]], WQ: eye(2), WK: eye(2), WV: eye(2) },
-    swap: { label: 'Separate key and value (T = 4)', X: [[1, 0], [0, 1], [1, 0.5], [0.5, 1]], WQ: eye(2), WK: [[1, 0], [0, 1]], WV: [[0, 1], [1, 0]] },
-    d4: { label: 'd_model = 4 (T = 5)', X: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0]], WQ: eye(4), WK: eye(4), WV: eye(4) }
+    hand: { label: '既定（24.3 の手計算）', X: [[1, 0], [0, 1], [1, 1]], WQ: eye(2), WK: eye(2), WV: eye(2) },
+    sharp: { label: 'W_Q を 3 倍（スコアが大きい）', X: [[1, 0], [0, 1], [1, 1]], WQ: [[3, 0], [0, 3]], WK: eye(2), WV: eye(2) },
+    same: { label: '同じ Key が 2 つ', X: [[1, 0], [1, 0], [0, 1]], WQ: eye(2), WK: eye(2), WV: eye(2) },
+    swap: { label: 'Key と Value を別に（T = 4）', X: [[1, 0], [0, 1], [1, 0.5], [0.5, 1]], WQ: eye(2), WK: [[1, 0], [0, 1]], WV: [[0, 1], [1, 0]] },
+    d4: { label: 'd_model = 4（T = 5）', X: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0]], WQ: eye(4), WK: eye(4), WV: eye(4) }
   };
 
   /* 行を並べ替える（置換同変性の確認用）．perm[i] = 新しい i 行目に置く元の行 */
@@ -125,10 +125,10 @@
   function forward(P, ids, opt) {
     opt = opt || {};
     var cfg = P.cfg, T = ids.length, d = cfg.d_model, H = cfg.n_head, dh = d / H, eps = cfg.ln_eps;
-    if (T < 1) throw new Error('The context is empty');
-    if (T > cfg.t_max) throw new Error('Exceeds the context length ' + cfg.t_max);
+    if (T < 1) throw new Error('文脈が空です');
+    if (T > cfg.t_max) throw new Error('文脈長 ' + cfg.t_max + ' を超えています');
     var h = ids.map(function (id, t) {
-      if (!(id >= 0 && id < P.WE.length)) throw new Error('ID not in the vocabulary: ' + id);
+      if (!(id >= 0 && id < P.WE.length)) throw new Error('語彙に無い ID ' + id);
       var r = new Array(d); for (var k = 0; k < d; k++) r[k] = P.WE[id][k] + P.WP[t][k]; return r;
     });
     var R = { attn: [], afterAttn: [], out: [] };
@@ -281,7 +281,7 @@
     });
     return { parsers: parsers, byName: byName, exceptions: J.exceptions };
   }
-  var FIELD_JA = { C: 'classification', elec: 'electrical property', heat: 'thermal property', struct: 'crystal structure', mag: 'magnetic property', state: 'state at room temperature' };
+  var FIELD_JA = { C: '分類', elec: '電気', heat: '熱', struct: '結晶構造', mag: '磁石', state: '常温の状態' };
   function judge(JG, toks) {
     var s = toks.join(' ');
     for (var i = 0; i < JG.parsers.length; i++) {
@@ -307,9 +307,9 @@
     for (var t = 0; t < ids.length; t++) {
       var id = ids[t];
       if (id === bos) { if (cur.length) out.push({ toks: cur, start: start, end: t - 1, complete: false }); cur = []; start = t + 1; continue; }
-      if (id === eos) { if (cur.length) out.push({ toks: cur, start: start, end: t - 1, complete: cur[cur.length - 1] === '\uFF0E' }); cur = []; start = t + 1; continue; }
+      if (id === eos) { if (cur.length) out.push({ toks: cur, start: start, end: t - 1, complete: cur[cur.length - 1] === '．' }); cur = []; start = t + 1; continue; }
       cur.push(vocab[id]);
-      if (vocab[id] === '\uFF0E') { out.push({ toks: cur, start: start, end: t, complete: true }); cur = []; start = t + 1; }
+      if (vocab[id] === '．') { out.push({ toks: cur, start: start, end: t, complete: true }); cur = []; start = t + 1; }
     }
     if (cur.length) out.push({ toks: cur, start: start, end: ids.length - 1, complete: false });
     return out;

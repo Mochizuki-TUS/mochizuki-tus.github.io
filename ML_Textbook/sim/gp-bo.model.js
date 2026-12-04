@@ -71,21 +71,21 @@
      戻り値 {ok, N, X, y, m, hp, L, alpha（K_y⁻¹(y−m1)）, r（y−m1）, jitter, lml, terms:{fit, complexity, constant}}
      失敗したら {ok:false, reason} */
   function gpFit(X, y, hp, m) {
-    if (!validHp(hp)) return { ok: false, reason: 'The hyperparameters are out of range (ℓ > 0, σ_f > 0, and σ ≥ 0 are required).' };
-    if (X.length !== y.length) return { ok: false, reason: 'The number of inputs and observed values do not match.' };
-    if (!isFinite(m)) return { ok: false, reason: 'The value of the mean function is not a number.' };
+    if (!validHp(hp)) return { ok: false, reason: 'ハイパーパラメーターが範囲外です（ℓ > 0，σ_f > 0，σ ≥ 0 が必要です）．' };
+    if (X.length !== y.length) return { ok: false, reason: '入力と観測値の個数が合いません．' };
+    if (!isFinite(m)) return { ok: false, reason: '平均関数の値が数ではありません．' };
     var N = X.length;
-    if (!C.allFinite(X) || !C.allFinite(y)) return { ok: false, reason: 'The observed values contain NaN or infinity.' };
+    if (!C.allFinite(X) || !C.allFinite(y)) return { ok: false, reason: '観測値に NaN または無限大があります．' };
     if (N === 0) return { ok: true, N: 0, X: [], y: [], m: m, hp: hp, L: [], alpha: [], r: [], jitter: 0, lml: 0, terms: { fit: 0, complexity: 0, constant: 0 } };
     var Ky = gramY(X, hp);
     var ch = C.choleskySafe(Ky);
-    if (!ch.L) return { ok: false, reason: 'The Cholesky decomposition of K_y failed (it does not become positive definite even after adding jitter). Increase σ or decrease ℓ.' };
+    if (!ch.L) return { ok: false, reason: 'K_y の Cholesky 分解ができませんでした（ジッターを足しても正定値になりません）．σ を大きくするか，ℓ を小さくしてください．' };
     var r = y.map(function (v) { return v - m; });
     var alpha = C.cholSolve(ch.L, r);
     var fit = -0.5 * C.dot(r, alpha), cx = -0.5 * C.logdetChol(ch.L), cst = -0.5 * N * Math.log(2 * Math.PI);
     var res = { ok: true, N: N, X: X.slice(), y: y.slice(), m: m, hp: hp, L: ch.L, alpha: alpha, r: r, jitter: ch.jitter,
       lml: fit + cx + cst, terms: { fit: fit, complexity: cx, constant: cst } };
-    if (!isFinite(res.lml) || !C.allFinite(alpha)) return { ok: false, reason: 'NaN or infinity appeared in the log marginal likelihood.' };
+    if (!isFinite(res.lml) || !C.allFinite(alpha)) return { ok: false, reason: '対数周辺尤度に NaN または無限大が出ました．' };
     return res;
   }
   /* 1 点の予測．戻り値 {mu, var（潜在関数 σ*²．負の丸めは 0），varY（観測値 σ*²+σ²），clipped, kstar, v} */
@@ -143,7 +143,7 @@
   function sampleFunctions(fit, xs, Z) {
     var S = posteriorCov(fit, xs);
     var ch = C.choleskySafe(S, { rel: 1e-10, maxTries: 9, factor: 10 });
-    if (!ch.L) return { ok: false, reason: 'The covariance matrix for the samples could not be decomposed.' };
+    if (!ch.L) return { ok: false, reason: '標本用の共分散行列を分解できませんでした．' };
     var mu = xs.map(function (x) { return gpPredictOne(fit, x).mu; });
     var paths = Z.map(function (z) { var f = C.matvec(ch.L, z); return f.map(function (v, i) { return v + mu[i]; }); });
     return { ok: true, paths: paths, jitter: ch.jitter };

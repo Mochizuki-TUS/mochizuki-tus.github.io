@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention と次トークン生成シミュレーターの解説 — 線の太さと棒の長さは何を計算しているか</title>
+<meta name="description" content="Attention と次トークン生成シミュレーターの解説です．やさしい表示の「線の太さ」と「棒の長さ・くじ」が，Attention の重み・temperature をかけた次トークンの確率・サンプリングのどの量に当たるかを，言葉・式・手順の順に説明し，くわしい表示の操作手順，計算の条件，確かめの問い，本文の対応節をまとめます．">
+<!-- 発展教材「機械学習 — 確率から GPT まで」第24〜26章のシミュレーター S10 の解説ページ．数式はブラウザ標準の MathML（外部ライブラリ不使用）． -->
+<link rel="stylesheet" href="lib/mlderiv.css">
+</head>
+<body>
+<div id="qsim">
+
+<h1>Attention と次トークン生成シミュレーターの解説 — 線の太さと棒の長さは何を計算しているか</h1>
+<p class="lead">シミュレーターで見た「線の太さ」と「棒の長さ・くじ」が，機械学習の言葉では何に当たり，どんな式で計算されているかを，言葉 → 式 → 計算の手順の順に説明します．くわしい表示の操作手順・計算の条件・確かめの問いもここにまとめてあります．</p>
+<p class="simlinks"><a class="sim" href="attention-simulator.html">▶ シミュレーターを開く（やさしい表示）</a><a class="sim" href="attention-simulator.html#attn">▶ くわしい表示を開く</a></p>
+
+<nav class="dtoc" aria-label="このページの目次"><ol>
+  <li><a href="#s1">このページについて</a></li>
+  <li><a href="#s2">やさしい表示で見たものの正体</a></li>
+  <li><a href="#s3">仕組みの解説</a></li>
+  <li><a href="#s4">くわしい表示の使い方</a></li>
+  <li><a href="#s5">計算の条件</a></li>
+  <li><a href="#s6">確かめの問い</a></li>
+  <li><a href="#s7">本文の対応節と参考</a></li>
+</ol></nav>
+
+<h2 id="s1">1. このページについて</h2>
+<p>Attention と次トークン生成シミュレーターは，文を読むモデルが「前のどの語から情報を集めるか」と，「次の 1 語をどう選んで文を書き足していくか」を見る装置です．第24章（Attention），第25章（Transformer の構造），第26章（GPT と次トークン生成）で使います．</p>
+<p>シミュレーターには 2 つの表示があります．</p>
+<ul>
+  <li><b>やさしい表示</b>（開いたときの表示）：文の中の語を選ぶと，前のどの語からどんな割合で情報を集めているかが線の太さで出る場面 A と，次に来そうな語の確率を棒で見て，くじで 1 語ずつ選んで文を書く場面 B があります．数式は出しません．</li>
+  <li><b>くわしい表示</b>：本文の第24〜26章に埋め込んである表示です．①（scaled dot-product attention の手計算）で，手で入れた小さな行列から Attention の重みと出力を数値で追い，②（学習済みの小規模モデル）で，次トークンの分布・temperature・top-k・top-p・生成・判定・Attention の重みを確かめます．本文の「シミュレーター24.1」「24.2」「25.1」「26.1」「26.2」の操作手順は，この表示に対して書いてあります．</li>
+</ul>
+<p>やさしい表示の 2 つの場面は，どちらもくわしい表示の ② と同じモデル・同じ関数で計算しています．このモデルは，この教材のために教育用の合成データ（材料の性質の表から機械的に作った短い文）だけで学習させた小さなモデルで，GPT と同じ型（decoder だけの Transformer）ですが，GPT ではありません（第26章 26.1）．やさしい表示を触ってから 2 節で正体を確かめ，3 節で式を読み，4 節の手順でくわしい表示を操作する，という順に読むことを勧めます．</p>
+
+<h2 id="s2">2. やさしい表示で見たものの正体</h2>
+<p>やさしい表示で使っているモデルは，2 層・各層 2 ヘッド，埋め込みの次元 <i>d</i><sub>model</sub> = 32，語彙 67 語，文脈長 24，パラメーター 28,384 個の decoder だけの Transformer です（第25章 25.8）．トークンは単語単位（空白区切り）で，画面の 1 つの札が 1 トークンです．列の先頭には文の始まりを表す <code>&lt;bos&gt;</code>（画面では［文頭］），文の終わりには <code>&lt;eos&gt;</code>（画面では［おわり］）が入ります（第26章 26.3）．</p>
+
+<h3 id="s2-1">2.1 場面 A：この語は，前のどの語を見ている？</h3>
+<p>文を 1 本入れてモデルの順伝播を 1 回計算し，選んだ層・ヘッドの <b>Attention の重み</b>の行列 <i>A</i> から，選んだ語の位置 <i>i</i> の行を取り出して線の太さにしています．線の太さは重み <i>A</i><sub><i>ij</i></sub> が大きいほど太くなります（重み 1 % 未満の線は描かず，4 % 以上の線に % の数を添えます）．1 つの行の重みは 0 以上で，足すと 1 になります．causal mask があるので，後ろの語（<i>j</i> &gt; <i>i</i>）への重みはちょうど 0 です．</p>
+<div class="tbl-wrap"><table>
+<caption>表 1　場面 A の画面の言葉と，用語・記号の対応</caption>
+<thead><tr><th>画面の言葉</th><th>用語</th><th>記号・式</th></tr></thead>
+<tbody>
+<tr><td>語の札（［文頭］，ニッケル，は，…）</td><td>トークン（単語単位）．先頭は <code>&lt;bos&gt;</code></td><td><i>x</i><sub>1</sub> = <code>&lt;bos&gt;</code>，<i>x</i><sub>2</sub>，…，<i>x</i><sub><i>T</i></sub></td></tr>
+<tr><td>選んだ語（オレンジの枠）</td><td>Query の位置</td><td><i>i</i></td></tr>
+<tr><td>線の太さ，線に添えた %</td><td>Attention の重み（情報を集める割合）</td><td><i>A</i><sub><i>ij</i></sub>，Σ<sub><i>j</i></sub> <i>A</i><sub><i>ij</i></sub> = 1</td></tr>
+<tr><td>見方 1〜4（第 <i>L</i> 層・ヘッド <i>H</i>）</td><td>層とヘッド（2 層 × 2 ヘッド ＝ 4 枚の重みの行列）</td><td>第 ℓ 層・ヘッド <i>h</i> の <i>A</i><sup>(ℓ, <i>h</i>)</sup></td></tr>
+<tr><td>後ろの語は見えない（重み 0）</td><td>causal mask</td><td><i>M</i><sub><i>ij</i></sub> = −∞（<i>j</i> &gt; <i>i</i>）なので <i>A</i><sub><i>ij</i></sub> = 0</td></tr>
+<tr><td>この位置での次の語の予想</td><td>位置 <i>i</i> のロジットから作った次トークンの分布（<i>τ</i> = 1）の第 1 位</td><td>argmax<sub><i>k</i></sub> <i>p</i>(<i>x</i><sub><i>i</i>+1</sub> = <i>k</i> | <i>x</i><sub>≤<i>i</i></sub>)</td></tr>
+<tr><td>灰色の点線</td><td>見方を替える前の層・ヘッドの重み</td><td>直前の <i>A</i><sup>(ℓ′, <i>h</i>′)</sup> の第 <i>i</i> 行</td></tr>
+</tbody></table></div>
+<p>「やってみよう」の数値（どれも，このモデルで計算した値です）：</p>
+<ul>
+  <li>「に」はどの語を見ている？：「ニッケル は 磁石 に つく ．」の「に」（5 番目の札）の行は，見方 4（第 2 層・ヘッド 2．くわしい表示の既定と同じ）で ニッケル 0.939，に（自分）0.044，［文頭］0.012，磁石 0.003，は 0.003 です．この位置での次の語の予想は「つく」（確率 0.897）です．</li>
+  <li>見方を替えると？：同じ「に」の行を見方 1（第 1 層・ヘッド 1）で見ると，磁石 0.373，は 0.291，ニッケル 0.181，［文頭］0.122，に 0.033 で，重みが広く分かれます．見方 2 では［文頭］0.306 が最大，見方 3 では は 0.847 が最大です．同じ語でも，層・ヘッドごとに重みの配り方がまったく違います．</li>
+  <li>後ろの語は見られる？：「銅 の 結晶構造 は 面心立方構造 である ．」を 1 語ずつ順に見ると，どの位置でも後ろの語への重みはちょうど 0 です．「は」の行（見方 4）は 銅 0.904 で，次の語の予想は「面心立方構造」（0.998）です．</li>
+</ul>
+<p>3 つ目の文「金属 の 例 に は 鉄 が ある ．」の「は」の行（見方 4）は 金属 0.819 で，第25章 25.8 の記録と同じ値です．</p>
+<div class="note"><span class="h">たとえが合っている所，合っていない所</span>
+<p>合っている所：線の太さは，くわしい表示 ② と同じ関数（<code>attention.model.js</code> の <code>forward</code>）で計算した Attention の重みそのものです．くわしい表示 ② の「Attention の重み」の図で同じ文脈・同じ層とヘッドを選ぶと，同じ値が出ます．</p>
+<p>合っていない所：重みは「その層・そのヘッドで，各位置から情報を集める割合」です．<b>モデルの判断の理由そのものとは限りません</b>（第24章 24.10）．理由は 4 つあります．(1) 位置 <i>j</i> の出力への寄与は <i>A</i><sub><i>ij</i></sub><b><i>v</i></b><sub><i>j</i></sub> なので，重みが大きくても Value が小さければ寄与は小さい．(2) 違う重みが同じ出力を与えることがある．(3) 第 2 層の位置 <i>j</i> のベクトルは，第 1 層ですでにほかの位置の情報を集めた後のもので，第 2 層で「ニッケル」に太い線が伸びても，元の「ニッケル」の語だけを見ているとは言えない．(4) 層とヘッドは 4 枚あり，出力にはさらに出力の射影や FFN が効く．「この位置での次の語の予想」も，画面に出した 1 枚のヘッドではなく，4 枚のヘッドと FFN を通したモデル全体の計算から出ています．また，札の 1 つ 1 つはこのモデルの単語単位のトークンで，実際の GPT のサブワードのトークン（第26章 26.2）とは違います．</p>
+</div>
+<p class="simlinks"><a class="sim" href="attention-simulator.html#look">▶ シミュレーター（やさしい表示）A：この語は，前のどの語を見ている？</a></p>
+
+<h3 id="s2-2">2.2 場面 B：次の 1 語は，どうやって選ばれる？</h3>
+<p>いま書いている文（文脈）をモデルに入れ，最後の位置のロジットから，次に来る語の確率を temperature <i>τ</i> をかけた softmax で計算し，大きい順に上位 6 語（絵の幅が狭いときは 5 語）を棒にしています．残りの語の確率はまとめて「そのほか」の斜線にしています．「くじの帯」は，確率の大きい順に区間を並べた 0〜1 の帯で，一様乱数 <i>u</i> が帯のどこに落ちたか（針の位置）で次の 1 語が決まります．選んだ語を文の最後に足して，もう一度同じ計算をします．これが第26章 26.3〜26.6 の自己回帰による生成です．</p>
+<div class="tbl-wrap"><table>
+<caption>表 2　場面 B の画面の言葉と，用語・記号の対応</caption>
+<thead><tr><th>画面の言葉</th><th>用語</th><th>記号・式</th></tr></thead>
+<tbody>
+<tr><td>書いている文（書き出し）</td><td>文脈（プロンプト）</td><td><i>x</i><sub>≤<i>t</i></sub>（<i>x</i><sub>1</sub> = <code>&lt;bos&gt;</code>）</td></tr>
+<tr><td>白紙から</td><td><code>&lt;bos&gt;</code> だけの文脈</td><td><i>x</i><sub>1</sub> = <code>&lt;bos&gt;</code>，<i>t</i> = 1</td></tr>
+<tr><td>オレンジの枠の語</td><td>生成したトークン</td><td><i>x</i><sub><i>t</i>+1</sub>，<i>x</i><sub><i>t</i>+2</sub>，…</td></tr>
+<tr><td>棒の長さ</td><td>次トークンの確率（temperature をかけた softmax）</td><td><i>p</i><sub><i>k</i></sub>(<i>τ</i>) = <i>p</i>(<i>x</i><sub><i>t</i>+1</sub> = <i>k</i> | <i>x</i><sub>≤<i>t</i></sub>)</td></tr>
+<tr><td>そのほか <i>n</i> 語（斜線）</td><td>上位 6 語（または 5 語）以外の確率の和</td><td>1 − Σ<sub>上位</sub> <i>p</i><sub><i>k</i></sub>(<i>τ</i>)</td></tr>
+<tr><td>選び方：手堅い／ふつう／気まぐれ</td><td>temperature</td><td><i>τ</i> = 0.5，1，2</td></tr>
+<tr><td>くじの帯（数字は棒の順位）</td><td>確率を大きい順に足した累積の区間</td><td>第 <i>r</i> 位の区間 [<i>c</i><sub><i>r</i>−1</sub>, <i>c</i><sub><i>r</i></sub>)，<i>c</i><sub><i>r</i></sub> = <i>p</i><sub>(1)</sub> + … + <i>p</i><sub>(<i>r</i>)</sub></td></tr>
+<tr><td>くじの針（帯の左から何 %）</td><td>一様乱数</td><td><i>u</i> ∈ [0, 1)</td></tr>
+<tr><td>消して書き直す（別のくじ）</td><td>乱数の seed を替えて生成し直す</td><td>seed = 20261112 + <i>k</i>（<i>k</i> = 0，1，2，…）</td></tr>
+<tr><td>［おわり］</td><td>文の終わりのトークン</td><td><code>&lt;eos&gt;</code></td></tr>
+<tr><td>書いた文の判定</td><td>生成した文の判定（学習データを作った表との照合）</td><td>くわしい表示 ② の判定と同じ規則</td></tr>
+</tbody></table></div>
+<p>判定の言葉は，くわしい表示 ② の判定と次のように対応します：「✓ もとの表と合う」＝ 正しい，「✗ 表と食い違う」＝ 誤り（表と矛盾），「？ 表に無い組み合わせ」＝ 学習データに根拠のない文，「— 文の型に合わない」＝ 型に合わない文，「… 文になっていない」＝ 未完．</p>
+<p>書き出し「金属の例は」（文脈「<code>&lt;bos&gt;</code> 金属 の 例 に は」）での次の語の確率：</p>
+<div class="tbl-wrap"><table>
+<caption>表 3　「金属 の 例 に は」の次の語の確率と選び方（temperature）</caption>
+<thead><tr><th>選び方</th><th>鉄</th><th>銅</th><th>アルミニウム</th><th>マグネシウム</th><th>銀</th><th>金</th><th>そのほか 61 語</th></tr></thead>
+<tbody>
+<tr><td>手堅い（<i>τ</i> = 0.5）</td><td>0.397</td><td>0.319</td><td>0.275</td><td>0.0044</td><td>0.0037</td><td>0.0013</td><td>0.0004</td></tr>
+<tr><td>ふつう（<i>τ</i> = 1）</td><td>0.321</td><td>0.288</td><td>0.267</td><td>0.034</td><td>0.031</td><td>0.019</td><td>0.040</td></tr>
+<tr><td>気まぐれ（<i>τ</i> = 2）</td><td>0.172</td><td>0.163</td><td>0.157</td><td>0.056</td><td>0.053</td><td>0.041</td><td>0.358</td></tr>
+</tbody></table></div>
+<p>鉄と銅の確率の比は，<i>τ</i> = 1 で 1.116（= 0.3214/0.2881），<i>τ</i> = 0.5 で 1.245（= 1.116<sup>2</sup>），<i>τ</i> = 2 で 1.056（= √1.116）です（3.3 節）．</p>
+<p>「やってみよう」と最初の画面の数値：</p>
+<ul>
+  <li>「▶ 次の 1 語を選ぶ」の 1 回目（ふつう，seed 20261112）：<i>u</i> = 0.931 です．累積は 鉄まで 0.321，銅まで 0.610，アルミニウムまで 0.877，マグネシウムまで 0.911，銀まで 0.942 なので，針は 5 位の「銀」（確率 0.031）の区間に止まります．確率 3 % の語でも，くじなので選ばれることがあります．続けて文の終わりまで書くと「金属 の 例 に は 銀 が ある ．」で，判定は「✓ もとの表と合う」です．</li>
+  <li>手堅く・気まぐれにすると？：上の表 3 のとおり，手堅いでは上位 3 語に 99 % が集まり，4 位のマグネシウムは 0.4 % になります．気まぐれでは上位 3 語がほぼ横並び（17 %，16 %，16 %）になり，そのほかの 61 語に 36 % が配られます．</li>
+  <li>水銀は常温で何？：「水銀 は 常温 で」の次の語は 固体 0.998，電気 0.0003，液体 0.0003 で，正解の「液体」は 3 位です．ふつうのまま文の終わりまで書くと「水銀 は 常温 で 固体 である ．」になり，判定は「✗ 表と食い違う（表では「液体」）」です．手堅い・ふつうでは，seed 20261112 + 0，+ 1，+ 2 のどれでも同じ誤った文になります．学習データで「〈材料〉 は 常温 で 〇〇 である ．」の型の 591 文のうち 590 文が「固体」で，「液体」は水銀の 1 文だけです（第26章 26.9）．</li>
+  <li>気まぐれに白紙から書くと？：気まぐれ（<i>τ</i> = 2），seed 20261112 では「窒化ガリウム は の 結晶構造 は ウルツ鉱構造 結晶構造 ［おわり］」となり，「．」の前に <code>&lt;eos&gt;</code> が出たので判定は「… 文になっていない」です．同じ seed でふつう（<i>τ</i> = 1）にすると「ダイヤモンド は 電気 を 通さない ．」で，判定は「✓ もとの表と合う」です．</li>
+</ul>
+<div class="note"><span class="h">たとえが合っている所，合っていない所</span>
+<p>合っている所：棒の確率もくじも，くわしい表示 ② と同じ関数（<code>attention.model.js</code> の <code>nextDist</code>，<code>step</code>）と同じ乱数の生成器（mulberry32，既定の seed 20261112）で計算しています．くじの針の位置は，実際にサンプリングに使った一様乱数 <i>u</i> そのものです．書き出しの 3 つの文は，くわしい表示 ② の文脈のプリセットと同じ文です．</p>
+<p>合っていない所：「手堅い」「気まぐれ」は temperature <i>τ</i> の値に付けた呼び名です．<i>τ</i> の式は統計力学の Boltzmann 分布と同じ形ですが，<i>τ</i> は物理的な温度ではなく，分布の鋭さを変える数です（第26章 26.6）．判定は，学習用の文を作った表と照らし合わせたもので，世の中の事実すべてと照らしたものではありません．確率が高いことは正しいことを意味しません（水銀の例）．このモデルは，学習した文の並び方をまねて次の語の確率を出しているだけで，意味を理解して賢い文章を書くわけではなく，意味の通らない並びも出ます．やさしい表示では top-k・top-p は使いません（くわしい表示の既定「なし」と同じ）．くじの針が帯の上を動く様子は絵の演出で，乱数は 1 語につき 1 回だけ引いています．</p>
+</div>
+<p class="simlinks"><a class="sim" href="attention-simulator.html#write">▶ シミュレーター（やさしい表示）B：次の 1 語は，どうやって選ばれる？</a></p>
+
+<h2 id="s3">3. 仕組みの解説</h2>
+<h3 id="s3-1">3.1 文の確率を「次の 1 語」の掛け算に分ける</h3>
+<p>文をトークンの列 <i>x</i><sub>1</sub>，<i>x</i><sub>2</sub>，…，<i>x</i><sub><i>T</i></sub> と見ると，確率の乗法定理を繰り返し使って，列全体の確率を「それまでの文脈を条件にした次の 1 トークンの確率」の積に分けられます（第26章 26.3）．</p>
+<div class="eqn"><math display="block"><mrow><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>∣</mo><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mrow></math></div>
+<p>これは近似ではなく恒等式です．モデルは右辺の各因子を 1 つのネットワークで計算します．先頭は <i>x</i><sub>1</sub> = <code>&lt;bos&gt;</code> とし，位置 <i>t</i> までの文脈 <i>x</i><sub>≤<i>t</i></sub> から位置 <i>t</i> のロジット（語彙の数 67 個の実数）を出し，これを softmax で次のトークン <i>x</i><sub><i>t</i>+1</sub> の確率にします．やさしい表示 B は，この「次の 1 トークン」の確率を棒にし，1 つ選んで文脈に足すことを繰り返しています．</p>
+
+<h3 id="s3-2">3.2 Attention：前の位置から重み付きで情報を集める</h3>
+<p>各位置のベクトルから Query <b><i>q</i></b><sub><i>i</i></sub>，Key <b><i>k</i></b><sub><i>j</i></sub>，Value <b><i>v</i></b><sub><i>j</i></sub> を作り，Query と Key の内積が大きい位置ほど大きな重みを付けて，Value を重み付きで平均します．やさしい表示 A の線の太さは，次の式の重み <i>A</i><sub><i>ij</i></sub> です．</p>
+<p>系列を行に並べます（<i>X</i> ∈ ℝ<sup><i>T</i>×<i>d</i><sub>model</sub></sup> の第 <i>t</i> 行が位置 <i>t</i> のベクトル．線形変換は右から掛ける）．</p>
+      <div class="eqn"><math display="block"><mrow><mi mathvariant="bold-italic">Q</mi><mo>=</mo><mi mathvariant="bold-italic">X</mi><msub><mi mathvariant="bold-italic">W</mi><mi>Q</mi></msub><mo>,</mo><mspace width="0.8em"/><mi mathvariant="bold-italic">K</mi><mo>=</mo><mi mathvariant="bold-italic">X</mi><msub><mi mathvariant="bold-italic">W</mi><mi>K</mi></msub><mo>,</mo><mspace width="0.8em"/><mi mathvariant="bold-italic">V</mi><mo>=</mo><mi mathvariant="bold-italic">X</mi><msub><mi mathvariant="bold-italic">W</mi><mi>V</mi></msub><mo>,</mo><mspace width="0.8em"/><mi>Attention</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">Q</mi><mo>,</mo><mi mathvariant="bold-italic">K</mi><mo>,</mo><mi mathvariant="bold-italic">V</mi><mo stretchy="false">)</mo><mo>=</mo><mi>softmax</mi><mrow><mo>(</mo><mfrac><mrow><mi mathvariant="bold-italic">Q</mi><msup><mi mathvariant="bold-italic">K</mi><mi mathvariant="normal">T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo>+</mo><mi mathvariant="bold-italic">M</mi><mo>)</mo></mrow><mi mathvariant="bold-italic">V</mi></mrow></math></div>
+      <p>softmax は各行（各 Query）について列（Key）の方向に取ります．行 <i>i</i> の重みと出力は</p>
+      <div class="eqn"><math display="block"><mrow><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi mathvariant="bold-italic">q</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi mathvariant="bold-italic">k</mi><mi>j</mi></msub></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo>+</mo><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="0.8em"/><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>exp</mi><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><msup><mi>j</mi><mo>′</mo></msup></munder><mi>exp</mi><msub><mi>s</mi><mrow><mi>i</mi><msup><mi>j</mi><mo>′</mo></msup></mrow></msub></mrow></mfrac><mo>,</mo><mspace width="0.8em"/><msub><mi mathvariant="bold-italic">z</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi mathvariant="bold-italic">v</mi><mi>j</mi></msub><mo>,</mo><mspace width="0.8em"/><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left"><mtr><mtd><mn>0</mn></mtd><mtd><mo stretchy="false">(</mo><mi>j</mi><mo>≤</mo><mi>i</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd><mo>−</mo><mi>∞</mi></mtd><mtd><mo stretchy="false">(</mo><mi>j</mi><mo>&gt;</mo><mi>i</mi><mo stretchy="false">)</mo></mtd></mtr></mtable></mrow></mrow></math></div>
+      <p>です（causal mask がオフなら <i>M</i> = 0）．softmax は各行の最大値を引いてから exp を取ります（値は同じで，桁あふれしません）．exp(−∞) = 0 なので，mask した位置の重みは 0 になり，行の和は 1 のままです．</p>
+<p>学習済みモデルでは，この計算を 1 つの層の中で 2 つのヘッドが別々の <i>W</i><sub><i>Q</i></sub>，<i>W</i><sub><i>K</i></sub>，<i>W</i><sub><i>V</i></sub> で行い，それぞれの出力をつないで出力の射影 <i>W</i><sub><i>O</i></sub> を掛けます（multi-head attention．第24章 24.7）．それを 2 層重ねるので，重みの行列は 2 × 2 ＝ 4 枚あり，やさしい表示 A の「見方 1〜4」はこの 4 枚です．</p>
+
+<h3 id="s3-3">3.3 次の 1 語の確率と，くじによる選び方</h3>
+<p>やさしい表示 B の棒は，次の式の <i>p</i><sub><i>i</i></sub>（top-k・top-p を使わないので <i>p</i><sub><i>i</i></sub>′ = <i>p</i><sub><i>i</i></sub>）です．</p>
+<p>②の次トークンの確率は，位置 <i>t</i> の logits <i>o</i><sub><i>i</i></sub>（<i>i</i> は語彙の番号）から</p>
+      <div class="eqn"><math display="block"><mrow><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mi>exp</mi><mo stretchy="false">(</mo><msub><mi>o</mi><mi>i</mi></msub><mo>/</mo><mi>τ</mi><mo stretchy="false">)</mo></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><mi>exp</mi><mo stretchy="false">(</mo><msub><mi>o</mi><mi>j</mi></msub><mo>/</mo><mi>τ</mi><mo stretchy="false">)</mo></mrow></mfrac><mo>,</mo><mspace width="1em"/><msubsup><mi>p</mi><mi>i</mi><mo>′</mo></msubsup><mo>=</mo><mfrac><msub><mi>p</mi><mi>i</mi></msub><mrow><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mtext>残る語</mtext></mrow></munder><msub><mi>p</mi><mi>j</mi></msub></mrow></mfrac></mrow></math></div>
+      <p>で作ります．順序は (1) logits を <i>τ</i> で割る，(2) softmax，(3) top-k：確率の大きい順に <i>k</i> 個を残す，(4) top-p：(3) で割り直した確率を大きい順に足し，累積が <i>p</i> 以上になった語まで残す，(5) 残った語の確率を和が 1 になるよう割り直す，です．greedy は最大の logits の語を選びます．サンプリングでは一様乱数 <i>u</i> を 1 つ引き，大きい順に確率を足して初めて <i>u</i> を超えた語を選びます．</p>
+<p>temperature で確率の比がどう変わるかは，式から直接読めます．<i>τ</i> = 1 のときの 2 語の確率の比を <i>r</i> = e<sup><i>o</i><sub><i>i</i></sub> − <i>o</i><sub><i>j</i></sub></sup> とすると，<i>τ</i> のときの比は</p>
+<div class="eqn"><math display="block"><mrow><mfrac><mrow><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo></mrow><mrow><msub><mi>p</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo></mrow></mfrac><mo>=</mo><msup><mi>e</mi><mrow><mo stretchy="false">(</mo><msub><mi>o</mi><mi>i</mi></msub><mo>−</mo><msub><mi>o</mi><mi>j</mi></msub><mo stretchy="false">)</mo><mo>/</mo><mi>τ</mi></mrow></msup><mo>=</mo><msup><mi>r</mi><mrow><mn>1</mn><mo>/</mo><mi>τ</mi></mrow></msup></mrow></math></div>
+<p>です（第26章 26.6）．<i>τ</i> = 0.5（手堅い）では比が 2 乗に広がって上位の語に確率が集まり，<i>τ</i> = 2（気まぐれ）では比が平方根に縮んで下位の語にも確率が回ります．順位は <i>τ</i> を変えても変わりません．</p>
+<p>くじ（サンプリング）は，確率を大きい順に <i>p</i><sub>(1)</sub> ≥ <i>p</i><sub>(2)</sub> ≥ … と並べ，一様乱数 <i>u</i> を 1 つ引いて，</p>
+<div class="eqn"><math display="block"><mrow><mi>r</mi><mo>=</mo><mi>min</mi><mrow><mo>{</mo><mi>r</mi><mo>′</mo><mo>:</mo><mspace width="0.3em"/><msub><mi>c</mi><mrow><mi>r</mi><mo>′</mo></mrow></msub><mo>&gt;</mo><mi>u</mi><mo>}</mo></mrow><mo>,</mo><mspace width="1em"/><msub><mi>c</mi><mi>r</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mi>r</mi></munderover><msub><mi>p</mi><mrow><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></msub></mrow></math></div>
+<p>の第 <i>r</i> 位の語を選ぶことです．<i>u</i> が区間 [<i>c</i><sub><i>r</i>−1</sub>, <i>c</i><sub><i>r</i></sub>) に落ちる確率はその区間の長さ <i>p</i><sub>(<i>r</i>)</sub> なので，各語はちょうどその確率で選ばれます．やさしい表示 B の「くじの帯」は，この区間を左から並べたものです．</p>
+
+<h3 id="s3-4">3.4 モデル全体の計算と，生成した文の判定</h3>
+<p>モデルの順伝播（pre-LN）：<i>h</i><sub><i>t</i></sub> = <i>W</i><sub><i>E</i></sub>[<i>x</i><sub><i>t</i></sub>] + <i>W</i><sub><i>P</i></sub>[<i>t</i>]，各層で <i>h</i> ← <i>h</i> + MHA(LN(<i>h</i>))（MHA は multi-head attention），<i>h</i> ← <i>h</i> + FFN(LN(<i>h</i>))，最後に LN をかけて <i>W</i><sub><i>E</i></sub><sup>T</sup> を掛けると logits です．位置 <i>t</i> の logits が <i>x</i><sub><i>t</i>+1</sub> の分布を与えます．列の対数確率は，モデルそのもの（<i>τ</i> = 1）の確率で</p>
+      <div class="eqn"><math display="block"><mrow><mi>ln</mi><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>a</mi><mo>:</mo><mi>b</mi></mrow></msub><mo>∣</mo><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>a</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mi>a</mi></mrow><mi>b</mi></munderover><mi>ln</mi><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>∣</mo><msub><mi>x</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow></msub><mo stretchy="false">)</mo><mo>,</mo><mspace width="1em"/><mtext>perplexity</mtext><mo>=</mo><mi>exp</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mi>ln</mi><mi>p</mi><mo>)</mo></mrow></mrow></math></div>
+      <p>と計算します（<i>n</i> はトークンの数）．causal mask があるので，列全体を 1 回順伝播すれば全位置の確率が同時に出ます．</p>
+      <p>生成した文の判定は，学習データを作った表と 8 つの文の型に照らして行います：<strong>正しい</strong>（型に合い，表の値と一致），<strong>誤り（表と矛盾）</strong>，<strong>学習データに根拠のない文</strong>（型には合うが，表にその材料のその性質の値が無い組み合わせ．たとえば高分子の結晶構造．学習データに一度も出てこない文），<strong>型に合わない文</strong>．文が「．」まで終わっていないものは<strong>未完</strong>として判定しません．</p>
+
+<h3 id="s3-5">3.5 計算の手順</h3>
+<p>やさしい表示 A（1 つの文について）：</p>
+<ol class="steps">
+  <li>文を空白で区切ってトークンの番号の列にし，先頭に <code>&lt;bos&gt;</code> を置く．</li>
+  <li>モデルの順伝播を 1 回計算し，各層・各ヘッドの重みの行列 <i>A</i><sup>(ℓ, <i>h</i>)</sup> と，各位置のロジットを得る（causal mask があるので，1 回の計算で全位置が同時に出る）．</li>
+  <li>選んだ見方（層とヘッド）の行列から，選んだ語の位置 <i>i</i> の行を取り出し，<i>j</i> ≤ <i>i</i> の重みを線の太さにする．大きい順に並べて「いちばん太い線の先」を読み出す．</li>
+  <li>位置 <i>i</i> のロジットに <i>τ</i> = 1 の softmax をかけ，確率が最大の語を「この位置での次の語の予想」として出す．</li>
+</ol>
+<p>やさしい表示 B（1 語書き足すごとに）：</p>
+<ol class="steps">
+  <li>いまの文脈（<code>&lt;bos&gt;</code> と書き出しと，それまでに書いた語）でモデルの順伝播を計算し，最後の位置のロジットを得る．</li>
+  <li>ロジットを <i>τ</i> で割って softmax をかけ，確率を大きい順に並べる．上位 6 語（または 5 語）を棒に，残りの和を「そのほか」にする．</li>
+  <li>一様乱数 <i>u</i> を 1 つ引き，累積が初めて <i>u</i> を超えた語を選んで文脈に足す．</li>
+  <li><code>&lt;eos&gt;</code> が出るか，文脈長 24 に達するまで 1〜3 を繰り返す．最後の文を判定する．</li>
+</ol>
+<p>やさしい表示の計算は，くわしい表示と同じ関数（<code>attention.model.js</code> の <code>forward</code>，<code>nextDist</code>，<code>step</code>，<code>sentences</code>，<code>judge</code>）を呼んでいます．やさしい表示のために足した計算は，重みの行の並べ替え，上位の語と「そのほか」へのまとめ，割合の丸め（<code>attention.easy.js</code>）だけです．</p>
+
+<h2 id="s4">4. くわしい表示の使い方</h2>
+<p>くわしい表示には ①（scaled dot-product attention の手計算）と ②（学習済みの小規模モデル）の 2 つのタブがあります．① は手で入れた小さな行列の計算を数値で追う表示で，学習したモデルではありません．② は，やさしい表示と同じ学習済みのモデルで，次トークンの分布・生成・判定・Attention の重みを数値で確かめる表示です．</p>
+<p class="simlinks"><a class="sim" href="attention-simulator.html#attn">▶ シミュレーター（くわしい表示）①：scaled dot-product attention</a><a class="sim" href="attention-simulator.html#model">▶ シミュレーター（くわしい表示）②：学習済みの小規模モデル</a></p>
+<h3 id="s4-1">4.1 操作手順と観察する点</h3>
+<ol>
+        <li>①を既定のまま見ます（<i>T</i> = 3，<i>d</i><sub>model</sub> = <i>d</i><sub><i>k</i></sub> = 2，<i>W</i><sub><i>Q</i></sub> = <i>W</i><sub><i>K</i></sub> = <i>W</i><sub><i>V</i></sub> = 単位行列，<i>X</i> の行は (1, 0)，(0, 1)，(1, 1)）．<span class="look">見る点：スコアの 1 行目は (1, 0, 1)，√2 で割ると (0.7071, 0, 0.7071)，重みは (0.4011, 0.1978, 0.4011)，出力は (0.8022, 0.5989)．どの行も重みの和が 1 であること．</span></li>
+        <li>「causal mask」をオンにします．<span class="look">見る点：1 行目の重みが (1, 0, 0) になり，出力が <i>X</i> の 1 行目そのものになること．2 行目は (0.3302, 0.6698, 0)．3 行目（最後の位置）は mask の前と変わらないこと．</span></li>
+        <li>プリセット「W_Q を 3 倍」を選び，「√d_k で割る」をオン・オフします．<span class="look">見る点：スコアが大きいほど重みが 1 つの Key に集中する（softmax が飽和する）こと．√<i>d</i><sub><i>k</i></sub> で割るとスコアが縮み，重みがなだらかになること．</span></li>
+        <li>「X の 1 行目と 2 行目を入れ替える」を押します（mask はオフ）．<span class="look">見る点：出力 <i>Z</i> の 1 行目と 2 行目もそのまま入れ替わる（置換同変）こと．Attention だけでは順序の情報が入らないこと．</span></li>
+        <li>②で文脈のプリセット「金属 の 例 に は」を選び，temperature <i>τ</i> を 0.5，1，2 にします．<span class="look">見る点：上位の確率（τ = 1 で 鉄 0.321，銅 0.288，アルミニウム 0.267）が，<i>τ</i> = 0.5 で鋭く，<i>τ</i> = 2 でなだらかになること．top-p = 0.9 では 4 語が残り，残った確率を足して 1 になるよう割り直されること．</span></li>
+        <li>②でプリセット「水銀 は 常温 で」を選び，「greedy で 1 トークン」を押します．<span class="look">見る点：表では液体なのに，モデルは「固体」を確率 0.998 で選ぶこと．判定が「誤り（表と矛盾）」になること．確率が高いことは正しいことを意味しません．</span></li>
+        <li>②でプリセット「チタン酸バリウム の 結晶構造 は」を選び，「サンプリングで 1 トークン」を seed を変えながら何度か押します．<span class="look">見る点：正解のペロブスカイト構造の確率は 0.047（4 位）で，もっともらしい誤り（岩塩構造 0.550 など）がよく出ること．頻度の少ない材料ほど誤りやすいこと．</span></li>
+        <li>②で第 2 層・ヘッド 2 の Attention の重みを見ます．<span class="look">見る点：「ニッケル は 磁石 に」の最後の位置は「ニッケル」に 0.94 の重みを置くこと．ただし重みは情報を集める割合で，判断の理由とは限りません．</span></li>
+      </ol>
+      <p>キーボードでは Tab でボタン・数値欄・スライダーへ移り，Enter（または Space）で押し，矢印キーで数値やスライダーを動かせます．タブは ←→ で切り替えられます．</p>
+
+<h2 id="s5">5. 計算の条件</h2>
+<h3 id="s5-1">5.1 データと乱数の条件</h3>
+<ul>
+        <li>①の行列はすべて手で入れた値です（学習していません）．既定は <i>X</i> = [[1, 0], [0, 1], [1, 1]]，<i>W</i><sub><i>Q</i></sub> = <i>W</i><sub><i>K</i></sub> = <i>W</i><sub><i>V</i></sub> = 単位行列（<i>d</i><sub><i>k</i></sub> = <i>d</i><sub><i>v</i></sub> = <i>d</i><sub>model</sub> = 2）．入力は −5〜5，<i>T</i> = 3〜5，<i>d</i><sub>model</sub> = 2〜4 に制限しています．単位はありません．</li>
+        <li>②のモデルの重みは，この教材のために PyTorch（CPU・float32）で学習したものを有効数字 7 桁で書き出した値です．学習データは<strong>教育用の合成コーパス</strong>（材料 27 種の表と文の型 8 種から機械的に作った文．乱数 seed 20261112）です．実在の文章ではありません．</li>
+        <li>サンプリングの乱数は seed つきの生成器（mulberry32）です．既定の seed は 20261112．同じ seed・同じ設定・同じ文脈からやり直すと，同じ列が生成されます．seed の操作と「やり直す」は，生成した部分を消して乱数を最初から作り直します．</li>
+        <li>上限：文脈の長さは 24 トークン（モデルの文脈長）まで．生成は <code>&lt;eos&gt;</code> が出るか 24 トークンに達したら止まります．<i>τ</i> は 0.05〜3，top-k は 0（使わない）〜67，top-p は 0.05〜1（1 は使わない）．</li>
+      </ul>
+<h3 id="s5-2">5.2 やさしい表示で固定した条件</h3>
+<ul>
+  <li>A：読む文は「ニッケル は 磁石 に つく ．」「銅 の 結晶構造 は 面心立方構造 である ．」「金属 の 例 に は 鉄 が ある ．」の 3 つ（「別の文に替える」で順に替わります）．最初に選んでおく語は，それぞれ「に」「は」「は」です．見方は 1〜4 ＝ 第 1 層・ヘッド 1，第 1 層・ヘッド 2，第 2 層・ヘッド 1，第 2 層・ヘッド 2 で，既定は見方 4（くわしい表示 ② の既定と同じ）．重み 1 % 未満の線は描かず，線に % を添えるのは重み 4 % 以上の線だけです．</li>
+  <li>B：選び方は 手堅い <i>τ</i> = 0.5，ふつう <i>τ</i> = 1（既定），気まぐれ <i>τ</i> = 2．top-k・top-p は使いません．書き出しは「金属 の 例 に は」（既定），「水銀 は 常温 で」，「ニッケル は 磁石 に」，白紙（<code>&lt;bos&gt;</code> だけ）の 4 つ．棒は上位 6 語（絵の幅が 520 px 未満のときは 5 語）．乱数の seed は 20261112 + <i>k</i> で，<i>k</i> は「消して書き直す」を押すたびに 1 増え，書き出しを替えると 0 に戻ります．「最初から」は，書き出し「金属の例は」・選び方「ふつう」・<i>k</i> = 0 に戻します．選び方を替えても，書いた語と乱数の続きはそのままです．</li>
+  <li>画面の割合は 2〜3 桁に丸めています（1 % 以上は整数，99.5 % 以上と 1 % 未満は小数 1〜2 桁，0.0095 % 未満は「ほぼ 0 %」，99.95 % 以上は「ほぼ 100 %」）．</li>
+  <li>動きの長さは，A の「1 語ずつ順に見る」が 1 語 1 秒，B の「次の 1 語を選ぶ」が 1.8 秒，「文の終わりまで書く」が 1 語 0.8 秒です．「やってみよう」は，押すたびにその場面の状態を最初に戻して条件をそろえます．OS やブラウザーで「動きを減らす」設定（prefers-reduced-motion）にしているときは，動きを省いて結果だけを描きます．</li>
+</ul>
+<h3 id="s5-3">5.3 簡略化している点</h3>
+<ul>
+        <li>①は 1 ヘッドで，<i>d</i><sub><i>k</i></sub> = <i>d</i><sub><i>v</i></sub> = <i>d</i><sub>model</sub>（<i>W</i> は正方行列），バイアスなし，出力の射影 <i>W</i><sub><i>O</i></sub> なしです．</li>
+        <li>②のモデルは語彙 67 語・文脈長 24 の非常に小さなモデルで，トークンは単語単位（空白区切り）です．実際の GPT はサブワードのトークン（第26章 26.2），はるかに多い層・次元・語彙を使い，学習データも違います．</li>
+        <li>判定は 8 つの文の型に完全に一致する文だけを対象にしています．表の事実は室温・常圧・純物質での教科書的なものだけで，条件によって変わる性質は表に入れていません．</li>
+        <li>bigram モデルは直前の 1 トークンだけを数え上げた比較用のモデルです（加算スムージング α = 0.1）．Transformer でも GPT でもありません．</li>
+      </ul>
+<h3 id="s5-4">5.4 結果が不安定になる条件</h3>
+<ul>
+        <li>①で入力の値を大きくすると（たとえば −5〜5 の端の値），スコアが大きくなって softmax が飽和し，重みがほぼ 0 と 1 になります．最大値を引いて計算するので数値はあふれませんが，学習では勾配が非常に小さくなります（第24章 24.4）．</li>
+        <li><i>τ</i> を 0.05 のように小さくすると分布は greedy とほぼ同じになり，3 のように大きくすると一様に近づいて型に合わない文が増えます．</li>
+        <li>確率が僅差の文脈（例：「窒化ガリウム の 結晶構造 は」の上位 2 語は 0.244 と 0.226）では，seed を変えると正しい文と誤った文が入れ替わります．</li>
+        <li>NaN・無限大が出た場合（通常は起きません）は計算を止めて理由を表示します．</li>
+      </ul>
+
+<h2 id="s6">6. 確かめの問い</h2>
+<p>1 と 2 はやさしい表示だけで答えられます．3〜6 はくわしい表示を使います．</p>
+<ol>
+  <li>やさしい表示 A で，「ニッケル は 磁石 に つく ．」の「に」の行は，見方 4 では「ニッケル」に 94 % の重みを置きます．このことから「モデルは『ニッケル』を理由に『つく』と予想した」と言えますか．
+    <details class="ans"><summary>答えの例</summary><p>言えません．重みは，その層・そのヘッドで各位置から情報を集める割合です．見方 1 では同じ「に」の行が 磁石 37 %，は 29 %，ニッケル 18 % と分かれるように，4 枚のヘッドで配り方が違い，予想はその全部と FFN を通した計算から出ます．第 2 層の「ニッケル」の位置のベクトルには，第 1 層でほかの位置の情報も混ざっています．「ニッケル」の情報を使ったと言いたいなら，「ニッケル」を別の語に替えて予想がどう変わるかを調べる必要があります（第24章 24.10）．</p></details></li>
+  <li>やさしい表示 B の「金属の例は」で，ふつうのまま「▶ 次の 1 語を選ぶ」を押すと，1 位の「鉄」（32 %）ではなく「銀」（3 %）が選ばれました．なぜですか．選び方を「手堅い」にすると，「銀」が選ばれる確率はどうなりますか．
+    <details class="ans"><summary>答えの例</summary><p>次の語はくじ（サンプリング）で選ぶので，確率が 3 % の語も 3 % の確率で選ばれます．このときの乱数は <i>u</i> = 0.931 で，累積が初めて 0.931 を超えるのは 5 位の「銀」（累積 0.911〜0.942）です．手堅い（<i>τ</i> = 0.5）にすると，上位との確率の比が 2 乗に広がるので，「銀」の確率は 0.4 % に下がり，上位 3 語に 99 % が集まります．</p></details></li>
+</ol>
+<ol start="3">
+        <li>①の既定値で，1 行目の重みが (0.4011, 0.1978, 0.4011) になる理由を，スコアと exp の値から説明してください．causal mask をかけると 1 行目はどうなりますか．
+          <details class="ans"><summary>答えの例</summary><p>1 行目のスコアは <i>q</i><sub>1</sub> = (1, 0) と各 Key の内積 (1, 0, 1) を √2 で割った (0.7071, 0, 0.7071)．exp を取ると (2.028, 1, 2.028)，和 5.056 で割って (0.4011, 0.1978, 0.4011)．1 列目と 3 列目は Key と Query の内積が同じなので同じ重みです．causal mask をかけると 1 行目は自分（<i>j</i> = 1）しか見られないので，重みは (1, 0, 0)，出力は <i>v</i><sub>1</sub> = (1, 0) です．</p></details></li>
+        <li><i>W</i><sub><i>Q</i></sub> を 3 倍にすると，√<i>d</i><sub><i>k</i></sub> で割らない場合に 3 行目の重みはどれだけ偏りますか．割るとどうなりますか．
+          <details class="ans"><summary>答えの例</summary><p>3 行目のスコアは (3, 3, 6)．割らないと重みは (0.0453, 0.0453, 0.9094) で，ほぼ 3 列目だけになります．√2 で割ると (2.121, 2.121, 4.243) で，重みは (0.0967, 0.0967, 0.8066)．スコアを縮めるほど重みはなだらかになり，softmax の飽和（勾配が小さくなる）を避けられます．</p></details></li>
+        <li>②の「水銀 は 常温 で」で，モデルが「固体」を確率 0.998 で選ぶのはなぜですか．確率が高いことと正しいことは同じですか．
+          <details class="ans"><summary>答えの例</summary><p>学習データでは「〈金属〉 は 常温 で 固体 である ．」が多く，水銀の文（液体）は 1 文しかありません．次トークン予測の損失は学習データで次に来やすい語の尤度を上げるだけなので，頻度の低い例外は多数派の値に引き寄せられます．文全体の ln <i>p</i> も，正しい「液体」の文 −17.68 より誤った「固体」の文 −9.57 の方が大きく，確率が高いことは正しいことを意味しません．</p></details></li>
+        <li>「金属 の 例 に は」で <i>τ</i> = 0.5 と <i>τ</i> = 2 の上位 3 語の確率はいくつですか．top-p = 0.9 で何語が残りますか．
+          <details class="ans"><summary>答えの例</summary><p><i>τ</i> = 1 で 鉄 0.321，銅 0.288，アルミニウム 0.267．<i>τ</i> = 0.5 で 0.397，0.319，0.275（確率の比が 2 乗になり，大きい方に集まる），<i>τ</i> = 2 で 0.172，0.163，0.157（比が平方根になり，なだらかになる）．top-p = 0.9（<i>τ</i> = 1）では 鉄・銅・アルミニウム・マグネシウムの 4 語が残り（累積 0.910），各確率を 0.910 で割り直します．</p></details></li>
+      </ol>
+
+<h2 id="s7">7. 本文の対応節と参考</h2>
+<ul>
+        <li><a href="../ch24_attention.html#sec24-2">第24章 24.2 scaled dot-product attention</a>，<a href="../ch24_attention.html#sec24-3">24.3 手計算</a>，<a href="../ch24_attention.html#sec24-4">24.4 なぜ √d_k で割るか</a></li>
+        <li><a href="../ch24_attention.html#sec24-5">第24章 24.5 self-attention</a>，<a href="../ch24_attention.html#sec24-6">24.6 causal mask</a>，<a href="../ch24_attention.html#sec24-7">24.7 multi-head attention</a>，<a href="../ch24_attention.html#sec24-10">24.10 Attention の重みをどう読むか</a></li>
+        <li><a href="../ch25_transformer.html#sec25-7">第25章 25.7 GPT 型（decoder のみ）の流れ</a>，<a href="../ch25_transformer.html#sec25-8">25.8 小さなモデルを形で追う</a></li>
+        <li><a href="../ch26_gpt.html#sec26-4">第26章 26.4 学習：次トークン予測</a>，<a href="../ch26_gpt.html#sec26-5">26.5 学習時と生成時の違い</a>，<a href="../ch26_gpt.html#sec26-6">26.6 次のトークンの選び方</a></li>
+        <li><a href="../ch26_gpt.html#sec26-9">第26章 26.9 もっともらしい誤りが出る理由</a>，<a href="../ch26_gpt.html#sec26-10">26.10 生成確率と正しさ・確信度の区別</a></li>
+      </ul>
+<ul>
+  <li><a href="../ch26_gpt.html#sec26-3">第26章 26.3 自己回帰分解</a>（やさしい表示 B の 1 語ずつの生成）</li>
+  <li><a href="../appD_simulators.html#secD-11">付録D D.11 S10 Attention と次トークン生成</a>（計算仕様と確認の記録）</li>
+  <li><a href="../appB_notation.html">付録B 記号と表記</a></li>
+</ul>
+<p>参考文献（第24章・第26章の章末から）：</p>
+<ul>
+  <li>A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, Ł. Kaiser, I. Polosukhin, "Attention Is All You Need", <em>Advances in Neural Information Processing Systems</em> <strong>30</strong> (2017)，arXiv:1706.03762（scaled dot-product attention，multi-head attention，Transformer）．</li>
+  <li>S. Jain, B. C. Wallace, "Attention is not Explanation", <em>Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies</em>, Vol. 1, 3543–3556 (2019)，doi:10.18653/v1/N19-1357．</li>
+  <li>S. Wiegreffe, Y. Pinter, "Attention is not not Explanation", <em>Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)</em>, 11–20 (2019)，doi:10.18653/v1/D19-1002．</li>
+  <li>G. Kobayashi, T. Kuribayashi, S. Yokoi, K. Inui, "Attention is Not Only a Weight: Analyzing Transformers with Vector Norms", <em>Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)</em>, 7057–7075 (2020)，doi:10.18653/v1/2020.emnlp-main.574（重みに Value の大きさを掛けて寄与を読む）．</li>
+  <li>Y. Bengio, R. Ducharme, P. Vincent, C. Jauvin, "A Neural Probabilistic Language Model", <em>Journal of Machine Learning Research</em> <strong>3</strong>, 1137–1155 (2003)（語の埋め込みを使うニューラルネットワークの言語モデル）．</li>
+  <li>A. Holtzman, J. Buys, L. Du, M. Forbes, Y. Choi, "The Curious Case of Neural Text Degeneration", <em>International Conference on Learning Representations</em> (2020)，arXiv:1904.09751（top-p（nucleus）サンプリング）．</li>
+</ul>
+
+<p class="foot"><a href="attention-simulator.html">Attention と次トークン生成シミュレーターへ戻る</a>　｜　<a href="../index.html">機械学習 — 確率から GPT まで（目次）</a>　｜　数式はブラウザ標準の MathML で組んでいます（外部ライブラリ不使用）．</p>
+</div>
+</body>
+</html>

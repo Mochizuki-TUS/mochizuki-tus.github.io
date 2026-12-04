@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系列モデルのシミュレーターの解説 — 見えない状態の確率と見当は何を計算しているか</title>
+<meta name="description" content="系列モデルのシミュレーターの解説です．炉の「いま劣化している確率」の線と，体重の「見当」と「幅」が，隠れ Markov モデルのフィルタリング・平滑化と Kalman フィルターのどの量に当たるかを，言葉・式・手順の順に説明し，くわしい表示の操作手順，計算の条件，確かめの問い，本文の対応節をまとめます．">
+<!-- 発展教材「機械学習 — 確率から GPT まで」第22章のシミュレーター S09 の解説ページ．数式はブラウザ標準の MathML（外部ライブラリ不使用）． -->
+<link rel="stylesheet" href="lib/mlderiv.css">
+</head>
+<body>
+<div id="qsim">
+
+<h1>系列モデルのシミュレーターの解説 — 見えない状態の確率と見当は何を計算しているか</h1>
+<p class="lead">シミュレーターで見た「いま劣化している確率」の線と「本当の体重の見当」が，確率の言葉では何に当たり，どんな式で描かれているかを，言葉 → 式 → 計算の手順の順に説明します．くわしい表示の操作手順・計算の条件・確かめの問いもここにまとめてあります．</p>
+<p class="simlinks"><a class="sim" href="hmm-simulator.html">▶ シミュレーターを開く（やさしい表示）</a><a class="sim" href="hmm-simulator.html#hmm">▶ くわしい表示を開く</a></p>
+
+<nav class="dtoc" aria-label="このページの目次"><ol>
+  <li><a href="#s1">このページについて</a></li>
+  <li><a href="#s2">やさしい表示で見たものの正体</a></li>
+  <li><a href="#s3">仕組みの解説</a></li>
+  <li><a href="#s4">くわしい表示の使い方</a></li>
+  <li><a href="#s5">計算の条件</a></li>
+  <li><a href="#s6">確かめの問い</a></li>
+  <li><a href="#s7">本文の対応節と参考</a></li>
+</ol></nav>
+
+<h2 id="s1">1. このページについて</h2>
+<p>系列モデルのシミュレーターは，直接は見えない「本当の状態」を，時刻ごとに届く手がかり（観測）から推定する様子を見る装置です．第22章（系列データと隠れ Markov モデル）の，隠れ Markov モデル（HMM）の forward 算法・backward 算法・Viterbi 法と，隠れ状態が連続のときの Kalman フィルターを扱います．</p>
+<p>シミュレーターには 2 つの表示があります．</p>
+<ul>
+  <li><b>やさしい表示</b>（開いたときの表示）：炉の温度計の目盛りから「いま劣化している確率」を描き足していく場面 A と，ぶれる体重計の表示から本当の体重の見当を毎朝更新していく場面 B を，絵と動きで見ます．数式は出しません．</li>
+  <li><b>くわしい表示</b>：本文の第22章に埋め込んである表示です．①（隠れ Markov モデル）では生成した系列でフィルタリング・平滑化・Viterbi 法を比べ，「手計算（<i>T</i> = 3）」で格子図と 8 通りの全列挙を照合します．②（Kalman フィルター）では予測と更新，ゲイン <i>K</i><sub><i>t</i></sub>，観測の欠けの影響を数値と式で確かめます．本文の「シミュレーター22.1」〜「シミュレーター22.3」の操作手順は，この表示に対して書いてあります．</li>
+</ul>
+<p>やさしい表示の 2 つの場面は，くわしい表示の ①，② と同じ計算をしています．やさしい表示を触ってから 2 節で正体を確かめ，3 節で式を読み，4 節の手順でくわしい表示を操作する，という順に読むことを勧めます．</p>
+
+<h2 id="s2">2. やさしい表示で見たものの正体</h2>
+<p>どちらの場面も，「直接は見えない状態」について，届いた手がかりから分かることを<b>確率</b>で表しています．場面 A の線は「炉がいま劣化している確率」，場面 B の線と帯は「本当の体重がありそうな値とその範囲」です．どちらも，手がかりが 1 つ届くたびに「1 つ前の結果から次を予測する → 届いた手がかりで直す」を繰り返して描き足しています（3.1 節）．</p>
+
+<h3 id="s2-1">2.1 場面 A：炉はいま，正常？ それとも劣化？</h3>
+<p>炉の中の状態（正常か劣化か）は外から見えず，1 時間ごとに温度計の目盛り（低・中・高）だけが届きます．劣化しているときは「高」が出やすく，正常のときは「低」が出やすいのですが，どちらの状態でもどの目盛りも出ます．これは本文 22.3 節の隠れ Markov モデルで，状態 2 つ（1 = 正常，2 = 劣化），観測 3 値の場合です．</p>
+<div class="tbl-wrap"><table>
+<caption>表 1　場面 A の画面の言葉と，用語・記号の対応</caption>
+<thead><tr><th>画面の言葉</th><th>用語</th><th>記号・式</th></tr></thead>
+<tbody>
+<tr><td>炉の状態（正常／劣化），本当の状態</td><td>隠れ状態</td><td><i>z</i><sub><i>t</i></sub> ∈ {1, 2}（1 = 正常，2 = 劣化）</td></tr>
+<tr><td>温度計の目盛り（低・中・高）</td><td>観測</td><td><i>x</i><sub><i>t</i></sub> ∈ {低, 中, 高}</td></tr>
+<tr><td>（画面では変えない）炉の状態の変わりやすさ</td><td>初期分布と遷移行列</td><td><i>π</i> = (0.95, 0.05)，<i>A</i><sub>11</sub> = 0.97，<i>A</i><sub>22</sub> = 0.95</td></tr>
+<tr><td>温度計の当てになり具合（手がかりなし／ふつう／よく当たる）</td><td>出力確率（出力分布の離れ具合）</td><td><i>B</i><sub><i>jv</i></sub>，<i>s</i> = 0，0.7，0.9</td></tr>
+<tr><td>いま劣化している確率，その時までの目盛りで出した確率（実線．狭い画面では「その時までの確率」）</td><td>フィルタリングの確率</td><td><i>α̂</i><sub><i>t</i></sub>(2) = <i>p</i>(<i>z</i><sub><i>t</i></sub> = 2 | <i>x</i><sub>1:<i>t</i></sub>)</td></tr>
+<tr><td>「あとから見直す」の点線（あとの目盛りも使った確率．狭い画面では「見直した確率」）</td><td>平滑化の確率（届いた <i>n</i> 時間分で計算）</td><td><i>γ</i><sub><i>t</i></sub>(2) = <i>p</i>(<i>z</i><sub><i>t</i></sub> = 2 | <i>x</i><sub>1:<i>n</i></sub>)</td></tr>
+<tr><td>線が 0.5 より上 ＝「劣化」と判断</td><td>各時刻で事後確率が最大の状態</td><td>argmax<sub><i>j</i></sub> <i>p</i>(<i>z</i><sub><i>t</i></sub> = <i>j</i> | …)</td></tr>
+<tr><td>当たった割合</td><td>正答率</td><td>判断が <i>z</i><sub><i>t</i></sub> と一致した時刻の割合</td></tr>
+<tr><td>まちがい▲，見直し◇</td><td>判断を誤った時刻（フィルタリング，平滑化）</td><td>argmax ≠ <i>z</i><sub><i>t</i></sub></td></tr>
+<tr><td>本当の状態（答え合わせ）</td><td>合成データを作った真の状態の列</td><td><i>z</i><sub>1:<i>T</i></sub></td></tr>
+</tbody></table></div>
+<p>温度計の 3 つの札は，出力確率 <i>B</i> を決める離れ具合 <i>s</i> を選ぶものです．正常のときの目盛りの出やすさは (低, 中, 高) = ((1 + <i>s</i>)/3, 1/3, (1 − <i>s</i>)/3)，劣化のときは ((1 − <i>s</i>)/3, 1/3, (1 + <i>s</i>)/3) です．「ふつう」（<i>s</i> = 0.7）では，劣化のとき「高」が 0.57，正常のとき「高」が 0.10 の確率で出ます．「中」はどちらの状態でも 1/3 なので，「中」が届いても判断の材料になりません．「手がかりなし」（<i>s</i> = 0）では，どちらの状態でも 3 つの目盛りが同じ確率 1/3 で出ます．</p>
+<p>「あとから見直す」の点線は，いま届いている <i>n</i> 時間分の目盛り全部を使って，各時刻 <i>t</i> ≤ <i>n</i> の状態を見直した確率です．100 時間分を受け取った後（<i>n</i> = <i>T</i> = 100）は，くわしい表示 ① の平滑化 <i>γ</i><sub><i>t</i></sub> と同じ値です．</p>
+<p>「やってみよう」の数値（どれも炉 1 の記録で計算した値です）：</p>
+<ul>
+  <li>劣化が始まったら，すぐ気づける？：本当は 69 時間目から劣化していますが，実線が 0.5 を超えるのは 71 時間目です（2 時間遅れ）．69 時間目の目盛りは「中」で，70 時間目の確率は 0.47 でした．</li>
+  <li>あとから見直すと？：69 時間目の確率は，その時までの目盛りで出した実線では 0.12，あとの目盛りも使った点線では 0.77 です．当たった割合は 0.90 から 0.99 に上がります．実線での判断のまちがい（42，43，44，47，69，70，87，88，89，91 時間目）は，見直すと 68 時間目の 1 か所だけになります．</li>
+  <li>温度計が当てにならないと？：目盛りが状態について何も語らないので，線は目盛りに反応せず，遷移だけで決まる確率（最大 0.37）になります．どの時刻も「正常」と判断し，当たった割合 0.82 は 100 時間のうち正常だった 82 時間の割合と同じです．なお「よく当たる」（<i>s</i> = 0.9）では，その場 0.98，見直し 1.00 です．</li>
+</ul>
+<div class="note"><span class="h">たとえが合っている所，合っていない所</span>
+<p>合っている所：本文 22.11 節の炉の監視と同じく，状態 2 つ・観測 3 値・1 時間ごとの隠れ Markov モデルで，くわしい表示 ① と同じ関数で計算しています．炉 1・温度計「ふつう」の記録は，くわしい表示 ① の既定（<i>π</i><sub>1</sub> = 0.95，<i>A</i><sub>11</sub> = 0.97，<i>A</i><sub>22</sub> = 0.95，<i>s</i> = 0.7，<i>T</i> = 100，seed 20261112）と同じ系列です．</p>
+<p>合っていない所：炉の状態と目盛りは教育用の合成データです．本物の炉では，劣化はふつう進むだけで戻りませんが，この模型では劣化から正常に戻ることもあります（<i>A</i><sub>21</sub> = 0.05）．また，遷移確率と出力確率を知っているものとして計算しています．本物の監視では，これらを記録から見積もる必要があります（本文 22.4 節の Baum–Welch 法）．温度計の目盛りの出方を「当てになり具合」の 1 つのつまみで表したのも，この模型の単純化です．</p>
+</div>
+<p class="simlinks"><a class="sim" href="hmm-simulator.html#guess">▶ シミュレーター（やさしい表示）A：炉はいま，正常？ それとも劣化？</a></p>
+
+<h3 id="s2-2">2.2 場面 B：ぶれる体重計で，本当の体重は分かる？</h3>
+<p>本当の体重は毎日少しずつ上下し，体重計の表示はそこからさらにぶれます．表示が届くたびに，本当の体重の見当（線）とその幅（帯）を更新します．これは本文 22.9 節の 1 次元の Kalman フィルターで，隠れ状態 <i>z</i><sub><i>t</i></sub> がランダムウォークし，観測 <i>x</i><sub><i>t</i></sub> = <i>z</i><sub><i>t</i></sub> + <i>v</i><sub><i>t</i></sub> にノイズが乗る場合です．</p>
+<p>計算はくわしい表示の ② と同じ無次元の量で行い，画面では体重（kg）に直して表示しています：</p>
+<div class="eqn"><math display="block"><mrow><mtext>体重（kg）</mtext><mo>=</mo><mn>60</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><msub><mi>z</mi><mi>t</mi></msub><mo>,</mo><mspace width="1em"/><mtext>見当の幅（kg）</mtext><mo>=</mo><mo>±</mo><mn>0.5</mn><mo>×</mo><mn>2</mn><msqrt><msub><mi>P</mi><mi>t</mi></msub></msqrt></mrow></math></div>
+<p>この変換は 1 次式なので，線と帯の形は縦軸の目盛りが変わるだけです．毎日の変化の分散 <i>q</i> = 0.2 は「1 日に 0.22 kg くらい上下する」に，量る前の見当 <i>μ</i><sub>0</sub> = 0，<i>P</i><sub>0</sub> = 1 は「60 kg くらい（±1.0 kg）」に当たります．</p>
+<div class="tbl-wrap"><table>
+<caption>表 2　場面 B の画面の言葉と，用語・記号の対応</caption>
+<thead><tr><th>画面の言葉</th><th>用語</th><th>記号・式</th></tr></thead>
+<tbody>
+<tr><td>本当の体重</td><td>隠れ状態（連続）</td><td><i>z</i><sub><i>t</i></sub>（画面では 60 + 0.5<i>z</i><sub><i>t</i></sub> kg）</td></tr>
+<tr><td>（画面では変えない）体重の毎日の変化</td><td>過程ノイズの分散</td><td><i>q</i> = 0.2</td></tr>
+<tr><td>体重計の表示（×）</td><td>観測</td><td><i>x</i><sub><i>t</i></sub> = <i>z</i><sub><i>t</i></sub> + <i>v</i><sub><i>t</i></sub>，<i>v</i><sub><i>t</i></sub> ~ 𝒩(0, <i>r</i>)</td></tr>
+<tr><td>体重計のぶれ（ぶれ小／ふつう／ぶれ大）</td><td>観測ノイズの分散</td><td><i>r</i> = 0.1，1，4（標準偏差 0.16，0.5，1.0 kg）</td></tr>
+<tr><td>量る前の見当（60 kg，±1.0 kg）</td><td>初期の平均と分散</td><td><i>μ</i><sub>0</sub> = 0，<i>P</i><sub>0</sub> = 1</td></tr>
+<tr><td>前の日の見当（○．その日の予測）</td><td>予測の平均</td><td><i>μ</i><sub><i>t</i>|<i>t</i>−1</sub></td></tr>
+<tr><td>本当の体重の見当（線，●）</td><td>フィルタリングの平均</td><td><i>μ</i><sub><i>t</i></sub></td></tr>
+<tr><td>見当の幅（帯），±… kg（95 % くらい）</td><td>フィルタリングの標準偏差の 2 倍</td><td>±2√<i>P</i><sub><i>t</i></sub></td></tr>
+<tr><td>新しい表示を信じる割合</td><td>Kalman ゲイン</td><td><i>K</i><sub><i>t</i></sub> = <i>P</i><sub><i>t</i>|<i>t</i>−1</sub>/(<i>P</i><sub><i>t</i>|<i>t</i>−1</sub> + <i>r</i>)</td></tr>
+<tr><td>量れなかった日（斜線）</td><td>観測の欠け</td><td>更新をせず，<i>P</i><sub><i>t</i></sub> = <i>P</i><sub><i>t</i>−1</sub> + <i>q</i></td></tr>
+<tr><td>本当の体重（答え合わせ）</td><td>合成データを作った真の状態</td><td><i>z</i><sub>1:<i>T</i></sub></td></tr>
+</tbody></table></div>
+<p>帯の幅 ±2√<i>P</i><sub><i>t</i></sub> は，正規分布で約 95 % の確率が入る範囲です（くわしい表示 ② の帯と同じ）．「信じる割合」は，表示と見当の差のうち何割だけ見当を動かすかで，見当の幅が広い（自分の見当に自信がない）ほど，体重計のぶれが小さいほど大きくなります．毎日量れていると，<i>K</i><sub><i>t</i></sub> と <i>P</i><sub><i>t</i></sub> は定常値 <i>K</i><sub>∞</sub>，<i>P</i><sub>∞</sub> に近づきます（ふつうの体重計で <i>K</i><sub>∞</sub> = 0.358，ぶれ小で 0.732，ぶれ大で 0.2）．</p>
+<p>「やってみよう」の数値（どれも人 1 の記録で計算した値です）：</p>
+<ul>
+  <li>体重計のぶれが大きいと？：ぶれ大（<i>r</i> = 4）では信じる割合は 1 日目から 20 % のまま変わりません（<i>P</i><sub>0</sub> = 1 が定常の予測分散と同じため）．100 日の平均で，表示は本当の体重から 1.0 kg くらい，見当は 0.5 kg くらいずれています（2 乗平均の平方根）．ふつうの体重計では表示 0.5 kg，見当 0.3 kg です．</li>
+  <li>量れない日が続くと？：量れない 31〜45 日目と 71〜80 日目（くわしい表示 ② の観測の欠けと同じ日）は，見当は横ばいで，幅は毎日 <i>q</i> の分だけ分散が増えます．45 日目の幅は ±1.8 kg（<i>P</i><sub>45</sub> = 3.36）で，毎日量れているときの ±0.6 kg の 3 倍です．46 日目に量れると，その表示を 78 % 信じます．</li>
+  <li>量りはじめは？：信じる割合は 1 日目 50 %，2 日目 41 %，3 日目 38 % と下がり，36 % に落ち着きます．幅は量る前の ±1.0 kg から 6 日目には ±0.6 kg になります．</li>
+</ul>
+<div class="note"><span class="h">たとえが合っている所，合っていない所</span>
+<p>合っている所：本当の値がゆっくり変わり，測定にはその都度ノイズが乗る，という 1 次元の状態空間モデルで，くわしい表示 ② と同じ関数で計算しています．人 1・体重計「ふつう」の系列は，くわしい表示 ② の既定（<i>q</i> = 0.2，<i>r</i> = 1，<i>μ</i><sub>0</sub> = 0，<i>P</i><sub>0</sub> = 1，<i>T</i> = 100，seed 20261112）と同じ系列を kg に直したものです．</p>
+<p>合っていない所：本物の体重は，食事や運動によって決まった向きに変わり，1 日の中でも上下します．体重計にはかたより（いつも少し重く出る，など）もあります．この場面では，体重は向きのないランダムウォークで，体重計のぶれは平均 0 の正規分布，その大きさは分かっているとしています．体重と表示は教育用の合成データです．体重計の数字の表示や，○ から ● へ見当が寄る動きは絵の演出で，計算には使っていません．</p>
+</div>
+<p class="simlinks"><a class="sim" href="hmm-simulator.html#track">▶ シミュレーター（やさしい表示）B：ぶれる体重計で，本当の体重は分かる？</a></p>
+
+<h2 id="s3">3. 仕組みの解説</h2>
+<h3 id="s3-1">3.1 予測してから手がかりで直す</h3>
+<p>場面 A の線も場面 B の見当も，時刻が 1 つ進むたびに次の 2 段階で計算しています（本文 22.5 節，22.9 節）．</p>
+<ol>
+  <li><b>予測</b>：1 つ前の時刻の結果に，状態の変わりやすさ（A では遷移行列 <i>A</i>，B では毎日の変化 <i>q</i>）を掛け合わせて，「いまの状態はたぶんこう」という予測を作る．</li>
+  <li><b>更新</b>：届いた手がかりの出やすさ（A では出力確率 <i>B</i>，B では体重計のぶれ <i>r</i>）を掛けて，予測を直す（Bayes の定理）．</li>
+</ol>
+<p>場面 A では，この 2 段階を式で書くと次のようになります（右辺を 2 つの状態について足して 1 になるように割ります）．</p>
+<div class="eqn key"><math display="block"><mrow><munder><munder accentunder="true"><mrow><msub><mover><mi>α</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow><mo>⏟</mo></munder><mtext>いまの確率</mtext></munder><mo>∝</mo><munder><munder accentunder="true"><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mi>t</mi></msub></mrow></msub><mo>⏟</mo></munder><mtext>目盛りの出方</mtext></munder><mo>×</mo><munder><munder accentunder="true"><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mover><mi>α</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mo>⏟</mo></munder><mtext>予測</mtext></munder></mrow></math></div>
+<p>遷移確率 <i>A</i><sub>12</sub> = 0.03 が小さいので，正常だった炉がいきなり劣化したとは考えにくく，「高」が 1 回届いただけでは線はあまり上がりません（本文 22.11 節）．「やってみよう」で 0.5 を超えるのが 2 時間遅れたのはこのためです．</p>
+<p>場面 B では，分布がずっと正規分布のままなので，見当（平均）と幅（分散）だけを更新すれば済みます．更新の式は「表示と見当の差の <i>K</i><sub><i>t</i></sub> 倍だけ見当を動かす」という形になります．</p>
+<div class="eqn key"><math display="block"><mrow><munder><munder accentunder="true"><msub><mi>μ</mi><mi>t</mi></msub><mo>⏟</mo></munder><mtext>新しい見当</mtext></munder><mo>=</mo><munder><munder accentunder="true"><msub><mi>μ</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⏟</mo></munder><mtext>前の日の見当</mtext></munder><mo>+</mo><munder><munder accentunder="true"><msub><mi>K</mi><mi>t</mi></msub><mo>⏟</mo></munder><mtext>信じる割合</mtext></munder><mo stretchy="false">(</mo><munder><munder accentunder="true"><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><msub><mi>μ</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><mo>⏟</mo></munder><mtext>表示と見当の差</mtext></munder><mo stretchy="false">)</mo></mrow></math></div>
+<p>「あとから見直す」（平滑化）は，後の時刻から前の時刻へ向かう backward 算法も使い，その時刻より後に届いた手がかりも合わせて判断します．その分よく当たりますが，後の手がかりが届くまで計算できないので，その場の判断には使えません．</p>
+<h3 id="s3-2">3.2 隠れ Markov モデルの式</h3>
+<p>隠れ状態 <i>z</i><sub><i>t</i></sub> ∈ {1, 2}（1 = 正常，2 = 劣化），初期分布 <i>π</i><sub><i>i</i></sub> = <i>p</i>(<i>z</i><sub>1</sub> = <i>i</i>)，遷移行列 <i>A</i><sub><i>ij</i></sub> = <i>p</i>(<i>z</i><sub><i>t</i></sub> = <i>j</i> | <i>z</i><sub><i>t</i>−1</sub> = <i>i</i>)（<i>i</i> から <i>j</i> へ．各行の和が 1），出力確率 <i>B</i><sub><i>jv</i></sub> = <i>p</i>(<i>x</i><sub><i>t</i></sub> = <i>v</i> | <i>z</i><sub><i>t</i></sub> = <i>j</i>) とすると，同時分布は</p>
+      <div class="eqn"><math display="block"><mrow><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo>,</mo><msub><mi>z</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>π</mi><msub><mi>z</mi><mn>1</mn></msub></msub><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>2</mn></mrow><mi>T</mi></munderover><msub><mi>A</mi><mrow><msub><mi>z</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>z</mi><mi>t</mi></msub></mrow></msub><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><msub><mi>B</mi><mrow><msub><mi>z</mi><mi>t</mi></msub><msub><mi>x</mi><mi>t</mi></msub></mrow></msub></mrow></math></div>
+      <p>forward 算法（<i>α</i><sub><i>t</i></sub>(<i>j</i>) = <i>p</i>(<i>x</i><sub>1:<i>t</i></sub>, <i>z</i><sub><i>t</i></sub> = <i>j</i>)）と backward 算法（<i>β</i><sub><i>t</i></sub>(<i>j</i>) = <i>p</i>(<i>x</i><sub><i>t</i>+1:<i>T</i></sub> | <i>z</i><sub><i>t</i></sub> = <i>j</i>)）：</p>
+      <div class="eqn"><math display="block"><mtable columnalign="left" rowspacing="0.6em"><mtr><mtd><msub><mi>α</mi><mn>1</mn></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>π</mi><mi>j</mi></msub><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mn>1</mn></msub></mrow></msub><mo>,</mo><mspace width="1em"/><msub><mi>α</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mi>t</mi></msub></mrow></msub><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>α</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="1em"/><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>α</mi><mi>T</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd><msub><mi>β</mi><mi>T</mi></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>,</mo><mspace width="1em"/><msub><mi>β</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow></msub><msub><mi>β</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd><msub><mi>γ</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><mi>p</mi><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mi>j</mi><mo>∣</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>α</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><msub><mi>β</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow><mrow><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo stretchy="false">)</mo></mrow></mfrac><mo>,</mo><mspace width="1em"/><mi>p</mi><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><mo>=</mo><mi>j</mi><mo>∣</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>t</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>α</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow><mrow><msub><mo>∑</mo><mi>k</mi></msub><msub><mi>α</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></mfrac><mspace width="0.5em"/><mtext>（フィルタリング）</mtext></mtd></mtr></mtable></math></div>
+      <p><i>α</i><sub><i>t</i></sub>(<i>j</i>) は確率の積なので，<i>T</i> が大きいと指数関数的に小さくなり，やがて浮動小数点数で 0 に丸まります（この装置の試験では <i>T</i> = 2000 で 0 に丸まりました）．そこで次の<strong>スケーリング</strong>を使います．各時刻で正規化の係数 <i>c</i><sub><i>t</i></sub> = <i>p</i>(<i>x</i><sub><i>t</i></sub> | <i>x</i><sub>1:<i>t</i>−1</sub>) で割り，規格化した <i>α̂</i><sub><i>t</i></sub>(<i>j</i>) = <i>p</i>(<i>z</i><sub><i>t</i></sub> = <i>j</i> | <i>x</i><sub>1:<i>t</i></sub>) を順に求めます．</p>
+      <div class="eqn"><math display="block"><mtable columnalign="left" rowspacing="0.6em"><mtr><mtd><msub><mi>c</mi><mi>t</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mi>t</mi></msub></mrow></msub><munder><mo>∑</mo><mi>i</mi></munder><msub><mover><mi>α</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="0.8em"/><msub><mover><mi>α</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mi>t</mi></msub></mrow></msub><msub><mo>∑</mo><mi>i</mi></msub><msub><mover><mi>α</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><msub><mi>c</mi><mi>t</mi></msub></mfrac><mo>,</mo><mspace width="0.8em"/><mi>ln</mi><mi>p</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mi>ln</mi><msub><mi>c</mi><mi>t</mi></msub></mtd></mtr><mtr><mtd><msub><mover><mi>β</mi><mo>^</mo></mover><mi>T</mi></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>,</mo><mspace width="0.8em"/><msub><mover><mi>β</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><msub><mi>c</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mfrac><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow></msub><msub><mover><mi>β</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>,</mo><mspace width="0.8em"/><msub><mi>γ</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mover><mi>α</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><msub><mover><mi>β</mi><mo>^</mo></mover><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mtd></mtr></mtable></math></div>
+      <p>計算の中では，同じ量を<strong>対数</strong>で求める版（ln <i>α</i><sub><i>t</i></sub> を log-sum-exp で更新する）も並べて計算し，読み出しに両者の対数尤度の差を表示します（丸め誤差の大きさ）．Gauss 型の観測では <i>B</i><sub><i>jx</i><sub><i>t</i></sub></sub> の代わりに密度 𝒩(<i>x</i><sub><i>t</i></sub> | <i>μ</i><sub><i>j</i></sub>, <i>σ</i><sup>2</sup>) を使い，各時刻で 2 つの密度の大きい方で割ってから計算します（割った分は対数尤度に足し戻します）．</p>
+      <p>Viterbi 法は，和の代わりに最大値を取ります．<i>ω</i><sub><i>t</i></sub>(<i>j</i>) は「時刻 <i>t</i> に状態 <i>j</i> で終わる状態の列のうち最も確からしいものの同時確率」，<i>ψ</i><sub><i>t</i></sub>(<i>j</i>) はそのときの 1 つ前の状態（バックポインター）です．計算は対数で行います．</p>
+      <div class="eqn"><math display="block"><mrow><msub><mi>ω</mi><mn>1</mn></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>π</mi><mi>j</mi></msub><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mn>1</mn></msub></mrow></msub><mo>,</mo><mspace width="0.8em"/><msub><mi>ω</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>B</mi><mrow><mi>j</mi><msub><mi>x</mi><mi>t</mi></msub></mrow></msub><munder><mo movablelimits="false">max</mo><mi>i</mi></munder><msub><mi>ω</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mspace width="0.8em"/><msub><mi>ψ</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo movablelimits="false">argmax</mo><mi>i</mi></munder><msub><mi>ω</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></math></div>
+<h3 id="s3-3">3.3 Kalman フィルターの式</h3>
+<p>②の Kalman フィルターは，連続の隠れ状態 <i>z</i><sub><i>t</i></sub> がランダムウォーク <i>z</i><sub><i>t</i></sub> = <i>z</i><sub><i>t</i>−1</sub> + <i>w</i><sub><i>t</i></sub>（<i>w</i><sub><i>t</i></sub> ~ 𝒩(0, <i>q</i>)）をし，観測が <i>x</i><sub><i>t</i></sub> = <i>z</i><sub><i>t</i></sub> + <i>v</i><sub><i>t</i></sub>（<i>v</i><sub><i>t</i></sub> ~ 𝒩(0, <i>r</i>)）のときの forward 算法です．分布がずっと Gauss 分布のままなので，平均と分散だけを更新すれば済みます（更新は第4章の「Gauss 分布の平均のベイズ推定」と同じ計算）．</p>
+      <div class="eqn"><math display="block"><mtable columnalign="left" rowspacing="0.6em"><mtr><mtd><mtext>予測：</mtext><msub><mi>μ</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>μ</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mspace width="0.8em"/><msub><mi>P</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>q</mi><mspace width="0.8em"/><mtext>（</mtext><mi>t</mi><mo>=</mo><mn>1</mn><mtext> では </mtext><msub><mi>μ</mi><mn>0</mn></msub><mtext>，</mtext><msub><mi>P</mi><mn>0</mn></msub><mtext>）</mtext></mtd></mtr><mtr><mtd><mtext>ゲイン：</mtext><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><mfrac><msub><mi>P</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mrow><msub><mi>P</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>r</mi></mrow></mfrac></mtd></mtr><mtr><mtd><mtext>更新：</mtext><msub><mi>μ</mi><mi>t</mi></msub><mo>=</mo><msub><mi>μ</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>K</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><msub><mi>μ</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>,</mo><mspace width="0.8em"/><msub><mi>P</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>K</mi><mi>t</mi></msub><mo stretchy="false">)</mo><msub><mi>P</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>P</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mi>r</mi></mrow><mrow><msub><mi>P</mi><mrow><mi>t</mi><mo>∣</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>r</mi></mrow></mfrac></mtd></mtr><mtr><mtd><mtext>定常値：</mtext><msubsup><mi>P</mi><mi>∞</mi><mo>−</mo></msubsup><mo>=</mo><mfrac><mrow><mi>q</mi><mo>+</mo><msqrt><mrow><msup><mi>q</mi><mn>2</mn></msup><mo>+</mo><mn>4</mn><mi>q</mi><mi>r</mi></mrow></msqrt></mrow><mn>2</mn></mfrac><mo>,</mo><mspace width="0.8em"/><msub><mi>K</mi><mi>∞</mi></msub><mo>=</mo><mfrac><msubsup><mi>P</mi><mi>∞</mi><mo>−</mo></msubsup><mrow><msubsup><mi>P</mi><mi>∞</mi><mo>−</mo></msubsup><mo>+</mo><mi>r</mi></mrow></mfrac><mo>,</mo><mspace width="0.8em"/><msub><mi>P</mi><mi>∞</mi></msub><mo>=</mo><msub><mi>K</mi><mi>∞</mi></msub><mi>r</mi></mtd></mtr></mtable></math></div>
+      <p><i>μ</i><sub><i>t</i></sub>，<i>P</i><sub><i>t</i></sub> は <i>p</i>(<i>z</i><sub><i>t</i></sub> | <i>x</i><sub>1:<i>t</i></sub>) = 𝒩(<i>z</i><sub><i>t</i></sub> | <i>μ</i><sub><i>t</i></sub>, <i>P</i><sub><i>t</i></sub>) の平均と分散，<i>μ</i><sub><i>t</i>|<i>t</i>−1</sub>，<i>P</i><sub><i>t</i>|<i>t</i>−1</sub> は 1 つ前までの観測から見た予測の平均と分散です．観測が欠けた時刻は更新をせず，<i>μ</i><sub><i>t</i></sub> = <i>μ</i><sub><i>t</i>|<i>t</i>−1</sub>，<i>P</i><sub><i>t</i></sub> = <i>P</i><sub><i>t</i>|<i>t</i>−1</sub> とします．分散の更新は引き算をしない形 <i>P</i><sub><i>t</i>|<i>t</i>−1</sub><i>r</i>/(<i>P</i><sub><i>t</i>|<i>t</i>−1</sub> + <i>r</i>) で計算するので，丸めで負になりません．</p>
+<h3 id="s3-4">3.4 計算の手順</h3>
+<ol class="steps">
+  <li>パラメーター（①・A：<i>π</i>，<i>A</i>，<i>B</i>（離れ具合 <i>s</i>）．②・B：<i>q</i>，<i>r</i>，<i>μ</i><sub>0</sub>，<i>P</i><sub>0</sub>）と seed を決め，合成データの系列を作る．①・A は各時刻で状態 → 観測の順に一様乱数を 1 つずつ使う．②・B は Box–Muller 法による標準正規乱数を使う．</li>
+  <li>①・A：スケーリングした forward 算法で <i>α̂</i><sub><i>t</i></sub>(<i>j</i>) を，backward 算法で <i>β̂</i><sub><i>t</i></sub>(<i>j</i>) と <i>γ</i><sub><i>t</i></sub>(<i>j</i>) を求める．A の「あとから見直す」は，届いた <i>n</i> 時間分の観測だけで同じ計算をし直す．</li>
+  <li>①・A：各時刻で確率が大きい方の状態を判断とし，真の状態と比べて正答率を求める（同じ確率なら正常）．</li>
+  <li>②・B：各時刻で予測（<i>P</i><sub><i>t</i>|<i>t</i>−1</sub> = <i>P</i><sub><i>t</i>−1</sub> + <i>q</i>）→ ゲイン <i>K</i><sub><i>t</i></sub> → 更新を行う．観測が欠けた時刻は更新をしない．</li>
+</ol>
+<p>やさしい表示の計算は，くわしい表示と同じ関数（<code>hmm.model.js</code> の <code>sampleHMM</code>，<code>analyze</code>，<code>forwardBackwardScaled</code>，<code>sampleRW</code>，<code>kalman</code>，<code>kalmanSteady</code>，<code>missingMask</code> など）を呼んでいます．やさしい表示のために足した計算は，届いた <i>n</i> 時間分での見直し，正答率とまちがいの時刻の数え上げ，kg への変換（<code>hmm.easy.js</code>）だけです．</p>
+
+<h2 id="s4">4. くわしい表示の使い方</h2>
+<p>くわしい表示には ①（隠れ Markov モデル）と ②（Kalman フィルター）の 2 つのタブがあります．① の「表示」で「生成した系列」と「手計算（<i>T</i> = 3）」を切り替えます．<code>hmm-simulator.html?mode=hand</code> で開くと，① の手計算モードから始まります．</p>
+<p class="simlinks"><a class="sim" href="hmm-simulator.html#hmm">▶ シミュレーター（くわしい表示）①：隠れ Markov モデル</a><a class="sim" href="hmm-simulator.html#kalman">▶ シミュレーター（くわしい表示）②：Kalman フィルター</a></p>
+<h3 id="s4-1">4.1 操作手順と観察する点</h3>
+<ol>
+        <li>①で既定のまま図を見ます（離散 3 値，<i>π</i><sub>1</sub> = 0.95，<i>A</i><sub>11</sub> = 0.97，<i>A</i><sub>22</sub> = 0.95，離れ具合 <i>s</i> = 0.7，<i>T</i> = 100．真の状態は時刻 69〜86 が劣化）．<span class="look">見る点：破線（フィルタリング）は観測が来るたびにぎざぎざに動き，正常の区間でも「高」が続くと誤って 0.5 を超えること．実線（平滑化 <i>γ</i><sub><i>t</i></sub>）は後の観測も使うので滑らかで，劣化の始まりを早めに捉えること．読み出しの正答率はフィルタリング 0.90，平滑化 0.99，Viterbi 0.98．</span></li>
+        <li>「時刻を進める」を押すか「1 時刻進める」を繰り返します．<span class="look">見る点：「いまの数値を式に入れると」で，前の時刻のフィルタリングの確率に遷移確率 <i>A</i><sub><i>ij</i></sub> を掛けて足した「予測」に，出力確率を掛けて正規化すると，その時刻のフィルタリングの確率になること．</span></li>
+        <li>離れ具合 <i>s</i> を 0 にし，次に 1 にします．<span class="look">見る点：<i>s</i> = 0 では観測が状態について何も語らないので，<i>γ</i><sub><i>t</i></sub> は遷移だけで決まる事前の確率になり，正答率は下がること．<i>s</i> を大きくすると推定が真の状態に近づくこと．</span></li>
+        <li>「Gauss 型」に切り替え，劣化の平均 <i>Δ</i> を変えます．<span class="look">見る点：<i>Δ</i> が小さい（2 つの分布が重なる）と推定があいまいになり，<i>Δ</i> が 3 以上ではほぼ確実に当たること．</span></li>
+        <li>「手計算（<i>T</i> = 3）」に切り替えます．<span class="look">見る点：<i>α</i><sub>3</sub>(1) + <i>α</i><sub>3</sub>(2) と，8 通りの状態の列の確率 <i>p</i>(<i>x</i><sub>1:3</sub>, <i>z</i><sub>1:3</sub>) の和が同じ値 <i>p</i>(<i>x</i><sub>1:3</sub>) = 0.036280 になること．<i>γ</i><sub><i>t</i></sub> が全列挙から周辺化した値と一致すること．</span></li>
+        <li>手計算モードで「食い違う例（低・高・中）」を押します．<span class="look">見る点：Viterbi の経路は 正常 → 劣化 → 劣化 なのに，各時刻で <i>γ</i><sub><i>t</i></sub> が最大の状態を並べると 正常 → 劣化 → 正常 になること．全列挙の表で，その 2 つの列の確率を比べること．</span></li>
+        <li>②で「観測の欠けを入れる」をオンにします．<span class="look">見る点：観測の無い時刻では予測だけになり，帯（±2√<i>P</i><sub><i>t</i></sub>）が広がっていき，観測が戻ると急に狭くなること．下の図で <i>K</i><sub><i>t</i></sub> = 0，<i>P</i><sub><i>t</i></sub> が毎時刻 <i>q</i> ずつ増えること．</span></li>
+        <li>②で「データと同じ q, r を使う」を外し，フィルターの <i>q</i> を小さく，または大きくします．<span class="look">見る点：<i>q</i> を小さく仮定すると推定は鈍くなり（<i>K</i><sub>∞</sub> が小さい），大きく仮定すると観測のノイズに振り回されること．±2√<i>P</i><sub><i>t</i></sub> の帯に真値が入る割合（被覆率）が 95 % からずれること．</span></li>
+      </ol>
+      <p>キーボードでは Tab でボタンとスライダーへ移り，Enter（または Space）で押し，矢印キーでスライダーを動かせます．タブは ←→ で切り替えられます．埋め込みでは <code>?only=hmm&amp;mode=hand</code> で手計算モードから始まります．</p>
+
+<h2 id="s5">5. 計算の条件</h2>
+<h3 id="s5-1">5.1 データと乱数の条件</h3>
+<ul>
+        <li>①の系列は<strong>教育用の合成データ</strong>です（実在の装置の記録ではありません）．状態 1 = 正常，2 = 劣化．<i>z</i><sub>1</sub> ~ <i>π</i>，<i>z</i><sub><i>t</i></sub> | <i>z</i><sub><i>t</i>−1</sub> = <i>i</i> ~ (<i>A</i><sub><i>i</i>1</sub>, <i>A</i><sub><i>i</i>2</sub>)．<i>A</i><sub>12</sub> = 1 − <i>A</i><sub>11</sub>，<i>A</i><sub>21</sub> = 1 − <i>A</i><sub>22</sub>．既定は <i>π</i> = (0.95, 0.05)，<i>A</i><sub>11</sub> = 0.97，<i>A</i><sub>22</sub> = 0.95，<i>T</i> = 100．</li>
+        <li>離散 3 値の観測（センサーの値を 低・中・高 の 3 段階に分けたもの．<i>v</i> = 1, 2, 3）：離れ具合 <i>s</i> ∈ [0, 1] で <i>B</i><sub>1·</sub> = ((1 + <i>s</i>)/3, 1/3, (1 − <i>s</i>)/3)（正常は「低」が出やすい），<i>B</i><sub>2·</sub> = ((1 − <i>s</i>)/3, 1/3, (1 + <i>s</i>)/3)（劣化は「高」が出やすい）．既定 <i>s</i> = 0.7．</li>
+        <li>Gauss 型の観測：<i>x</i><sub><i>t</i></sub> = <i>μ</i><sub><i>z</i><sub><i>t</i></sub></sub> + <i>σ</i> <i>ε</i><sub><i>t</i></sub>，<i>ε</i><sub><i>t</i></sub> ~ 𝒩(0, 1)，<i>μ</i><sub>1</sub> = 0，<i>μ</i><sub>2</sub> = <i>Δ</i>，<i>σ</i> = 1．センサー値は無次元です（正常時の平均を 0，ばらつきの標準偏差を 1 にとった値）．既定 <i>Δ</i> = 1.5．</li>
+        <li>推定には，データを作ったのと同じ <i>π</i>，<i>A</i>，<i>B</i>（または <i>μ</i><sub><i>j</i></sub>，<i>σ</i>）を使います．</li>
+        <li>②の系列も<strong>教育用の合成データ</strong>です：<i>z</i><sub>1</sub> = <i>μ</i><sub>0</sub> + √<i>P</i><sub>0</sub> <i>ε</i><sub>1</sub>，<i>z</i><sub><i>t</i></sub> = <i>z</i><sub><i>t</i>−1</sub> + √<i>q</i> <i>ε</i><sub><i>t</i></sub>，<i>x</i><sub><i>t</i></sub> = <i>z</i><sub><i>t</i></sub> + √<i>r</i> <i>η</i><sub><i>t</i></sub>（<i>ε</i><sub><i>t</i></sub>，<i>η</i><sub><i>t</i></sub> ~ 𝒩(0, 1) は独立）．たとえば装置の状態を表す量（無次元）がゆっくりずれていき，センサーはそれにノイズが乗った値を返す，という状況です．既定は <i>q</i> = 0.2，<i>r</i> = 1.0，<i>μ</i><sub>0</sub> = 0，<i>P</i><sub>0</sub> = 1，<i>T</i> = 100．観測の欠けは時刻 <i>t</i> が (0.3<i>T</i>, 0.45<i>T</i>] と (0.7<i>T</i>, 0.8<i>T</i>] の範囲（<i>T</i> = 100 なら 31〜45 と 71〜80）．欠けを入れても観測の値そのものは変わりません．</li>
+        <li>乱数は seed つきの生成器（mulberry32）です．既定の seed は ①，② とも 20261112．同じ seed でやり直すと同じ系列になります．①でパラメーターを変えると同じ seed で系列を作り直します（乱数の列は同じでも，遷移・出力の確率が変わるので状態と観測は変わります）．<i>T</i> だけを変えたときは，短い系列は長い系列の先頭と同じです．</li>
+        <li>上限：系列長 <i>T</i> は 10〜200．手計算モードは <i>T</i> = 3（全列挙は 2<sup>3</sup> = 8 通り）．</li>
+      </ul>
+<h3 id="s5-2">5.2 やさしい表示で固定した条件</h3>
+<ul>
+  <li>A：<i>π</i> = (0.95, 0.05)，<i>A</i><sub>11</sub> = 0.97，<i>A</i><sub>22</sub> = 0.95，<i>T</i> = 100 に固定し，温度計の離れ具合 <i>s</i> を 0，0.7，0.9 から選びます．炉 <i>k</i>（<i>k</i> = 1〜5．「別の記録に替える」で順に替わります）の乱数の seed は 20261112 + (<i>k</i> − 1) です．劣化している時間は，炉 1 が 69〜86，炉 2 が 28〜54 と 66〜70，炉 3 が 64〜89，炉 4 が 4〜11 と 72〜88，炉 5 が 36〜82 です．温度計を替えると同じ seed で目盛りを作り直します．状態の列は温度計によらず同じで，目盛りだけが変わります．</li>
+  <li>A の確率に添える言葉は，0.2 未満「きっと正常」，0.4 未満「たぶん正常」，0.6 以下「どちらとも言えない」，0.8 以下「たぶん劣化」，それより上「きっと劣化」です．確率と当たった割合は小数 2 桁に丸めて表示し，言葉は丸めた値で選びます（0.5 より上なら劣化と判断する規則とは別に，確かさの程度を言葉にしたものです）．</li>
+  <li>B：<i>q</i> = 0.2，<i>μ</i><sub>0</sub> = 0，<i>P</i><sub>0</sub> = 1，<i>T</i> = 100 に固定し，体重計のぶれ <i>r</i> を 0.1，1，4 から選びます．フィルターはデータと同じ <i>q</i>，<i>r</i> を使います．人 <i>k</i>（<i>k</i> = 1〜5）の乱数の seed は 20261112 + (<i>k</i> − 1) です．体重計を替えたり量れない日を入れたりしても，本当の体重の列は同じです．体重は小数 1 桁（kg），信じる割合は整数（%）に丸めています．横軸は量った日数に合わせて 20 日から 100 日まで広がります．</li>
+  <li>「やってみよう」は，押すたびに炉 1・人 1 に戻し，温度計・体重計と受け取った数をそろえてから始めます．OS やブラウザーで「動きを減らす」設定（prefers-reduced-motion）にしているときは，動きを省いて結果だけを描きます．</li>
+</ul>
+<h3 id="s5-3">5.3 簡略化している点</h3>
+<ul>
+        <li>状態は 2 つだけで，遷移確率・出力確率は時刻によらず一定です．実際の劣化は進むだけで戻らない（<i>A</i><sub>21</sub> = 0）ことが多いですが，ここでは補修などで正常に戻ることも許しています（<i>A</i><sub>22</sub> = 1 にすれば戻らないモデルになります）．</li>
+        <li>パラメーター <i>π</i>，<i>A</i>，<i>B</i> は既知としています．データから学習する Baum–Welch 法（EM 法）は扱いません（本文 22.4 で紹介）．</li>
+        <li>Gauss 型の観測の標準偏差は両状態で共通の <i>σ</i> = 1 に固定しています．</li>
+        <li>Kalman フィルターは 1 次元のランダムウォーク（状態の遷移の係数 1）に限り，後ろ向きの平滑化（RTS 平滑化）は扱いません．初期の平均と分散は <i>μ</i><sub>0</sub> = 0，<i>P</i><sub>0</sub> = 1 に固定しています．</li>
+      </ul>
+<h3 id="s5-4">5.4 結果が不安定になる条件</h3>
+<ul>
+        <li>規格化しない <i>α</i><sub><i>t</i></sub>(<i>j</i>) は <i>T</i> とともに指数関数的に小さくなり，<i>T</i> が数百〜数千で 0 に丸まります．この装置はスケーリング版（と対数版）で計算するので，<i>T</i> = 200 でもアンダーフローしません．</li>
+        <li>確率 0 の遷移（<i>A</i><sub><i>ij</i></sub> = 0）と確率 0 の出力（<i>s</i> = 1 のとき <i>B</i><sub>1,高</sub> = <i>B</i><sub>2,低</sub> = 0）が重なると，観測列そのものの確率が 0 になることがあります（手計算モードで起こせます）．このときは計算を止めて理由を表示します．</li>
+        <li><i>s</i> = 0 や <i>Δ</i> = 0 では観測が状態について何も語らないので，推定は遷移だけで決まります．同じ確率の状態が並ぶと Viterbi 法の経路は一つに決まらず，この装置は番号の小さい状態（正常）を選びます．</li>
+        <li>Kalman フィルターで <i>q</i> を真の値より極端に小さく仮定すると，推定の分散 <i>P</i><sub><i>t</i></sub> が小さくなりすぎ，真値が帯の外に出続けます（フィルターが観測を信じなくなる）．</li>
+      </ul>
+
+<h2 id="s6">6. 確かめの問い</h2>
+<p>1 と 2 はやさしい表示だけで答えられます．3〜6 はくわしい表示を使います．</p>
+<ol>
+  <li>やさしい表示 A（炉 1，温度計「ふつう」）で，本当は 69 時間目から劣化しているのに，線が 0.5 を超えたのは 71 時間目でした．「高」が 1 回届いただけで線が 0.5 を超えないのはなぜですか．「あとから見直す」と，なぜ 69 時間目の確率が 0.77 まで上がるのですか．
+    <details class="ans"><summary>答えの例</summary><p>正常から劣化へ移る確率が 1 時間あたり 0.03 と小さいので，予測の段階で「いま劣化している」見込みが小さく，「高」が 1 回届いても（正常のときも 0.10 の確率で出ます）すぐには劣化と判断しません．「高」が続いて初めて，劣化と考えた方が目盛りの並びをよく説明できるようになります．見直すときは，70 時間目以降に「高」が続いたことも知っているので，その続きの始まりである 69 時間目もすでに劣化していた確率が高い（0.77）と分かります．</p></details></li>
+  <li>やさしい表示 B で「量れない日を入れる」にして量ると，量れなかった日が終わった直後の日は，ふだんより表示を大きく信じます（ふつうの体重計で 36 % → 78 %）．なぜですか．
+    <details class="ans"><summary>答えの例</summary><p>量れない日は見当を直す材料がないので，本当の体重がどこまで動いたか分からなくなり，見当の幅が毎日広がります（45 日目で ±1.8 kg）．自分の見当に自信がないときは，ぶれのある体重計の表示でも，見当より当てになります．信じる割合は「見当の不確かさ ÷（見当の不確かさ ＋ 体重計のぶれ）」なので，見当の幅が広いほど大きくなります．</p></details></li>
+</ol>
+<ol start="3">
+        <li>手計算モードの既定（<i>π</i> = (0.6, 0.4)，<i>A</i><sub>11</sub> = 0.7，<i>A</i><sub>22</sub> = 0.6，観測 低・中・高）で，<i>α</i><sub>1</sub>(1)，<i>α</i><sub>2</sub>(1)，<i>p</i>(<i>x</i><sub>1:3</sub>) を手で計算してください．
+          <details class="ans"><summary>答えの例</summary><p><i>α</i><sub>1</sub>(1) = 0.6 × 0.5 = 0.30000，<i>α</i><sub>1</sub>(2) = 0.4 × 0.1 = 0.040000．<i>α</i><sub>2</sub>(1) = <i>B</i><sub>1,中</sub>(0.3 × 0.7 + 0.04 × 0.4) = 0.4 × 0.226 = 0.090400．同様に <i>α</i><sub>2</sub>(2) = 0.3 × (0.3 × 0.3 + 0.04 × 0.6) = 0.034200，<i>α</i><sub>3</sub>(1) = 0.1 × (0.0904 × 0.7 + 0.0342 × 0.4) = 0.0076960，<i>α</i><sub>3</sub>(2) = 0.6 × (0.0904 × 0.3 + 0.0342 × 0.6) = 0.028584．<i>p</i>(<i>x</i><sub>1:3</sub>) = 0.0076960 + 0.028584 = 0.036280．8 通りの全列挙の和と一致します．</p></details></li>
+        <li>「食い違う例（低・高・中）」で，各時刻の <i>γ</i><sub><i>t</i></sub> が最大の状態を並べた列（正常・劣化・正常）が Viterbi の経路（正常・劣化・劣化）と違うのはなぜですか．
+          <details class="ans"><summary>答えの例</summary><p><i>γ</i><sub>3</sub> = (0.54627, 0.45373) は，<i>z</i><sub>2</sub> が正常の列も劣化の列も足し合わせた（周辺化した）確率です．最後の観測「中」は <i>B</i><sub>1,中</sub> = 0.4 と <i>B</i><sub>2,中</sub> = 0.3 で区別しにくく，<i>z</i><sub>2</sub> = 正常 を経る列の分まで含めると <i>z</i><sub>3</sub> = 正常 がわずかに多くなります．一方，最も確からしい 1 本の列 正常・劣化・劣化（確率 0.0097200）は，劣化にとどまる確率 <i>A</i><sub>22</sub> = 0.6 が劣化から戻る確率 <i>A</i><sub>21</sub> = 0.4 より大きいので，正常・劣化・正常（0.0086400）より確からしくなります．「各時刻で最も確からしい状態」と「最も確からしい状態の列」は別の問いです．</p></details></li>
+        <li>①の既定で，フィルタリングと平滑化の正答率はいくつですか．平滑化の方が高くなりやすいのはなぜですか．実時間の監視で使えるのはどちらですか．
+          <details class="ans"><summary>答えの例</summary><p>既定（seed 20261112）ではフィルタリング 0.90，平滑化（γ 最大）0.99，Viterbi 0.98 です．平滑化は時刻 <i>t</i> より後の観測も使うので，状態が切り替わった直後の判断を後から修正できます．ただし後の観測が届くまで計算できないので，その時刻に判断を下す実時間の監視ではフィルタリングしか使えません（後から記録を解析するときは平滑化が使えます）．</p></details></li>
+        <li>②の既定（<i>q</i> = 0.2，<i>r</i> = 1，<i>P</i><sub>0</sub> = 1）で，<i>K</i><sub>1</sub>，<i>K</i><sub>2</sub>，<i>K</i><sub>∞</sub> を求めてください．観測が欠けた区間で <i>P</i><sub><i>t</i></sub> はどう変わりますか．
+          <details class="ans"><summary>答えの例</summary><p><i>K</i><sub>1</sub> = 1/(1 + 1) = 0.5，<i>P</i><sub>1</sub> = 0.5．<i>P</i><sub>2|1</sub> = 0.5 + 0.2 = 0.7，<i>K</i><sub>2</sub> = 0.7/1.7 = 0.41176．定常値は <i>P</i><sub>∞</sub><sup>−</sup> = (0.2 + √(0.04 + 0.8))/2 = 0.55826，<i>K</i><sub>∞</sub> = 0.55826/1.55826 = 0.35826．観測が欠けると更新ができず，<i>P</i><sub><i>t</i></sub> = <i>P</i><sub><i>t</i>−1</sub> + <i>q</i> で毎時刻 0.2 ずつ増え（15 時刻で 3.0 増える），観測が戻った時刻のゲインは大きくなります．</p></details></li>
+      </ol>
+
+<h2 id="s7">7. 本文の対応節と参考</h2>
+<ul>
+        <li><a href="../ch22_sequences_hmm.html#sec22-3">第22章 22.3 隠れ Markov モデル</a></li>
+        <li><a href="../ch22_sequences_hmm.html#sec22-5">第22章 22.5 forward 算法</a>（スケーリングと対数）</li>
+        <li><a href="../ch22_sequences_hmm.html#sec22-6">第22章 22.6 backward 算法と平滑化</a>（フィルタリングとの違い）</li>
+        <li><a href="../ch22_sequences_hmm.html#sec22-7">第22章 22.7 手計算</a>（<i>T</i> = 3 と 8 通りの全列挙）</li>
+        <li><a href="../ch22_sequences_hmm.html#sec22-8">第22章 22.8 Viterbi 法</a></li>
+        <li><a href="../ch22_sequences_hmm.html#sec22-9">第22章 22.9 状態空間モデルと Kalman フィルターの入口</a></li>
+        <li><a href="../ch22_sequences_hmm.html#sec22-11">第22章 22.11 材料工学・物性物理学との接点</a>（製造プロセスの監視）</li>
+      </ul>
+<ul>
+  <li><a href="../appD_simulators.html#secD-10">付録D D.10 S09 系列モデル</a>（計算仕様と確認の記録）</li>
+  <li><a href="../appB_notation.html">付録B 記号と表記</a></li>
+</ul>
+<p>参考文献（第22章の章末から）：</p>
+<ul>
+  <li>C. M. Bishop, <em>Pattern Recognition and Machine Learning</em>, Springer (2006)（13 章で隠れ Markov モデルと線形動的システムを扱う）．</li>
+  <li>L. R. Rabiner, "A tutorial on hidden Markov models and selected applications in speech recognition", <em>Proceedings of the IEEE</em> <strong>77</strong>, 257 (1989)，doi:10.1109/5.18626（HMM の三つの問題の整理，forward–backward 算法とスケーリング）．</li>
+  <li>A. J. Viterbi, "Error bounds for convolutional codes and an asymptotically optimum decoding algorithm", <em>IEEE Transactions on Information Theory</em> <strong>13</strong>, 260 (1967)，doi:10.1109/TIT.1967.1054010（Viterbi 法の原論文）．</li>
+  <li>R. E. Kalman, "A new approach to linear filtering and prediction problems", <em>Journal of Basic Engineering</em> <strong>82</strong>, 35 (1960)，doi:10.1115/1.3662552（Kalman フィルターの原論文）．</li>
+</ul>
+
+<p class="foot"><a href="hmm-simulator.html">系列モデルのシミュレーターへ戻る</a>　｜　<a href="../index.html">機械学習 — 確率から GPT まで（目次）</a>　｜　数式はブラウザ標準の MathML で組んでいます（外部ライブラリ不使用）．</p>
+</div>
+</body>
+</html>

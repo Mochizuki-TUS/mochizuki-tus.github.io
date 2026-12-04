@@ -106,15 +106,15 @@
     out.cond = sv.cond; out.rank = sv.rank; out.smax = sv.smax; out.smin = sv.smin;
     if (lambda > 0) {
       var r = C.ridge(Phi, t, lambda);
-      if (!r.x) { out.w = null; out.reason = 'QR decomposition of [Φ; √λ I] failed.'; return out; }
+      if (!r.x) { out.w = null; out.reason = '[Φ; √λ I] の QR 分解が失敗しました．'; return out; }
       out.w = r.x; out.method = 'ridge-qr';
     } else if (N >= n) {
       var q = C.lstsq(Phi, t);
       if (q.x) { out.w = q.x; out.method = 'lstsq-qr'; }
-      else { out.w = sv.solve(t, 0); out.method = 'minnorm-svd'; out.unique = false; out.note = 'The columns of the design matrix Φ are numerically linearly dependent, so the least-squares solution is not unique. The minimum-norm solution from the SVD is shown.'; }
+      else { out.w = sv.solve(t, 0); out.method = 'minnorm-svd'; out.unique = false; out.note = '計画行列 Φ の列が数値的に線形従属なので，最小二乗の解は一つに決まりません．SVD による最小ノルム解を表示しています．'; }
     } else {
       out.w = sv.solve(t, 0); out.method = 'minnorm-svd'; out.unique = false;
-      out.note = 'The number of coefficients d + 1 = ' + n + ' exceeds the number of data points N = ' + N + ', so there are infinitely many solutions with zero training error and the least-squares solution is not unique. The minimum-norm solution from the SVD (the one with the smallest ‖w‖) is shown.';
+      out.note = '係数の数 d + 1 = ' + n + ' がデータ数 N = ' + N + ' より多いので，訓練誤差 0 の解が無数にあり，最小二乗の解は一つに決まりません．SVD による最小ノルム解（‖w‖ が最小のもの）を表示しています．';
     }
     var res = 0, yhat = predict(Phi, out.w);
     for (var i = 0; i < N; i++) { var d = y[i] - yhat[i]; res += d * d; }
@@ -237,7 +237,7 @@
     for (i = 0; i < N; i++) { B.push(Phi[i].map(function (v) { return v / sigma; })); rhs.push((y[i] - Y_REF) / sigma); }
     for (j = 0; j < n; j++) { var row = new Array(n).fill(0); row[j] = 1 / sigmaW; B.push(row); rhs.push(0); }
     var Q = C.qr(B), R = Q.R, z = C.matTvec(Q.Q, rhs);
-    for (i = 0; i < n; i++) if (!(Math.abs(R[i][i]) > 0) || !isFinite(R[i][i])) return { ok: false, reason: 'Decomposition of S_N⁻¹ failed (σ_w is too large or σ is too small).' };
+    for (i = 0; i < n; i++) if (!(Math.abs(R[i][i]) > 0) || !isFinite(R[i][i])) return { ok: false, reason: 'S_N⁻¹ の分解に失敗しました（σ_w が大きすぎるか σ が小さすぎます）．' };
     var mN = C.solveUpper(R, z);
     var Lt = C.transpose(R);   /* 下三角．Lt Ltᵀ = RᵀR = S_N⁻¹ */
     return { ok: true, mN: mN, R: R, Lt: Lt, n: n, N: N, sigma: sigma, sigmaW: sigmaW, lambdaEq: sigma * sigma / (sigmaW * sigmaW) };

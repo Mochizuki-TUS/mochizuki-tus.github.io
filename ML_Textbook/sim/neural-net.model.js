@@ -122,10 +122,10 @@
     for (var s = 0; s < N; s += B) {
       var idx = order.slice(s, Math.min(N, s + B));
       var r = lossGrad(net, X, Y, idx, wd);
-      if (!isFinite(r.L)) return { net: net, steps: steps, ok: false, reason: 'the loss became NaN or infinite' };
+      if (!isFinite(r.L)) return { net: net, steps: steps, ok: false, reason: '損失が NaN または無限大になりました' };
       net = sgdStep(net, r.g, eta);
       steps++;
-      if (!netFinite(net)) return { net: net, steps: steps, ok: false, reason: 'the weights became NaN or infinite' };
+      if (!netFinite(net)) return { net: net, steps: steps, ok: false, reason: '重みが NaN または無限大になりました' };
     }
     return { net: net, steps: steps, ok: true, reason: '' };
   }
