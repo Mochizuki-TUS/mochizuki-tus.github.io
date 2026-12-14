@@ -20,3 +20,13 @@
     window.location.replace('../education-en.html#dft-textbook');
   }
 })();
+
+/* 図の利用：各図の下に「この図を使う」を付ける，サイト共通の figure-use.js を読み込む（2026-12-14）． */
+(function () {
+  var me = document.currentScript;
+  if (!me || !me.src) return;
+  var s = document.createElement('script');
+  s.src = new URL('../../figure-use.js', me.src).href;
+  s.defer = true;
+  document.head.appendChild(s);
+})();
