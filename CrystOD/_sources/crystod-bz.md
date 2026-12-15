@@ -3,12 +3,29 @@
 Interactive 3D Brillouin-zone plots, and the special-k-point tables behind
 them.
 
-| I want to ... | command |
-|---|---|
-| plot the BZ with its recommended k path | `crystod-bz -c POSCAR` |
-| plot it with my own k path | `crystod-bz -c POSCAR --band "..." --band-labels "..."` |
-| see how a supercell folds the BZ | `crystod-bz -c POSCAR --trans-mat "0 1 2  -1 0 2  1 -1 2"` |
-| list the special k points of a space group | `crystod-bz --show-kpoint --sg Pnma` |
+The space group of `--show-kpoint` (`--sg`, `--space-group`, `--spacegroup`) is
+a number or a symbol, read without regard to blanks, case and the underscore of
+a screw axis: `crystod-bz --show-kpoint --sg P42/mnm`. The labels it prints are
+the ones every `--kpoint` / `--qpoint` of CrystOD accepts (any case).
+
+% Task table: one group of rows per mode flag (the bold rows), in the order of
+% the numbered sections that document them (03-01: no mode flag and
+% `--show-kpoint`; 03-02: `--trans-mat`). Inside a group: the basic form, then
+% its variants; one command per row. A new variant of a mode goes into the
+% group of that mode and a new mode gets its own group. Do not add rows by
+% feature or by date.
+
+| I want to ... | command | section |
+|---|---|---|
+| **no mode flag: Brillouin-zone plot** | | |
+| plot the BZ with its recommended k path | `crystod-bz -c POSCAR` | [03-01](#03-01-brillouin-zone-plot) |
+| plot it with my own k path | `crystod-bz -c POSCAR --band "0 0 0  0 1/2 0  1/2 1/2 0  0 0 0  1/2 1/2 1/2  0 1/2 0, 1/2 1/2 0  1/2 1/2 1/2" --band-labels "GM X M GM R X M R"` | [03-01](#03-01-brillouin-zone-plot) |
+| **`--show-kpoint`: special k points of a space group** | | |
+| list the special k points of a space group | `crystod-bz --show-kpoint --sg Pnma` | [03-01](#special-k-points-of-a-space-group---show-kpoint) |
+| the same for a centred lattice, also in the conventional reciprocal basis | `crystod-bz --show-kpoint --sg Fm-3m` | [03-01](#special-k-points-of-a-space-group---show-kpoint) |
+| the same from the symbol of a non-standard setting (the table of the standard setting, with a NOTE) | `crystod-bz --show-kpoint --sg Pbnm` | [03-01](#special-k-points-of-a-space-group---show-kpoint) |
+| **`--trans-mat`: Brillouin zone of a supercell** | | |
+| see how a supercell folds the BZ | `crystod-bz -c POSCAR --trans-mat "0 1 2  -1 0 2  1 -1 2"` | [03-02](#03-02-supercell-brillouin-zone---trans-mat) |
 
 ## 03-01. Brillouin zone plot
 
@@ -331,7 +348,7 @@ How to read the output:
 
 Options and requirements:
 
-- `--trans-mat`: the row-wise unit-cell-to-supercell transformation matrix
+- `--trans-mat` (alias `--trans-matrix`): the row-wise unit-cell-to-supercell transformation matrix
   (`L_super = T L_unit`). Its nine entries must be integers, since the
   supercell vectors are integer combinations of the unit-cell vectors; a
   fraction equal to an integer (`4/2`) is read as that integer. Any other

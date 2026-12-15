@@ -23,8 +23,9 @@ crystod.search    # Materials Project search        (crystod-search)
 
 *Testsuite section 01-11 checks everything documented on this page, apart from
 the keywords and checks of [Library use: keywords and input checks](#library-use-keywords-and-input-checks),
-which the sections of their commands test (named there), and the
-[packaged examples](#the-packaged-examples), whose command section 11-01 tests.*
+which the sections of their commands test (named there), the
+[packaged examples](#the-packaged-examples), whose command section 11-01 tests,
+and the [molecular vibrations](#molecular-vibrations), which section 07-08 tests.*
 
 ```{note}
 Importing CrystOD is cheap: `import crystod` and the ten domain modules pull
@@ -58,7 +59,28 @@ R4+(a,b,c) -> 2 P-1 size 2 index 48
 
 The space group is given as a symbol or a number (`221` works as well), and a
 list of labels enumerates the subgroups of coupled order parameters, exactly as
-`--irrep X3- X2+` does on the command line.
+`--irrep X3- X2+` does on the command line. Every function that takes a space
+group reads it by the one rule of the command line (an `int` or a string of
+digits 1-230, or a symbol without regard to blanks, case and the underscore of
+a screw axis: `"P42/mnm"` is `"P4_2/mnm"`), and a function that takes a space
+group and a k point also takes the name of a special point for the k point:
+`crystod.group.format_spacegroup_table(221, "R")`. A name stands for the
+ISO-IR vector that `crystod-bz --show-kpoint` prints (`crystod.coset.
+format_space_group_cosets`, the functions of `--basis` and `--generate-basis`;
+`crystod.spinor_table.tabulated_kpoint`); `format_spacegroup_table`
+and the functions of the modes that took names before 0.5.1 use the same
+vector reduced into [0, 1), which for 26 labels (groups 5, 8, 9, 12, 15: Y, M;
+38-41: S, R, Y, T) differs from it by a reciprocal-lattice vector (see
+[crystod-group](crystod-group.md)).
+`crystod.salc.resolve_kpoint_input(structure, ["X"])`, the k point of
+`crystod --star-of-k` and `crystod --visualize --element`, reads a label by
+the ISO-IR list of `crystod-phonon --vibration` (seekpath's names are aliases):
+a label whose point is the one seekpath's list gave, and every coordinate
+input, give the result they gave before 0.5.1; any other label is returned
+under its ISO-IR name with the ISO-IR vector. On a structure built with
+`standardize=False` (the cell as given) a label keeps seekpath's meaning, as
+in `crystod-mag -c` and `crystod.mag.analyze_spin_basis`, which read the
+seekpath names of the cell as in 0.5.0.
 
 `crystod.group.isotropy_subgroups_at_kpoint` does the same for **every irrep of
 one special k point** — the API form of `crystod-group --parent SG --kpoint K`.
@@ -140,6 +162,80 @@ sub = isotropy_subgroups(221, "R4+", order_parameter=["0", "0", "a"])[0]
 sub.symbol      # 'I4/mcm'
 sub.basis       # array([[-1., 0., 1.], [1., 0., 1.], [0., 2., 0.]])
 sub.origin      # array([0., 0., 0.])
+```
+
+For a point group with a fivefold or tenfold axis (`235`, `m-3-5`, `5`, `-5`,
+`52`, `5m`, `-5m`, `-10`, `-10m2`, `10`, `10/m`, `1022`, `10mm`, `10/mmm` or an
+alias such as `"Ih"` or `"D10h"`, given as a string; a number such as `"5"`,
+`"52"` or `"10"` stays a space group, so the point groups 5, 52 and 10 are
+written `"C5"`, `"D5"` and `"C10"` here, while `"1022"` is not a space-group
+number and is the point group) the same function returns the rows of
+[`crystod-group --isotropy`](crystod-group.md#02-12-isotropy-subgroups-of-the-point-groups-with-a-fivefold-axis---isotropy)
+as dicts, and `crystod.group.irrep_invariants` the invariant polynomials:
+
+```python
+from crystod import group
+
+for row in group.isotropy_subgroups("m-3-5", "Hg"):
+    print(row["irrep"] + row["direction"], row["subgroup"], row["order"], row["index"])
+print([(r["name"], r["new"]) for r in group.irrep_invariants("m-3-5", "T1u", 6)])
+```
+
+```
+Hg(12a,0,(-1 + 2tau) a,0,3a) -5m 20 6
+Hg(a,a,0,a,0) -3m 12 10
+Hg(0,0,a,0,b) mmm 8 15
+Hg(0,0,a,b,c) 2/m 4 30
+Hg(a,b,c,d,e) -1 2 60
+[('I2_1', True), ('I2_1^2', False), ('I2_1^3', False), ('I6_1', True)]
+```
+
+One of the 32 crystallographic point-group symbols that is not a space-group
+number (`"m-3m"`, `"6/mmm"`, `"-42m"`, `"mm2"`, ...) gives the rows of
+[`crystod-group --isotropy`](crystod-group.md#02-11-isotropy-subgroups-of-the-crystallographic-point-groups---isotropy)
+for that point group: the rows of `--parent` for its reference space group
+(Pm-3m for m-3m), as the same dicts plus `space_group_number` and
+`space_group`. `"1"`, `"2"`, `"3"`, `"4"`, `"6"`, `"23"`, `"32"` and `"222"`
+stay space groups here; `crystod.point_group_isotropy.isotropy_subgroups`
+takes them as point groups. `irrep_invariants` refuses the 32 groups with a
+`ValueError` that names the `--parent ... --invariants` command:
+
+```python
+for row in group.isotropy_subgroups("m-3m", "T2g"):
+    print(row["irrep"] + row["direction"], row["subgroup"], row["index"], row["space_group"])
+```
+
+```
+T2g(a,a,a) -3m 4 R-3m
+T2g(0,0,a) mmm 6 Cmmm
+T2g(a,a,b) 2/m 12 C2/m
+T2g(a,b,c) -1 24 P-1
+```
+
+The 83 other axial point groups (the octagonal and dodecagonal point groups
+`8`, ..., `12/mmm`, those with a principal axis of order 7, 9, 11 and 13 to
+18, `7`, ..., `18/mmm`, and `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`)
+are served in the same way, with the rows of
+[`crystod-group --isotropy`](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
+(engine `crystod.axial_isotropy`). A string of digits from 1 to 230 stays a
+space group in `isotropy_subgroups`: `"72"` is Ibam, and the point group 72
+(D7) is written `"D7"` (`"8"` is Cm, the point group 8 is `"C8"`; a symbol
+that is not a space-group number, such as `"8mm"` or `"1422"`, is the point
+group). `irrep_invariants` takes point groups only, so `"72"` is the point
+group there:
+
+```python
+for row in group.isotropy_subgroups("D7", "E1"):
+    print(row["irrep"] + row["direction"], row["subgroup"], row["order"], row["index"])
+print(group.isotropy_subgroups("8mm", "E1")[1]["direction"])
+print([(r["name"], r["polynomial"]) for r in group.irrep_invariants("12mm", "E4")])
+```
+
+```
+E1(a,0) 2 2 7
+E1(a,b) 1 1 14
+(a,tan(pi/8) a)
+[('I2_1', 'Q1^2 + 1/16*Q2^2'), ('I3_1', 'Q1^3 - 3/16*Q1*Q2^2'), ('I2_1^2', 'I2_1^2')]
 ```
 
 ## Phonon modes and their irreps
@@ -349,6 +445,124 @@ values are `None` for a set of several labels that cannot be split) and an
 `read_mode_resolved_fc` and `format_mode_resolved_fc` write and read
 `mode-resolved-fc.yaml` and give the terminal tables.
 
+### Phonon angular momentum as fat bands
+
+The numbers behind the figures of
+[`crystod-phonon --fatband-chiral`](crystod-phonon.md#04-13-phonon-angular-momentum-as-fat-bands---fatband-chiral)
+come from a live `Phonopy` object. In the directory
+`example/04-13_phonon_angular_momentum/ScF3_Pm-3m`:
+
+```python
+import phonopy
+from crystod import phonon
+
+ph = phonopy.load(unitcell_filename="221_PPOSCAR_ScF3", force_sets_filename="FORCE_SETS",
+                  supercell_matrix=[4, 4, 4], primitive_matrix="auto")
+result = phonon.phonon_angular_momentum_bands(ph)                # seekpath path, x y z
+for item in result["segment_maxima"]:
+    print(f"{item['name']:5s} {item['all_levels']:.3f} {item['non_degenerate']:.3f}")
+row = [v for v in result["vertices"] if v["label"] == "R"][0]["levels"][0]
+print(row["irrep"], f"{row['frequency']:.4f}", row["degeneracy"],
+      [round(v, 6) + 0.0 for v in row["z"]])
+l = phonon.level_angular_momentum([2 ** -0.5, 1j * 2 ** -0.5, 0], axes=("z",))
+print(l["z"], round(l["size"], 6))                               # one atom, x -> y
+phonon.write_fatband_chiral_yaml(result, "chiral.yaml")
+print(len(phonon.read_fatband_chiral("chiral.yaml")["points"]))
+```
+
+```
+GM-X  1.000 0.000
+X-M   0.000 0.000
+M-GM  0.000 0.000
+GM-R  1.000 0.000
+R-X   0.000 0.000
+R-M   1.000 0.000
+R4+ 1.4169 3 [-0.5, 0.0, 0.5]
+[1.] 1.0
+306
+```
+
+`phonon_angular_momentum_bands(ph, band=None, labels=None, npoints=51,
+axes=("x", "y", "z"), keep_vectors=False)` returns a dictionary: `segments` (per leg `name`,
+`q_start`, `q_end`, `q_axis_rule` and, for a `"segment"` leg, the Cartesian
+`q_axis`), `points` (per q point `segment`, `distance`, `q_position`, with the
+axis `q` the Cartesian `q_axis` used there, and `levels`, each level with
+`frequency`, `degeneracy`, `size` = |l| and one ascending array per axis;
+`vectors`, the eigenvectors, only with `keep_vectors=True`), `segment_maxima` (`all_levels` and `non_degenerate` on the inner
+points of every leg), `vertices` (the rows of the special-point table, with
+the irrep labels) and `symmetry_breaking`. `levels_at_q(ph, q)` gives the
+levels of one q point, `level_angular_momentum(vectors, axes)` the values of
+one level (the eigenvalues of its projected operator), and
+`format_phonon_angular_momentum_bands`, `write_fatband_chiral_yaml` and
+`read_fatband_chiral` the terminal blocks and the data file. Force constants
+that break the symmetry of the structure by more than 1e-3 raise `ValueError`.
+
+### Rotation weight as fat bands
+
+The numbers behind the figures of
+[`crystod-phonon --fatband-rotation`](crystod-phonon.md#04-14-rotation-weight-as-fat-bands---fatband-rotation)
+come from a live `Phonopy` object. In the directory
+`example/04-14_phonon_rotation_weight/ScF3_Pm-3m`:
+
+```python
+import numpy as np
+import phonopy
+from crystod import phonon
+
+ph = phonopy.load(unitcell_filename="221_PPOSCAR_ScF3", force_sets_filename="FORCE_SETS",
+                  supercell_matrix=[4, 4, 4], primitive_matrix="auto", is_nac=False)
+result = phonon.phonon_rotation_weight_bands(ph)                 # seekpath path, x y z
+for item in result["segment_maxima"]:
+    print(f"{item['name']:5s} {item['total']:.3f} {item['z']:.3f}")
+centre = result["centres"][0]
+print(centre["name"], len(centre["shell"]), round(centre["shell"][0]["distance"], 4))
+row = [v for v in result["vertices"] if v["label"] == "M"][0]["levels"][0]
+print(row["irrep"], f"{row['frequency']:.4f}", round(row["total"], 6), round(row["z"], 6))
+octahedron = np.vstack([np.eye(3), -np.eye(3)]) * 2.0
+u = np.cross([1.0, 0, 0], octahedron)                            # rigid rotation about x
+parts = phonon.shell_rigid_parts(octahedron, [19.0] * 6, np.sqrt(19.0) * u)
+print(round(parts["rotation"] / parts["shell"], 6), round(parts["x"] / parts["shell"], 6))
+phonon.write_fatband_rotation_yaml(result, "rotation.yaml")
+print(len(phonon.read_fatband_rotation("rotation.yaml")["points"]))
+```
+
+```
+GM-X  0.496 0.248
+X-M   0.999 0.999
+M-GM  0.999 0.999
+GM-R  0.999 0.333
+R-X   1.000 0.500
+R-M   1.000 1.000
+Sc1 6 2.0348
+M3+ 1.6697 1.0 1.0
+1.0 1.0
+306
+```
+
+`phonon_rotation_weight_bands(ph, band=None, labels=None, npoints=51,
+axes=("x", "y", "z"), element=None, ligand=None, shell_factor=1.6,
+keep_vectors=False)` returns a dictionary: `centres` (per centre `name`,
+`index`, `position` (fractional, phonopy's primitive cell), `frame_position`
+(fractional, the input cell), `cutoff` (the largest shell distance),
+`next_distance`, `ligands` and `shell`, one
+entry per ligand with `index`, `name`, `translation` L, `cartesian` and
+`distance`), `segments`, `points` (per q point `segment`, `distance`,
+`q_position` and `levels`, each level with `frequency`, `degeneracy`,
+`total`, `x`, `y`, `z`, `translation`, `shell` and `deformation`; `vectors`
+only with `keep_vectors=True`), `segment_maxima` (per leg the level with the
+largest `total` on the inner points, with its `x`, `y`, `z`), `vertices` (the
+rows of the special-point table, with the irrep labels) and
+`symmetry_breaking`. `rotation_centres(ph, element=None, ligand=None)` gives
+the centres alone (the shell cut at the largest distance gap, `shell_cut`),
+`rotation_weight_matrices(ph, q, centres)` the Hermitian
+forms `x`, `y`, `z`, `total`, `translation` and `shell` (3N x 3N, w = e^+ W e),
+`rotation_levels_at_q(ph, q)` the levels of one q point,
+`level_rotation_weight(vectors, matrices)` the values of one level and
+`shell_rigid_parts(positions, masses, vector)` those of one isolated shell;
+`format_phonon_rotation_weight_bands`, `write_fatband_rotation_yaml` and
+`read_fatband_rotation` the terminal blocks and the data file. A bad
+selection of the centres raises `ValueError`.
+
 ### Displacement patterns of isotropy subgroups
 
 The patterns of
@@ -451,24 +665,137 @@ The functions behind the `crystod-group` and `crystod-phonon` modes added
 since v0.4.3 return dataclasses and are documented with their commands:
 
 ```python
-from crystod import group, phonon, salc
+from crystod import group, phonon, point_group_tables, salc
 
-group.invariant_polynomials("Pm-3m", ["R4+"], degree=4)      # InvariantBasis, section 02-11
-group.landau_lifshitz("Pm-3m", "R4+")                         # LandauLifshitz, section 02-11
-group.secondary_order_parameters("Pm-3m", ["R4+"], "a 0 0")   # list[SecondaryOrderParameter], section 02-11
-group.find_isotropy_irreps("Pm-3m", "I4/mcm")                 # list[IsotropyMatch], section 02-12
-group.subgroup_graph("Pm-3m", ["R4+", "M3+"])                 # SubgroupGraph, section 02-13
+group.invariant_polynomials("Pm-3m", ["R4+"], degree=4)      # InvariantBasis, section 02-04
+group.landau_lifshitz("Pm-3m", "R4+")                         # LandauLifshitz, section 02-04
+group.secondary_order_parameters("Pm-3m", ["R4+"], "a 0 0")   # list[SecondaryOrderParameter], section 02-04
+group.find_isotropy_irreps("Pm-3m", "I4/mcm")                 # list[IsotropyMatch], section 02-05
+group.subgroup_graph("Pm-3m", ["R4+", "M3+"])                 # SubgroupGraph, section 02-06
 group.correlation_table("m-3m", "4/mmm")                      # CorrelationTable, section 02-09
 group.compatibility_relations("Pm-3m", "GM", "X")             # list[Compatibility], section 02-09
 group.subgroup_correlation("P", "C", spinor=True)             # SubgroupCorrelation, section 02-09
-group.spin_orbit_relations("Pm-3m", "R")                      # list[SpinOrbitRelation], section 02-17
-group.tensor_form("4mm", "piezoelectric")                     # TensorForm, section 02-06
+group.spin_orbit_relations("Pm-3m", "R")                      # list[SpinOrbitRelation], section 02-10
+group.spinor_bilinears("Pm-3m", "-GM8+")                      # SpinorBilinears: the bilinears of a double-valued irrep (product, even, odd: BilinearTerm), section 02-30
+group.spinor_direct_product(["-GM8-", "-GM7+"], sg="Pm-3m")    # SpinorProduct: a product with double-valued irreps (also pg=; terms: ProductTerm), section 02-31
+group.spinor_little_group_table("Pm-3m", "R")                # SpinorTable: double-valued characters of the little group of k (irreps: SpinorIrrep), section 02-32
+group.format_spinor_spacegroup_table("Pm-3m", "R")           # str: the text of --table --sg Pm-3m --kpoint R --spinor, section 02-32
+group.double_correlation_table("m-3m", "4/mmm")              # DoubleCorrelationTable: double-valued rows of a correlation table, section 02-33
+group.spinor_compatibility_relations("Pm-3m", "GM", "X")     # list[SpinorCompatibility]: double-valued compatibility along a line, section 02-33
+group.format_spinor_compatibility(group.compatibility_relations("Pm-3m", "GM", "X"),
+                                  group.spinor_compatibility_relations("Pm-3m", "GM", "X"))  # str: the block of --correlate-kpath --spinor, section 02-33
+group.tensor_form("4mm", "piezoelectric")                     # TensorForm, section 02-21
 group.symmetric_square, group.jahn_teller_modes               # section 02-02
+group.icosahedral_partner_sets("m-3-5", 3)                    # list[dict], section 02-22
+group.jahn_teller_modes("m-3m", "GM3+")                       # an irrep typed in Bethe notation, section 02-13
+group.double_group_table("m-3m")                              # dict: columns, double-valued rows, section 02-14
+group.double_group_table("-10m2")                             # a pentagonal point group, section 02-23
+group.icosahedral_generate_basis_text("5m", [1, 2, 3])        # str: --generate-basis --pg 5m, section 02-23
+group.double_group_product("m-3m", "T2g")                     # {'E5/2g': 1, 'G3/2g': 1}: T2g x D(1/2), section 02-17
+group.double_group_product("5m", "E2")                        # {'E3/2': 1, 'E5/2': 1}: a pentagonal point group, section 02-23
+group.icosahedral_shell_decomposition("5m", 2)                # {'A1': 1, 'E1': 1, 'E2': 1}: --ligand-field d --pg 5m
+group.multiplet_levels("m-3m", "15/2")                        # {'E1/2g': 1, 'E5/2g': 1, 'G3/2g': 3}: --ligand-field J=15/2, section 02-17
+group.multiplet_levels("m-3-5", "5/2")                        # {'I5/2g': 1}: no splitting in I_h
+group.crystal_field_parameter_count("m-3m", 4)                # 1: the crystal-field parameters of rank 4
+group.crystal_field_terms("4/mmm", 4)                         # [{'q': '0', ...}, {'q': '4c', 'polynomial': 'x^4 - 6 x^2 y^2 + y^4'}]: the allowed terms of rank 4
+group.free_ion_ground_multiplet("f", 9)                       # {'S': Fraction(5, 2), 'L': 5, 'J': Fraction(15, 2), 'parity': 'u', 'term': '^6H_15/2'}
+group.jahn_teller_modes("5m", "E1")                           # JahnTellerModes, active {'E2': 1}: --jahn-teller E1 --pg 5m
+group.correlation_table("-10m2", "mm2")                       # CorrelationTable: --correlate --pg -10m2 --subgroup mm2
+group.double_group_table("10/mmm")                            # a decagonal point group, section 02-25
+group.correlation_table("10/mmm", "-10m2")                    # CorrelationTable, two orientations (2_x, 2_y): section 02-25
+group.double_group_table("8/mmm")                             # an octagonal point group, section 02-26
+group.double_group_product("-82m", "E1")                      # {'E5/2': 1, 'E7/2': 1}: --ligand-field --spinor in D4d, section 02-26
+group.tensor_form("-82m", "piezoelectric").independent        # (): no piezoelectric tensor in -82m, section 02-26
+group.get_character_table("72")                               # D7, family "general_axial": --table, section 02-27
+group.get_character_table("D_infh")                           # D*h, family "linear": --table, section 02-34
+group.isotropy_subgroups("D7", "E1")                          # the rows of --isotropy --pg 72 --irrep E1 as dicts, section 02-29
+group.double_group_product("-14m2", "E2'")                    # {'E3/2': 1, 'E5/2': 1}: --ligand-field --spinor in D7h, section 02-37
+group.correlation_table("16/mmm", "8/mmm")                    # CorrelationTable, two orientations (2_x, 2_(11.25)): section 02-38
+group.tensor_form("72", "elastic").independent                # ('c11', 'c12', 'c13', 'c33', 'c44'): the form of D_infinity, section 02-39
+group.icosahedral_generate_basis_text("7m", [7])              # the text of --generate-basis --order 7 --pg 7m, section 02-40
+group.site_basis_functions("POSCAR", ["Rx", "Ry", "Rz"])     # --basis Rx Ry Rz -c POSCAR: functions centred on the Wyckoff positions, section 02-41
+group.site_generate_basis("POSCAR", orders=[2])               # --generate-basis -c POSCAR --order 2: every monomial on the sites, section 02-42
+point_group_tables.gm_labels("4")                             # (('GM1', 'A'), ('GM2', 'B'), ('GM3GM4', 'E'))
 phonon.gamma_mode_activities, phonon.gamma_raman_tensors      # section 04-03
+phonon.phonon_angular_momentum_bands(ph)                     # --fatband-chiral: l of every level on the path, section 04-13
+phonon.phonon_rotation_weight_bands(ph)                      # --fatband-rotation: rigid-rotation share of every level, section 04-14
 salc.dipole_selection_rules                                   # section 01-04
 ```
 
-See [crystod-group](crystod-group.md) sections 02-02, 02-06, 02-09, 02-11 to 02-13 and 02-17,
+See [crystod-group](crystod-group.md) sections 02-02, 02-04 to 02-06, 02-09, 02-10,
+02-13 (the irreps of the 32 point groups in Bethe notation, accepted by the functions of
+`crystod.group` that take an irrep name of a point group: `direct_product_character`,
+`symmetric_square`, `antisymmetric_square`, `jahn_teller_modes`, `parse_config`,
+`shell_terms`, `double_group_product` and the shells of `compute_term_energies`; the tables are computed
+with spgrep, with the names and the dict shape of phonopy's tables), 02-14 (the
+double-group tables, `double_group_table` and `double_group_table_text`; the levels of
+`--ligand-field --spinor`, `double_group_product`, and the levels of a J multiplet,
+`multiplet_levels`, `crystal_field_parameter_count` and `free_ion_ground_multiplet`,
+are in section 02-17), 02-21, 02-22
+(the icosahedral point groups `235` and `m-3-5`, with the ten `icosahedral_*` functions), 02-23 (the
+pentagonal point groups `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2` and their aliases, and,
+in section 02-25, the decagonal point groups `10`, `10/m`, `1022`, `10mm`, `10/mmm` and their
+aliases, and, in section 02-26, the octagonal and dodecagonal point groups `8`, `-8`, `8/m`,
+`822`, `8mm`, `-82m`, `8/mmm`, `12`, `-12`, `12/m`, `1222`, `12mm`, `-122m`, `12/mmm` and their
+aliases (the functions of `--correlate` and `--coset` in section 02-35), which
+`get_character_table`, `double_group_table`, `double_group_table_text`,
+`icosahedral_irreps`, `icosahedral_generate_basis_text` (the text of `--generate-basis`)
+and `icosahedral_degree_decomposition` take, and the functions behind `--product`,
+`--ligand-field`, `--jahn-teller`, `--decompose`, `--multiplet` and `--correlate`, exact
+and with the return shapes they have for `235` and `m-3-5`: `decompose`,
+`decompose_representation`, `direct_product_character`, `symmetric_square`,
+`antisymmetric_square`, `get_orbital_characters`, `icosahedral_shell_decomposition`,
+`double_group_product`, `multiplet_levels`, `crystal_field_parameter_count`,
+`jahn_teller_modes`, `shell_terms`, `couple_shells`,
+`parse_config`, `hund_candidates`, `compute_term_energies`, `correlation_table`,
+`format_correlation_table` (`correlation_table("m-3-5", "-5m")` too),
+`double_correlation_table` and `format_spinor_correlation_table`, and those behind
+`--tensor` and `--coset`, `tensor_form`, `raman_forms` and `point_group_cosets`
+(`generalized_elasticity` gives the phason forms of 235 and m-3-5, and those of the
+pentagonal, decagonal, octagonal and dodecagonal point groups, section 02-36,
+`generalized_elasticity("10/mmm").n_independent == 3`); every other function
+of `crystod.group` raises `ValueError` for them,
+`"icosahedral_classes is not yet supported for the pentagonal point groups."` (`decagonal`,
+`octagonal` or `dodecagonal` for a symbol of those families; `isotropy_subgroups` and
+`irrep_invariants` serve the octagonal and dodecagonal ones, section 02-29), among them
+`format_irrep_table` and `icosahedral_partner_sets`), 02-27 (the axial point groups
+with a principal axis of order 7, 9, 11 and 13 to 18 and `-16`, `-162m`, `-20`, `-202m`, `-24`,
+`-242m`, served by every point-group mode, `--table`, `--isotropy`, `--product`, `--jahn-teller`,
+`--decompose`, `--ligand-field`, `--correlate`, `--coset`, `--tensor`, `--multiplet`, `--basis`
+and `--generate-basis`: `get_character_table` and `icosahedral_irreps`
+take them, the module `crystod.axial_tables` computes the tables, `isotropy_subgroups` and
+`irrep_invariants` give the isotropy subgroups and invariants of section 02-29 (the module
+`crystod.axial_isotropy`, which also serves the octagonal and dodecagonal point groups),
+`decompose`, `decompose_representation` (characters also as texts such as `"1+c1"`),
+`direct_product_character`, `symmetric_square`, `antisymmetric_square`, `jahn_teller_modes`,
+`get_orbital_characters`, `multiplet_levels`, `crystal_field_parameter_count`,
+`crystal_field_terms`, `double_group_table`, `double_group_table_text`, `double_group_product`
+and `spinor_direct_product` serve the modes of section 02-37 exactly (the module
+`crystod.axial_modes`), `correlation_table`, `format_correlation_table`,
+`double_correlation_table`, `format_spinor_correlation_table`, `point_group_cosets` and
+`format_point_group_cosets` serve those of section 02-38 (the module
+`crystod.axial_correlations`), `tensor_form`, `raman_forms`, `shell_terms`, `couple_shells`,
+`parse_config`, `hund_candidates` and `compute_term_energies` serve those of section 02-39
+(the modules `crystod.axial_forms` and `crystod.axial_multiplet`),
+`icosahedral_generate_basis_text` (the text of `--generate-basis`, orders 1 to 19) and
+`icosahedral_degree_decomposition` serve those of section 02-40 (the module
+`crystod.axial_basis`), and every
+other function of `crystod.group` raises `"<function> is not yet supported for the point group 72."`)
+and 02-34 (the point groups of linear molecules C\*v and D\*h, `--table` alone:
+`get_character_table` takes the six spellings `C*v`, `C_infv`, `Cinfv`, `D*h`, `D_infh`,
+`Dinfh` and returns a dict of family `"linear"` with the printed texts and the exact terms,
+the module `crystod.linear_tables` builds the tables, and every other function of
+`crystod.group` raises `"<function> is not yet supported for the point group D*h."`, except
+`spinor_direct_product` and `generalized_elasticity` with their own messages), 02-41
+(`site_basis_functions(cell, functions, elements=None, centres=None, kpoint=None,
+displacements=None, symprec=1e-5, matrices=False)`, the data of
+`crystod-group --basis FUNC ... -c POSCAR` as a dict (`exact` False, per k point
+and overall, where a coefficient is written with six decimals; `axes`, the rows
+x, y, z in the axes of the input cell, and `turned`), and
+`site_basis_text(result, displacements=False)`, its text; the module
+`crystod.site_basis_function`), 02-42 (`site_generate_basis(cell, orders=None, ...)` and
+`site_generate_basis_text(result, displacements=False)`, the same for every monomial of
+orders 1 to 3, `crystod-group --generate-basis -c POSCAR`),
 [crystod-phonon](crystod-phonon.md) section 04-03 and [crystod](crystod.md)
 section 01-04 for the arguments, the printed forms and the MCP tools.
 
@@ -484,7 +811,8 @@ files as inputs, or after `pip install` in a directory where
 221_PPOSCAR_SrTiO3` has been run in `example/04-02_phonon_bandirrep/SrTiO3_Pm-3m`:
 `phonon_irreps.yaml` is an output of that command, not a packaged file.
 `crystod.mag` takes the crystal as a phonopy
-`PhonopyAtoms` (`atoms`), the space-group functions of `crystod.group`
+`PhonopyAtoms` (`atoms`; the functions of `--parent` and `--pg` take a
+space-group or point-group symbol), the space-group functions of `crystod.group`
 as the spglib tuple `(lattice, positions, numbers)` (`spg_cell`):
 
 ```python
@@ -521,6 +849,8 @@ mag.coupled_magnetic_isotropy_subgroups("Pm-3m", ["R4+", "GM4+"],
 mag.coupled_magnetic_order_parameter("Pm-3m", ["R4+", "M3+"],
                                      "0 a a d 0 0".split())  # one direction (--order-parameter), section 05-10
 mag.magnetic_irrep_arrangements(atoms, ["Mn"], ["R4-", "M3-"])  # MagneticIrrepAnalysis (-c --element --irrep), section 05-01
+mag.magnetic_point_groups("m-3-5", "T1g")               # MagneticPointGroups (--pg PG --irrep IR), section 05-12
+mag.magnetic_point_group_text("10/mmm")                 # the text of crystod-mag --pg 10/mmm, section 05-12
 md.project_trajectory("example/test_POSCARs/221_PPOSCAR_ScF3", (2, 2, 2),
                       symbols, lattices, frames, qpoints=["R", "M"])  # TrajectoryProjection, section 06-03
 md.project_trajectory(None, (2, 2, 2), symbols, lattices, frames,
@@ -530,10 +860,10 @@ xrd.superlattice_reflections(parent_cif, child_cif)     # SuperlatticePattern, s
 xrd.format_superlattice_pattern, xrd.write_superlattice_table  # section 08-02
 xrd.plot_superlattice_pattern, xrd.radiation_lines      # section 08-02
 xrd.compute_xrd_pattern(structure, radiation="neutron", wavelength=1.5)  # XRDPattern, section 08-02
-group.list_space_group_settings(spg_cell)               # SettingTable, section 02-15
-group.resolve_setting, group.transform_to_setting       # SpaceGroupSetting, its cell, section 02-15
+group.list_space_group_settings(spg_cell)               # SettingTable, section 02-08
+group.resolve_setting, group.transform_to_setting       # SpaceGroupSetting, its cell, section 02-08
 group.SymmetryModeAnalysis(
-    parent_cif, child_cif, 0.01).setting_transformation()  # SettingTransformation (P, p), section 02-16
+    parent_cif, child_cif, 0.01).setting_transformation()  # SettingTransformation (P, p), section 02-07
 phonon.read_phonon_irreps(   # the output of crystod-phonon --irreps in that directory
     "example/04-02_phonon_bandirrep/SrTiO3_Pm-3m/phonon_irreps.yaml")  # dict, section 04-02
 ```
@@ -546,12 +876,12 @@ subgroup structure, `SpinBasisAnalysis.subgroup`, section 05-07),
 `mag.MagneticGroupInfo`, `mag.MagneticResponses`
 and `mag.CollinearClass` (with `mag.format_magnetic_responses` for their
 printed form), `mag.PhononAngularMomentum` and `mag.AngularMomentumComponent`
-(the phonon angular momentum near GM, section 05-08), `mag.MultiElementAnalysis`, `mag.CombinedArrangement`, `mag.CopyRelation` and `mag.Superposition` (several magnetic elements and superpositions, section 05-09), `mag.CoupledMagneticIsotropySubgroups`, `mag.CoupledMagneticIsotropySubgroup` and `mag.CoupledMagneticOrderParameter` (magnetic isotropy subgroups of several coupled irreps; `parities` makes an irrep time-even, Python only; section 05-10), `md.TrajectoryProjection`, `xrd.SuperlatticePattern`,
+(the phonon angular momentum near GM, section 05-08), `mag.MultiElementAnalysis`, `mag.CombinedArrangement`, `mag.CopyRelation` and `mag.Superposition` (several magnetic elements and superpositions, section 05-09), `mag.CoupledMagneticIsotropySubgroups`, `mag.CoupledMagneticIsotropySubgroup` and `mag.CoupledMagneticOrderParameter` (magnetic isotropy subgroups of several coupled irreps; `parities` makes an irrep time-even, Python only; section 05-10), `mag.MagneticPointGroups`, `mag.MagneticPointGroup` and `mag.MagneticPointGroupRow` (the magnetic point groups of a point group and of the directions of its time-odd irreps, section 05-12), `md.TrajectoryProjection`, `xrd.SuperlatticePattern`,
 `xrd.SuperlatticeReflection` and `xrd.KPointSummary`, and
 `group.SettingTable` and `group.SpaceGroupSetting`; `xrd.RADIATIONS` lists the
 radiations. See [crystod-mag](crystod-mag.md) section 05-03,
 [crystod-md](crystod-md.md) section 06-03, [crystod-xrd](crystod-xrd.md)
-section 08-02, [crystod-group](crystod-group.md) sections 02-15 and 02-16 and
+section 08-02, [crystod-group](crystod-group.md) sections 02-07 and 02-08 and
 [crystod-phonon](crystod-phonon.md) section 04-02 for the arguments and the
 printed forms.
 
@@ -694,6 +1024,74 @@ The KPOINTS reader behind both, `crystod.vasp_io.read_kpoints(path,
 lattice=None, scale=1.0)`, reads explicit lists (reciprocal or Cartesian),
 line mode and the `! K.n LABEL SEP` labels.
 
+## Molecular vibrations
+
+`crystod.mol.vibration_analysis(molecule, tolerance=0.3, align=False)` is
+the Python form of `crystod-mol --vibration`
+([07-08](crystod-mol.md#07-08-molecular-vibrations-irreps-and-ir--raman-activity)):
+`molecule` is the path of an XYZ file or a pymatgen `Molecule` (as
+`crystod.mol.load_molecule` returns it), `tolerance` the `--tolerance` of the
+symmetry detection and `align=True` the `--align` frame. Run next to the
+files of `example/07-08_molecular_vibrations`:
+
+```python
+from crystod import mol
+
+result = mol.vibration_analysis("XYZ_NH3.xyz")       # or a pymatgen Molecule
+print(result["schoenflies"], result["hermann_mauguin"], result["classes"])
+print(result["characters"]["vib"])
+print(result["decompositions"]["vib"])
+print(result["ir_active"], result["raman_active"], result["activity"])
+print([orbit["label"] for orbit in result["orbits"]])
+for p in result["symmetry_coordinates"]:
+    print(p["irrep"], p["occurrence"], p["partner"], p["activity"], p["displacement"].shape)
+```
+
+```
+C3v 3m ['E', 'C3', 'sgv']
+[6.0, 0.0, 2.0]
+{'A1': 2, 'A2': 0, 'E': 2}
+['A1', 'E'] ['A1', 'E'] {'A1': 'IR+Raman', 'E': 'IR+Raman'}
+['N1', 'H1-H3']
+A1 1 1 IR+Raman (4, 3)
+A1 2 1 IR+Raman (4, 3)
+E 1 1 IR+Raman (4, 3)
+E 1 2 IR+Raman (4, 3)
+E 2 1 IR+Raman (4, 3)
+E 2 2 IR+Raman (4, 3)
+```
+
+The dictionary holds:
+
+| key | value |
+|---|---|
+| `schoenflies`, `hermann_mauguin` | the point group (`'C3v'`, `'3m'`) |
+| `classes`, `class_sizes` | the class names in table order and the number of operations in each |
+| `characters` | the rows `perm`, `polar`, `total`, `trans`, `rot`, `vib` as lists of floats, one value per class |
+| `decompositions` | `total`, `trans`, `rot`, `vib` as `{irrep: multiplicity}` over every irrep of the table (zeros included) |
+| `ir_active`, `raman_active` | the irreps of the polar vector and of its symmetric square, in table order |
+| `activity` | `{irrep: 'IR' \| 'Raman' \| 'IR+Raman' \| 'silent'}` for the irreps of Gamma(vib) |
+| `orbits` | one dict per set of equivalent atoms: `atoms` (indices), `labels`, `label` (as printed), `decomposition` |
+| `symmetry_coordinates` | one dict per pattern: `irrep`, `occurrence` and `partner` (from 1), `frequency` (the running number of the occurrence), `activity`, `displacement` (an `(N, 3)` array of unit Euclidean norm) |
+| `symbols`, `labels`, `masses` | per atom: element, printed label (`N1`, `H1`), atomic mass |
+| `coordinates`, `symmetrized_coordinates`, `frame` | the printed coordinates, the group-averaged ones of the Eckart conditions, and `'center-of-mass frame'` or `'standard point-group frame'` |
+
+Every displacement satisfies $\sum_i m_i \mathbf d_i = 0$ and
+$\sum_i m_i \mathbf r_i \times \mathbf d_i = 0$ with `masses` and
+`symmetrized_coordinates`. A molecule whose group is not served (an axis of
+order 19 or more) or a missing file raises `ValueError` with the sentence of
+the command; a linear molecule (section
+[07-09](crystod-mol.md#07-09-linear-molecules-cv-and-dh)) is analyzed as well,
+with these differences in the dictionary: `hermann_mauguin` and
+`class_sizes` are `None`; `classes` are the printed classes (`E`, `2C(phi)`,
+`(inf)sgv`, and in D\*h also `i`, `2S(phi)`, `(inf)C2'`); the rows of
+`characters` are the printed exact texts, strings such as `'2+c1'` with
+ck = 2cos(k phi) (a character on `2C(phi)` depends on phi, so it has no single
+float); the irreps carry the linear names, and the decompositions hold exactly
+the irreps with Lambda <= 8 (`Sigma_g+`, `Sigma_g-`, `Sigma_u+`, `Sigma_u-`,
+`Pi_g`, ..., `Lambda8_u` in D\*h; `Sigma+`, `Sigma-`, `Pi`, ..., `Lambda8` in
+C\*v), zeros included.
+
 ## The packaged examples
 
 `crystod.examples` holds the inputs of the `--example` options and the
@@ -736,7 +1134,7 @@ from crystod.group import SpaceGroupIrrepAlgebra, decompose, shell_terms
 from crystod.bz import get_brillouin_zone_3d, get_seekpath_kpath
 from crystod.mag import get_spin_representation
 from crystod.md import read_xdatcar, build_symmetry_projector
-from crystod.mol import load_molecule, project_salcs, MODiagram
+from crystod.mol import load_molecule, project_salcs, MODiagram, schoenflies_to_hm   # schoenflies_to_hm("D7h") -> '-14m2'
 from crystod.xrd import load_structure, compute_xrd_pattern, smear_pattern
 from crystod.search import search_materials, fetch_materials, write_poscar
 from crystod.slab import generate_slabs, distinct_miller_indices, write_slab_poscar
@@ -822,7 +1220,7 @@ _, _, counts, labels = co.irreducible_decomposition([0, 0, 0], "Sc", "d")
   of representations)`), and, when the rounded combination does not give the
   vector back, that combination and its characters (`[2, 0, 1]`: `the nearest
   integer combination 1(A1) + 1(E) has the characters 3 0 1, not 2 0 1`)
-  (section 02-03).
+  (section 02-20).
 - `salc.CrystalOrbital(cell, spinor=True)` decomposes into the double-valued
   irreps of `crystod --spinor`, under the names of
   [Double-valued irreps](crystod.md#double-valued-irreps---spinor) (Bradley &

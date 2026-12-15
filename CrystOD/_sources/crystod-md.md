@@ -5,14 +5,28 @@ parameters as CIF), `--summary` (time-averaged lattice statistics) and
 `--project` (projection onto the symmetry-adapted modes of the parent cell,
 or with `--yaml` onto its phonon eigenvectors).
 
-| I want to ... | command |
-|---|---|
-| get the ADPs of an MD run as a CIF file | `crystod-md --adp --dim 4 4 4 --start-step 1000` |
-| get the time-averaged cell of an NpT run | `crystod-md --summary --start-step 1000` |
-| follow the R4+ / M3+ amplitudes of an MD run and see whether they are single- or double-peaked | `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --start-step 1000 --qpoint R M` |
-| check that the projected modes carry all of the displacement (sum rule) | `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --qpoint all --no-histogram` |
-| compare the fluctuation of every phonon mode with the harmonic model (effective frequencies) | `crystod-md --project --yaml phonopy_params.yaml --dim 4 4 4 --start-step 1000 --qpoint R M GM --temperature 300` |
-| project every arm of a star (the three M arms of a cubic parent) | `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --qpoint M --star` |
+The q points of `--project` (`--qpoint`; `--kpoint` is the same option) are
+labels of special points as `crystod-bz --show-kpoint` prints them (any case),
+coordinates in the primitive basis (`1/2 1/2 1/2`, also `1/2,1/2,1/2`), or
+both: `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --kpoint R 1/2,1/2,0`.
+
+% Task table: one group of rows per mode flag (the bold rows), in the order of
+% the mode list in the first paragraph. Inside a group: the basic form first,
+% then another kind of input, then further modifiers; one command per row.
+% A new variant of a mode goes into the group of that mode and a new mode gets
+% its own group. Do not add rows by feature or by date.
+
+| I want to ... | command | section |
+|---|---|---|
+| **`--adp`: atomic displacement parameters as CIF** | | |
+| get the ADPs of an MD run as a CIF file | `crystod-md --adp --dim 4 4 4 --start-step 1000` | [06-01](#06-01-adps-from-an-md-trajectory---adp) |
+| **`--summary`: time-averaged lattice statistics** | | |
+| get the time-averaged cell of an NpT run | `crystod-md --summary --start-step 1000` | [06-02](#06-02-trajectory-summary---summary) |
+| **`--project`: projection onto symmetry-adapted modes** | | |
+| follow the R4+ / M3+ amplitudes of an MD run and see whether they are single- or double-peaked | `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --start-step 1000 --qpoint R M` | [06-03](#06-03-mode-projection-of-an-md-trajectory---project) |
+| compare the fluctuation of every phonon mode with the harmonic model (effective frequencies) | `crystod-md --project --yaml phonopy_params.yaml --dim 4 4 4 --start-step 1000 --qpoint R M GM --temperature 300` | [06-03](#phonon-eigenvector-basis---yaml) |
+| check that the projected modes carry all of the displacement (sum rule) | `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --qpoint all --no-histogram` | [06-03](#06-03-mode-projection-of-an-md-trajectory---project) |
+| project every arm of a star (the three M arms of a cubic parent) | `crystod-md --project -c 221_PPOSCAR_ScF3 --dim 4 4 4 --qpoint M --star` | [06-03](#06-03-mode-projection-of-an-md-trajectory---project) |
 
 ## 06-01. ADPs from an MD trajectory (`--adp`)
 

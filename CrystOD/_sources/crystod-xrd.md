@@ -7,16 +7,28 @@ drawn as a broadened pattern; and, for a distorted structure, its reflections
 indexed on the parent lattice with the superlattice reflections assigned to
 parent k points and irreps.
 
-| I want to ... | command |
-|---|---|
-| compute the pattern for Cu Kα (Kα1 + Kα2) | `crystod-xrd -c POSCAR` |
-| use a single, monochromatic line | `crystod-xrd -c POSCAR --xraytype CuKa1` |
-| use another anode | `crystod-xrd -c POSCAR --xraytype MoKa` |
-| draw Gaussian instead of Lorentzian peaks | `... --peak-profile gaussian` |
-| restrict the angular window | `... --two-theta 5 60` |
-| compute the neutron pattern (nuclear scattering) | `crystod-xrd -c POSCAR --radiation neutron --wavelength 1.5` |
-| index the superlattice reflections of a distorted structure on its parent, with k points and irreps | `crystod-xrd --parent PARENT.cif -c CHILD.cif` |
-| try it without a structure file | `crystod-xrd --example ScF3` |
+% Task table: one group of rows per mode flag (the bold rows), in the order of
+% the numbered sections that document them (08-01: no mode flag and
+% `--example`; 08-02: `--parent` and `--radiation neutron`, in the order of its
+% heading). Inside a group: the basic form, then its variants; one command per
+% row. A new variant of a mode goes into the group of that mode and a new mode
+% gets its own group. Do not add rows by feature or by date.
+
+| I want to ... | command | section |
+|---|---|---|
+| **no mode flag: powder X-ray pattern** | | |
+| compute the pattern for Cu Kα (Kα1 + Kα2) | `crystod-xrd -c POSCAR` | [08-01](#08-01-powder-x-ray-diffraction-patterns) |
+| use a single, monochromatic line | `crystod-xrd -c POSCAR --xraytype CuKa1` | [08-01](#the-radiation---xraytype) |
+| use another anode | `crystod-xrd -c POSCAR --xraytype MoKa` | [08-01](#the-radiation---xraytype) |
+| draw Gaussian instead of Lorentzian peaks | `crystod-xrd -c POSCAR --peak-profile gaussian` | [08-01](#the-drawn-pattern---peak-profile---width) |
+| restrict the angular window | `crystod-xrd -c POSCAR --two-theta 5 60` | [08-01](#the-drawn-pattern---peak-profile---width) |
+| **`--example`: built-in structures** | | |
+| try it without a structure file | `crystod-xrd --example ScF3` | [08-01](#08-01-powder-x-ray-diffraction-patterns) |
+| **`--parent`: superlattice reflections on the parent lattice** | | |
+| index the superlattice reflections of a distorted structure on its parent, with k points and irreps | `crystod-xrd --parent PARENT.cif -c CHILD.cif` | [08-02](#08-02-superlattice-reflections-and-neutron-patterns---parent---radiation-neutron) |
+| the same for neutrons | `crystod-xrd --parent PARENT.cif -c CHILD.cif --radiation neutron --wavelength 1.5` | [08-02](#08-02-superlattice-reflections-and-neutron-patterns---parent---radiation-neutron) |
+| **`--radiation neutron`: neutron pattern** | | |
+| compute the neutron pattern (nuclear scattering) | `crystod-xrd -c POSCAR --radiation neutron --wavelength 1.5` | [08-02](#08-02-superlattice-reflections-and-neutron-patterns---parent---radiation-neutron) |
 
 ## 08-01. Powder X-ray diffraction patterns
 
@@ -205,14 +217,14 @@ perovskites.
 | parent and child, neutrons | `crystod-xrd --parent PARENT.cif -c CHILD.cif --radiation neutron --wavelength 1.5` | the superlattice analysis for neutrons; files `ND_CHILD_vs_PARENT_1.5A.txt` and `.pdf` |
 
 The two structures are paired by the symmetry-mode analysis of
-[`crystod-group --supergroup-cif`](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif);
+[`crystod-group --supergroup-cif`](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif);
 a partially occupied or mixed site is refused with an ERROR.
-The structure pairs below are CIF files of `example/02-16_symmetry_mode`
+The structure pairs below are CIF files of `example/02-07_symmetry_mode`
 (`crystod-example 08-02` copies that directory along with its own):
 
 ```bash
-crystod-xrd --parent example/02-16_symmetry_mode/221_PPOSCAR_SrTiO3.cif \
-            -c example/02-16_symmetry_mode/140_PPOSCAR_SrTiO3.cif
+crystod-xrd --parent example/02-07_symmetry_mode/221_PPOSCAR_SrTiO3.cif \
+            -c example/02-07_symmetry_mode/140_PPOSCAR_SrTiO3.cif
 ```
 
 ```
@@ -258,8 +270,8 @@ A structure with several order parameters, orthorhombic Pnma CaTiO<sub>3</sub>
 (tilt system a<sup>-</sup>a<sup>-</sup>c<sup>+</sup>):
 
 ```bash
-crystod-xrd --parent example/02-16_symmetry_mode/221_PPOSCAR_CaTiO3.cif \
-            -c example/02-16_symmetry_mode/62_PPOSCAR_CaTiO3.cif --xraytype CuKa1
+crystod-xrd --parent example/02-07_symmetry_mode/221_PPOSCAR_CaTiO3.cif \
+            -c example/02-07_symmetry_mode/62_PPOSCAR_CaTiO3.cif --xraytype CuKa1
 ```
 
 ```

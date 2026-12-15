@@ -3,15 +3,29 @@
 Search the Materials Project and download crystal structures as POSCAR files
 for the other CrystOD commands.
 
-| I want to ... | command |
-|---|---|
-| list every polymorph of a composition | `crystod-search SrTiO3` |
-| list the compounds of exactly these elements | `crystod-search Sr-Ti-O` |
-| keep only the experimentally observed ones | `crystod-search Sr-Ti-O --experimental` |
-| download one structure (conventional cell) | `crystod-search --get mp-5532` |
-| download the primitive cell instead | `crystod-search --get mp-5532 --cell primitive` |
-| download every listed structure | `crystod-search Sr-Ti-O --experimental --get` |
-| keep the table in a file | nothing to add: every run saves its terminal report as `mp_search_<query>.txt` (`--no-files`: print only) |
+The space group of `--sg` (`--space-group`, `--spacegroup`, `--spg`) is read
+as in every other command: a number 1-230 or a symbol, without regard to
+blanks, case and the underscore of a screw axis:
+`crystod-search La2CuO4 --sg "C m c e"`.
+
+% Task table: one group of rows per mode (the bold rows): no mode flag (a
+% query: search), then `--get` (download), in the order of the subsections of
+% 10-01. Inside a group: the basic form, then its filters and options; one
+% command per row. A new option goes into the group of its mode. Do not add
+% rows by feature or by date.
+
+| I want to ... | command | section |
+|---|---|---|
+| **no mode flag (a formula or a chemical system): search** | | |
+| list every polymorph of a composition | `crystod-search SrTiO3` | [10-01](#searching) |
+| list the compounds of exactly these elements | `crystod-search Sr-Ti-O` | [10-01](#searching) |
+| keep only the experimentally observed ones | `crystod-search Sr-Ti-O --experimental` | [10-01](#searching) |
+| keep only one space group (number or symbol) | `crystod-search La2CuO4 --sg Cmce` | [10-01](#searching) |
+| print the table only (every run saves its terminal report as `mp_search_<query>.txt`; `--no-files` saves nothing) | `crystod-search SrTiO3 --no-files` | [10-01](#searching) |
+| **`--get`: download structures** | | |
+| download one structure (conventional cell) | `crystod-search --get mp-5532` | [10-01](#downloading-poscar-files) |
+| download the primitive cell instead | `crystod-search --get mp-5532 --cell primitive` | [10-01](#downloading-poscar-files) |
+| download every listed structure | `crystod-search Sr-Ti-O --experimental --get` | [10-01](#downloading-poscar-files) |
 
 ```{note}
 `crystod-search` is the only CrystOD command that goes online. It needs a
@@ -83,7 +97,7 @@ Filters narrow the list and can be combined:
 | `--experimental` | experimentally observed materials only |
 | `--stable`, `--ehull MAX` | materials on the convex hull, or at most `MAX` eV/atom above it |
 | `--band-gap MIN MAX`, `--sites MIN MAX` | band gaps and cell sizes in a range |
-| `--spg SPACEGROUP` | one space group (`139`, `I4/mmm`) |
+| `--sg SPACEGROUP` (`--spacegroup`, `--space-group`; `--spg`, the spelling up to v0.4.9, is an alias) | one space group, by number or symbol (`139`, `I4/mmm`) |
 | `--exclude EL ...` | materials without these elements |
 | `--subsystems` | with `Sr-Ti-O`: also Sr, Ti, O, Sr-Ti, Sr-O and Ti-O |
 

@@ -31,12 +31,12 @@ of the Commands menu.
 |---|---|
 | [What is a representation matrix?](#what-is-a-representation-matrix) to [Irrep labels and the frame of a structure](#irrep-labels-and-the-frame-of-a-structure) | every command: representation matrices, characters, the projection operator, the irrep labels and the frame they refer to |
 | [crystod](#crystod-crystal-orbitals-bands-and-response-tensors) | spin configurations, double-valued irreps, band irreps from a WAVECAR, electronic band unfolding, dipole selection rules, response tensors, the SALC viewer |
-| [crystod-group](#crystod-group-products-correlations-and-invariants) | direct products and character tables, symmetrized squares and Jahn-Teller modes, ligand fields, basis functions, property tensors, correlation and compatibility, Landau invariants, multi-electron terms, CIF settings, spin-orbit compatibility |
+| [crystod-group](#crystod-group-products-correlations-and-invariants) | direct products and character tables, symmetrized squares and Jahn-Teller modes, ligand fields, the crystal-field levels of J multiplets, basis functions, property tensors, correlation and compatibility, Landau invariants, multi-electron terms, CIF settings, spin-orbit compatibility, the point-group tables in Bethe notation, the icosahedral groups, the pentagonal point groups |
 | [crystod-bz](#crystod-bz-brillouin-zones-and-special-k-points) | the Brillouin-zone polyhedron, the ISO-IR special points, supercell folding |
 | [crystod-phonon](#crystod-phonon-lattice-vibrations) | phonon labels, IR and Raman activity, mode effective charges, Raman tensors, modulation, vibration bases, phonon unfolding, the mode viewer, mode-resolved force constants and irrep-resolved Hessians |
 | [crystod-mag](#crystod-mag-magnetic-structures) | spin bases as axial-vector SALCs, magnetic space groups, collinear classes and altermagnets |
 | [crystod-md](#crystod-md-molecular-dynamics-trajectories) | displacement parameters and mode amplitudes from a trajectory |
-| [crystod-mol](#crystod-mol-molecules) | molecular SALCs |
+| [crystod-mol](#crystod-mol-molecules) | molecular SALCs, fivefold point groups, spin configurations on a cluster, exact characters and ring levels of the axial point groups up to an 18-fold axis, molecular vibrations, the linear groups C∞v and D∞h |
 | [crystod-xrd](#crystod-xrd-diffraction-patterns) | superlattice reflections of a distorted structure |
 | [crystod-slab](#crystod-slab-surface-slabs) | slab construction, polar slabs, families of Miller indices |
 
@@ -151,7 +151,7 @@ an average over all `|G|` operations of the group. A complex-conjugate pair
 stored as one real irrep in the point-group tables (such as `Eg` of `-3` or
 `m-3`) has norm `sum_g |chi_Gamma(g)|^2 = 2|G|`, so the reduction divides by
 the norm of each irrep rather than by `|G|`. This is exactly how the
-ligand-field splitting of `crystod-group --ligand-field` (section 02-04) works:
+ligand-field splitting of `crystod-group --ligand-field` (section 02-17) works:
 the characters of the d shell in the
 m-3m field, `chi(g) = tr D^(2)(g)`, reduce to `Eg + T2g` — the familiar
 two-below-three splitting of d orbitals in an octahedral crystal field.
@@ -162,7 +162,7 @@ the orbital components on that site with `D^(l)(R)`. The character of the
 crystal-orbital representation at a k point is therefore the trace of
 `D^(l)(R)` summed over the atoms that `g` maps onto themselves (modulo a
 lattice translation), weighted by the Bloch phase `exp(-ik.t)` of that
-translation. Reducing these characters against the little-group irrep table
+translation. Reducing these characters against the little-group character table
 gives the irrep content printed by the SALC analysis and the crystal-orbital
 diagrams of `crystod` (sections 01-02 and 01-03).
 
@@ -182,7 +182,7 @@ kills every component except the part transforming as Gamma.
 
 The workflow — prototyped in `matsym/get_basis_functions.ipynb` by Hiroki
 Koiso — is the engine of `crystod-group --basis` / `--generate-basis`
-(sections 02-05 and 02-07 of `crystod-group`):
+(sections 02-15 and 02-16 of `crystod-group`):
 
 1. get the symmetry operations from **spglib** and the irreps from **spgrep**;
 2. build the representation matrices `O(g)` of the trial basis — for the linear
@@ -235,7 +235,7 @@ nothing but a weighted average of these 48 panels — multiply each panel by the
 irrep character `chi_Gamma(g)*` and sum — and the block structure you see here
 is exactly what reappears in the result: the squares block yields
 `A1g + Eg`, the products block yields `T2g`, reproducing step 3 above (and the
-`crystod-group --generate-basis --order 2` output of section 02-07 of
+`crystod-group --generate-basis --order 2` output of section 02-16 of
 `crystod-group`).
 
 The SALCs of the main `crystod` command and of its SALC viewer (section 01-06 of
@@ -547,8 +547,7 @@ irreps of one cell alike:
   `crystod.wavecar_irreps.transport_double_valued_names`).
 - **Lift.** Otherwise the SU(2) matrices U_g are spgrep's (rotation angle in
   [0, pi], U(-R) = U(R): inversion does not act on the spin), and the spin
-  factor of the orbital characters is tr U_g. `--show-irrep-table` prints the
-  double-valued character table in this lift, with the names.
+  factor of the orbital characters is tr U_g.
 
 #### Double-valued irreps at the Gamma point and Bradley and Cracknell Table 6.5
 
@@ -632,16 +631,18 @@ gives the reason; on the special points of the structures in
 - The names are not the Bilbao Crystallographic Server (BCS) numbering, which
   numbers all double-valued irreps at k in one sequence without a parity
   suffix: at Γ of Pm-3m, CrystOD's `-GM6+`, `-GM6-`, `-GM8+` and `-GM8-` are
-  BCS's `-GM6`, `-GM8`, `-GM10` and `-GM11`. Every `--spinor` run says how
-  the names are numbered in a three-line remark (its text changed in v0.4.7:
-  it used to call the names CrystOD's own convention and now gives the
-  Bradley & Cracknell numbering and its exceptions). The overlap engine can
-  put IrRep's Bilbao names on its levels (`--vasp-irrep-json`).
+  BCS's `-GM6`, `-GM8`, `-GM10` and `-GM11`. The output does not restate
+  how the names are numbered (the rule is the one above; the `NOTE:` lines
+  mark the k points where it departs from Bradley & Cracknell). The overlap
+  engine can put IrRep's Bilbao names on its levels (`--vasp-irrep-json`).
 - Where the numbering differs from Table 6.5 (32, 3m, -3m and 4, -4, 4/m
   above), and anywhere away from Γ, compare a name with another table
-  through the characters (`--show-irrep-table`) or the fingerprint, not
-  through the number: the comparison with Bradley & Cracknell is made at Γ,
-  and their Tables 6.13 and 6.14 are not followed point by point.
+  through the characters or the fingerprint, not through the number (no
+  command prints the double-valued character table of a little group away
+  from Gamma; at Gamma the characters are those of the double group of the point
+  group, `crystod-group --table --pg PG --spinor`): the comparison with
+  Bradley & Cracknell is made at Γ, and their Tables 6.13 and 6.14 are not
+  followed point by point.
 - The order of a tied pair is relative to the ISO-IR frame in use (it no
   longer depends on the arm of the star or the copy k + G that is given).
   Frames related by an element of the Euclidean normalizer (an origin shift,
@@ -1072,7 +1073,7 @@ that is not closed under conjugation keeps its complex basis.
 
 ## crystod-group: products, correlations and invariants
 
-Background for the [crystod-group](crystod-group.md) page (sections 02-01 to 02-17). The isotropy subgroups (`--parent`, `--child`, `--graph`) and the symmetry-mode analysis (`--supergroup-cif`) are described in [Order parameters and isotropy subgroups](theory-isotropy-subgroups.md).
+Background for the [crystod-group](crystod-group.md) page (sections 02-01 to 02-10, 02-13 to 02-23 and 02-31). The isotropy subgroups (`--parent`, `--child`, `--graph`) and the symmetry-mode analysis (`--supergroup-cif`) are described in [Order parameters and isotropy subgroups](theory-isotropy-subgroups.md).
 
 ### Direct products and character tables of space-group irreps (`crystod-group --product, --table`)
 
@@ -1121,11 +1122,145 @@ conjugate rows (`--sg 173 --kpoint 0 0 7/12` of P6_3 prints `DU` with the
 rows `DU2`, `DU1`, `DU6`, ..., the conjugates of `DT2`, `DT1`, `DT6`, ... at
 (0,0,5/12)).
 
+#### Direct products with double-valued irreps
+
+*Command:* `crystod-group --product -GM8- -GM7+ --sg Pm-3m`, `crystod-group --product E1/2g G3/2u --pg m-3m` — [02-31. Direct products with double-valued irreps](crystod-group.md#02-31-direct-products-with-double-valued-irreps---product)
+
+A double-valued irrep D of the double group is a projective representation of
+the ordinary group: with the SU(2) matrix U(g) chosen for every operation g,
+D(g)D(h) = ω(g,h) D(gh) with ω = ±1 given by U(g)U(h) = ω U(gh). The product
+of two double-valued irreps has the factor ω² = 1 and is an ordinary
+(single-valued) representation; a product with an odd number of
+double-valued factors keeps one factor ω and is double-valued. This parity
+rule holds only if every factor uses the same U(g): a factor written with
+the other lift −U(g) on some operations would change the signs of its
+characters there. `crystod-group --product` therefore takes the lift of
+`crystod --spinor` for all factors and for every candidate term, and an
+operation carried to the coset representative of the algebra multiplies
+the character by the Bloch phase of its translation and by the sign that
+relates the two SU(2) matrices.
+
+The full characters of every factor are induced from its little group over
+the arms of its star, multiplied, and reduced with
+
+$$
+m_\Gamma = \frac{1}{|G/T|}\sum_{g\in G/T} \chi_\Gamma(g)^{*}\,\prod_i \chi_i(g)
+$$
+
+over the candidate irreps of every star k_a + k_b (+ ...), single-valued or
+double-valued by the parity rule. Because the sum runs over coset
+representatives, the formula needs the candidate characters to be
+orthonormal on them; this is checked before the reduction, together with
+the integer multiplicities and the dimensions.
+
+The decomposition is that of the unitary double group: time reversal is
+not applied, as in the single-valued products of `--product --sg`, so a
+complex irrep is multiplied as it is and its conjugate is not added. With
+`--pg` a complex-conjugate pair row of `--table --spinor` is one factor
+D + D*, so the two forms differ for complex irreps (`-GM5 x -GM5` of P4 is
+GM3, `E1/2 x E1/2` of 4, with E1/2 = -GM5 + -GM6, is 2(A) + 1(E)), and each
+form says so in a printed note. For one double-valued irrep D the two parts
+of the square use the formula (χ(g)² ± χ(g²))/2 of the single-valued squares,
+with χ(g²) = tr D(g)² taken from the matrices so that the lift and the
+translation part of g² are those of D itself; but with `--sg` the square is
+that of D itself, also for a complex D, whereas a single-valued complex
+irrep is squared in its real form D + D* (below), and with `--pg` it is that
+of the pair row. For a pseudoreal irrep (Frobenius-Schur indicator
+−1) the antisymmetric square contains
+the identity once and is the time-reversal-even part of the bilinears
+ψ^†ψ of the level, and the symmetric square is the time-reversal-odd part
+([Bilinear order parameters of a double-valued irrep](theory-isotropy-subgroups.md#bilinear-order-parameters-of-a-double-valued-irrep-crystod-group---parent-sg---irrep--gm8)).
+A single-valued irrep Γ times the spin-1/2 representation D(1/2) (-GM6+ of
+Pm-3m) is the spin-orbit compatibility Γ x D(1/2) of
+`--correlate-double-group`.
+
+The reference for the 32 double point groups is the multiplication table of
+Koster, Dimmock, Wheeler and Statz (1963); there is no DIRPRO counterpart for
+double-valued irreps.
+
+#### Double-group character tables of the little group of k
+
+*Command:* `crystod-group --table --sg Pm-3m --kpoint R --spinor` — [02-32. Double-group character tables of the little group](crystod-group.md#02-32-double-group-character-tables-of-the-little-group---table---sg---kpoint---spinor)
+
+**Factor system.** A double-valued small irrep D of the little group G_k is a
+projective representation of G_k: with one SU(2) matrix U(g) chosen for every
+operation g = {R|t},
+
+$$
+D(g)\,D(h) = \omega(g,h)\,D(gh), \qquad
+U(g)\,U(h) = \omega(g,h)\,U(gh), \quad \omega = \pm 1 ,
+$$
+
+for operations g, h of G_k with their translations; the Bloch phases are
+those of the single-valued small irreps, and ω comes only from the spin. The characters χ(g) = tr D(g) depend on the choice of
+U(g): the other lift −U(g) is the barred operation ḡ (g followed by a rotation
+by 2π, which is −1 in SU(2)), and since ḡ acts as −1 on every double-valued
+irrep, χ(ḡ) = −χ(g). A table of double-valued characters is therefore
+meaningful only together with the lift of each column.
+
+**The lift rule.** `--table --sg --spinor` fixes the lift by the printed
+Seitz symbol, so that a reader can rebuild U from the column header alone:
+
+$$
+U = \cos\tfrac{\theta}{2}\,\mathbb 1 - i\sin\tfrac{\theta}{2}\,\mathbf n\cdot\boldsymbol\sigma,
+\qquad \theta = \pm\frac{2\pi}{n}\ \text{for}\ n^{\pm}_{uvw},\quad
+\theta = \pi\ \text{for}\ 2_{uvw}\ (U = -i\,\mathbf n\cdot\boldsymbol\sigma),
+$$
+
+with **n** the unit vector of the Cartesian direction [uvw] (the direction of
+the conventional cell in the symbol). The identity and the inversion take
+U = 1; a mirror m_uvw = −1·2_uvw and a rotoinversion −n^± take the U of their
+proper part det(R) R, because the inversion commutes with all rotations and
+does not act on the spin. CrystOD asserts at run time that this U is a
+rotation by the proper part, R_ij = ½ tr(σ_i U σ_j U†) = det(R) R_ij
+(Cartesian), for every operation it lifts; the gated sweep of testsuite
+section 02-32 exercises this assertion on every operation of the 230 space
+groups. The irreps are computed by spgrep, whose
+spin-orbit irreps carry their own SU(2) matrices; on a column where spgrep's
+matrix is −U of the rule the characters are multiplied by −1 (the barred
+operation was stored). Both tables take the same coset representatives, and
+CrystOD asserts that the stored translations are those of the columns. The rows
+are then orthonormal on the columns, Σ |χ|² = |G_k/T| per row, and Σ dim² =
+|G_k/T|, both checked.
+
+**Herring's test for spin 1/2.** Time reversal Θ is antiunitary with
+Θ² = −1 on a spin-1/2 state. It maps a Bloch state at k to one at −k, and
+combined with an operation g whose rotation sends k to −k (R_g k ≡ −k) it
+leaves k fixed. Whether this adds a degeneracy is decided by
+
+$$
+W = \frac{1}{|G_\mathbf k/T|}\sum_{g\in G/T,\; R_g\mathbf k\equiv-\mathbf k}
+\chi\!\left(g^{2}\right),
+$$
+
+where g² = {R²|Rt + t} has the SU(2) matrix U(g)²; its character is read at
+the column of R² with the Bloch phase of the lattice difference and the sign
+between U(g)² and the U of that column. For spin 1/2 the cases are W = −1
+(a: no extra degeneracy), W = +1 (b: D is doubled) and W = 0 (c: the
+partner D′, with χ′(h) = conj χ(g₀⁻¹ h g₀) for one g₀ with R_{g₀} k ≡ −k, is
+another irrep at k and the two are degenerate). The
+signs are the opposite of the single-valued test, where Θ² = +1. When k ≡ −k,
+every g of G_k sends k to −k, so the sum runs over G_k and W is the
+Frobenius-Schur indicator of D, the quantity that splits the bilinears of
+[section 02-30](theory-isotropy-subgroups.md#bilinear-order-parameters-of-a-double-valued-irrep-crystod-group---parent-sg---irrep--gm8);
+at Γ and at the one-arm points with k ≡ −k, where section 02-30 applies, the
+two are compared irrep by irrep. In a centrosymmetric
+group the product ΘI leaves every k fixed and squares to −1, so every
+degenerate set has even dimension (two-fold Kramers degeneracy throughout
+the zone); the same holds at a time-reversal-invariant k.
+
+**−k not in the star.** When no operation sends k to −k (K of P3, a general
+point of P1), the sum is empty and the test does not apply: time reversal
+pairs each irrep at k with one at −k, which belongs to another star (in
+ISO-IR the partner star `KA` of `K`), and adds no degeneracy at k itself. The
+output then prints one line that names that star instead of the case table.
+
 ### Symmetrized squares and vibronic selection rules (`crystod-group --symmetric, --antisymmetric, --jahn-teller`)
 
 *Command:* `crystod-group --product IR IR --symmetric --antisymmetric`, `crystod-group --jahn-teller` — [02-02. Symmetrized squares and Jahn-Teller modes](crystod-group.md#02-02-symmetrized-squares-and-jahn-teller-modes---symmetric---antisymmetric---jahn-teller)
 
-What the two parts of the square of an irrep are, and why the Jahn-Teller and
+What the two parts of the square of an irrep are, what they mean physically,
+worked on the square of a vector, and why the Jahn-Teller and
 pseudo-Jahn-Teller modes are read off them.
 
 #### Characters of the symmetric and antisymmetric squares
@@ -1135,9 +1270,132 @@ and holds the quadratic forms of the components, the vibronic couplings and
 the orbital parts of two-electron singlets; the antisymmetric part
 `{IR x IR}`, with `(chi(g)^2 - chi(g^2))/2`, holds the two-electron triplets.
 
-With `--sg`, a complex-type irrep is squared in its physically irreducible
-real form `D + D*`. The identity irrep then also occurs in the antisymmetric
-square, since the real form has an invariant antisymmetric form.
+With `--sg`, a complex-type single-valued irrep is squared in its physically
+irreducible real form `D + D*`. The identity irrep then also occurs in the
+antisymmetric square, since the real form has an invariant antisymmetric
+form. A double-valued irrep with `--sg` is squared as D itself
+([Direct products with double-valued irreps](#direct-products-with-double-valued-irreps)).
+
+#### The square of a vector: scalar product, quadrupole and vector product
+
+T1u of m-3m and of m-3-5 is the irrep of a polar vector $(x, y, z)$
+(`crystod-group --basis x y z --point-group m-3m` and `--point-group m-3-5`
+both give `[T1u]`), so `T1u x T1u` classifies the nine products $a_i b_j$ of
+the components of two vectors $\mathbf{a}$ and $\mathbf{b}$:
+
+$$
+a_i b_j = \tfrac{1}{3}(\mathbf{a}\cdot\mathbf{b})\,\delta_{ij}
++ \left[\tfrac{1}{2}(a_i b_j + a_j b_i) - \tfrac{1}{3}(\mathbf{a}\cdot\mathbf{b})\,\delta_{ij}\right]
++ \tfrac{1}{2}(a_i b_j - a_j b_i)
+$$
+
+The first two terms do not change when $\mathbf{a}$ and $\mathbf{b}$ are
+exchanged and make up the symmetric square (six functions); the third changes
+sign and is the antisymmetric square (three functions, the components of
+$\mathbf{a}\times\mathbf{b}$):
+
+| Part | Functions | Rotation group | m-3m | m-3-5 |
+|---|---|---|---|---|
+| symmetric | scalar product $\mathbf{a}\cdot\mathbf{b}$ | $L = 0$ | A1g | Ag |
+| symmetric | five quadrupole (d-like) functions: $2a_zb_z - a_xb_x - a_yb_y$, $a_xb_x - a_yb_y$, $a_yb_z + a_zb_y$, $a_zb_x + a_xb_z$, $a_xb_y + a_yb_x$ | $L = 2$ | Eg + T2g | Hg |
+| antisymmetric | vector product $\mathbf{a}\times\mathbf{b}$: $a_yb_z - a_zb_y$, $a_zb_x - a_xb_z$, $a_xb_y - a_yb_x$ | $L = 1$ | T1g | T1g |
+
+This is what `crystod-group --product T1u T1u --pg m-3m --symmetric
+--antisymmetric` prints, `[T1u x T1u] = A1g + Eg + T2g` and
+`{T1u x T1u} = T1g`; with `--pg m-3-5` the lines are `[T1u x T1u] = Ag + Hg`
+and `{T1u x T1u} = T1g`. The two groups differ only in the five d-like
+functions, which split into Eg + T2g in a cubic field and stay together as Hg
+in an icosahedral one (`crystod-group --ligand-field d --pg m-3-5` gives
+`1(Hg)`). For the strain, which is such a symmetric square, this is the
+difference between the two shear moduli of a cubic crystal,
+$(C_{11} - C_{12})/2$ for the Eg strains and $C_{44}$ for the T2g strains, and
+the single shear modulus of an icosahedral, elastically isotropic body. T1g is
+the irrep of an axial vector (`--basis Rx Ry Rz` gives `[T1g]` in both
+groups): the rotations $(R_x, R_y, R_z)$, an angular momentum, a
+magnetization.
+
+The meaning of the two parts is the sign under the exchange of the two
+factors. If one and the same vector is used twice ($\mathbf{a} = \mathbf{b}$),
+the antisymmetric part vanishes, $\mathbf{a}\times\mathbf{a} = 0$, and the
+symmetric part is the six quadratic forms $x^2$, $y^2$, $z^2$, $yz$, $zx$,
+$xy$. The antisymmetric part exists only for two distinguishable factors.
+
+#### Which two factors are multiplied
+
+The same decomposition appears wherever two quantities of the same irrep are
+multiplied; what changes is the pair of factors:
+
+| The two factors | Symmetric part (scalar product and quadrupole) | Antisymmetric part (vector product) |
+|---|---|---|
+| gradient $\nabla$ and displacement $\mathbf{u}$ | strain $\varepsilon_{ij} = (\partial_i u_j + \partial_j u_i)/2$: volume change and shear | rigid rotation $\tfrac{1}{2}\nabla\times\mathbf{u}$ |
+| two electrons in one level | orbital part of the spin singlets | orbital part of the spin triplets |
+| bra and ket of one degenerate level | operators even under time reversal: strain, vibration (Jahn-Teller) | operators odd under time reversal: orbital angular momentum, magnetic field |
+| two quanta of one vibration | the first overtone level | absent (bosons) |
+| one static polarization $\mathbf{P}$ used twice | $P_i P_j$, which couples to the strain (electrostriction) | $\mathbf{P}\times\mathbf{P} = 0$ |
+| displacement $\mathbf{Q}$ and velocity $\dot{\mathbf{Q}}$ of a degenerate mode | time derivative of $Q_i Q_j$ | $\mathbf{Q}\times\dot{\mathbf{Q}}$, the angular momentum of the mode |
+| incident and scattered electric fields | the Raman tensors of `--tensor raman` | antisymmetric Raman tensor (magnetic and resonant scattering) |
+| spins $\mathbf{S}_1$, $\mathbf{S}_2$ on two sites | Heisenberg exchange $J\,\mathbf{S}_1\cdot\mathbf{S}_2$ and symmetric anisotropic exchange | Dzyaloshinskii-Moriya interaction $\mathbf{D}\cdot(\mathbf{S}_1\times\mathbf{S}_2)$ |
+
+The last row multiplies two axial vectors, T1g x T1g, which decomposes in the
+same way (`[T1g x T1g] = A1g + Eg + T2g`, `{T1g x T1g} = T1g` in m-3m).
+
+For two electrons in one T1u level the orbital functions are
+
+$$
+\Phi^{\pm}_{ij} = \frac{1}{\sqrt{2}}\left[p_i(1)\,p_j(2) \pm p_j(1)\,p_i(2)\right],
+$$
+
+of the form $a_i b_j \pm a_j b_i$ ($i \neq j$; the other three symmetric
+functions are $p_i(1)\,p_i(2)$). The antisymmetry of the total wave function
+joins the symmetric ones to the spin singlet and the antisymmetric ones to the
+spin triplet. `crystod-group --multiplet T1u2 --pg m-3m` gives
+`^3T1g + ^1A1g + ^1Eg + ^1T2g` and `--pg m-3-5` gives `^3T1g + ^1Ag + ^1Hg`:
+the terms $^3P$, $^1S$ and $^1D$ of the free-atom configuration $p^2$, with
+$15 = \binom{6}{2}$ states. The plain product (singlets and triplets of every
+irrep, 36 states) is the answer for two electrons in two different T1u levels.
+The antisymmetric functions vanish where the two electrons meet
+($\mathbf{r}_1 = \mathbf{r}_2$, as $\mathbf{a}\times\mathbf{a} = 0$), which
+lowers their Coulomb repulsion by the exchange integral (Hund's first rule).
+The general construction is in
+[The Pauli principle in multi-electron terms](#the-pauli-principle-in-multi-electron-terms-antisymmetrized-squares-and-ci-matrices).
+
+#### Matrix elements inside one degenerate level: operators even and odd under time reversal
+
+For a spinless level whose irrep $\Gamma$ is real, the basis functions
+$\psi_a$ can be chosen real. Time reversal is then the complex conjugation, so
+the matrix $O_{ab} = \langle\psi_a|\hat{O}|\psi_b\rangle$ of a Hermitian
+operator obeys $O_{ab} = \pm O_{ab}^{*} = \pm O_{ba}$: it is real and symmetric
+if the operator is even under time reversal (a potential, a strain, the
+derivative of the Hamiltonian with respect to a nuclear displacement) and
+purely imaginary and antisymmetric if it is odd (an orbital angular momentum,
+the coupling to a magnetic field). An operator of symmetry $\Gamma_O$
+therefore has matrix elements inside the level only if
+
+$$
+\begin{aligned}
+\Gamma_O &\subset [\Gamma \times \Gamma] &&\text{(operator even under time reversal)},\\
+\Gamma_O &\subset \{\Gamma \times \Gamma\} &&\text{(operator odd under time reversal)}.
+\end{aligned}
+$$
+
+The first rule is the Jahn-Teller selection rule of the next subsection.
+Example: the nine real parameters of a Hermitian $3 \times 3$ matrix in a T1u
+(p-like) level of m-3m are the identity (A1g), five quadrupole operators
+(Eg + T2g; Hg in m-3-5: `--jahn-teller T1u` gives `JT-active: Eg + T2g` and
+`JT-active: Hg`, the latter being the T1u x hg problem of the C60 anion, whose
+added electron occupies a t1u level) and the three components of the orbital
+angular momentum, $\langle p_a|\hat{L}_c|p_b\rangle = -i\hbar\,\epsilon_{abc}$
+(T1g). A T2g level also has `{T2g x T2g} = T1g`, the orbital moment of the
+t2g shell, whereas `{Eg x Eg} = A2g` does not contain T1g: the orbital angular
+momentum has no matrix elements inside an Eg level (it is quenched in first
+order), and the only operator odd under time reversal there has A2g symmetry
+(a magnetic octupole of $xyz$ type).
+
+For double-valued irreps (half-integer spin with spin-orbit coupling) the two
+parts exchange their roles: operators even under time reversal belong to the
+antisymmetric square, which for a Kramers doublet is the identity irrep alone,
+so no strain or vibration splits it. `--jahn-teller` treats spinless levels
+only.
 
 #### Jahn-Teller and pseudo-Jahn-Teller selection rules
 
@@ -1152,20 +1410,579 @@ With two irreps the output lists the **symmetry-allowed pseudo-Jahn-Teller
 coupling modes**: a mode Q can mix the two levels when Gamma_Q occurs in the
 plain product, and the non-totally-symmetric irreps of the product are listed.
 
+#### Phonons: strain coupling, angular momentum, overtones and Raman tensors
+
+Take a polar T1u mode of a cubic crystal (GM4- of Pm-3m) with amplitude
+$\mathbf{P} = (P_x, P_y, P_z)$.
+
+**Static coupling to the strain.** One order parameter enters twice, so only
+the symmetric square counts: $P_i P_j$ spans A1g + Eg + T2g, the strain spans
+the same irreps, and the free energy has one bilinear coupling per irrep,
+
+$$
+F \supset -\sum_{\Gamma = A_{1g},\,E_g,\,T_{2g}} q_\Gamma \sum_{\gamma} \varepsilon_{\Gamma\gamma}\,[PP]_{\Gamma\gamma}
+$$
+
+with $[PP]_{E_g} = (2P_z^2 - P_x^2 - P_y^2,\ \sqrt{3}(P_x^2 - P_y^2))$ and
+$[PP]_{T_{2g}} = (P_yP_z,\ P_zP_x,\ P_xP_y)$: three coupling constants, the
+electrostriction constants $Q_{11}$, $Q_{12}$ and $Q_{44}$ of a cubic crystal.
+Besides the A1g volume strain, a polarization along [001] has only the Eg
+component and induces a tetragonal strain, one along [111] only the T2g
+component and a rhombohedral strain. In m-3-5 the Eg and T2g parts merge into
+Hg and two constants remain. The same strains are listed as secondary order
+parameters by
+[`--secondary`](crystod-group.md#secondary-order-parameters---secondary)
+(section 02-03): `crystod-group --parent Pm-3m --irrep GM4- --order-parameter
+0 0 a --secondary` gives the strains GM1+ and GM3+ (Eg), and
+`--order-parameter a a a` gives GM1+ and GM5+ (T2g).
+
+**Angular momentum.** The displacement $\mathbf{Q}$ and the velocity
+$\dot{\mathbf{Q}}$ of a degenerate mode are two different vectors of the same
+irrep, so their antisymmetric product does not vanish:
+
+$$
+\mathbf{L} \propto \mathbf{Q} \times \dot{\mathbf{Q}} \;\in\; \{T_{1u} \times T_{1u}\} = T_{1g}
+$$
+
+It is zero for a linear vibration ($\mathbf{Q}$ parallel to
+$\dot{\mathbf{Q}}$) and equals $\omega Q_0^2$ along $z$ for the circular
+motion $\mathbf{Q} = Q_0(\cos\omega t, \sin\omega t, 0)$ of two degenerate
+components. As an axial vector odd under time reversal it has the symmetry of
+a magnetization, which is the symmetry argument for the magnetization of
+circularly polarized polar phonons,
+$\mathbf{M} \propto \mathbf{P}\times\dot{\mathbf{P}}$ (dynamical
+multiferroicity; D. M. Juraschek, M. Fechner, A. V. Balatsky and
+N. A. Spaldin, *Phys. Rev. Materials* **1**, 014401 (2017)). Two different
+static T1u distortions that are not parallel give
+$\mathbf{P}_1\times\mathbf{P}_2$, an axial vector even under time reversal:
+the symmetry of a static rotation (a ferroaxial moment).
+
+**Overtones and combination levels.** Two quanta of one degenerate mode are
+bosons, so the first overtone level of a T1u mode has the six states of the
+symmetric square (A1g + Eg + T2g in m-3m, Ag + Hg in m-3-5); the combination
+level of two different T1u modes has the nine states of the plain product,
+T1g included.
+
+**Raman tensors.** The polarizability is a symmetric second-rank tensor, that
+is the symmetric square of the vector irrep: the Raman-active irreps printed
+by `crystod-group --tensor raman --pg m-3m`
+([02-21](crystod-group.md#02-21-property-tensors---tensor)) are A1g (tensor
+proportional to $\delta_{ij}$), Eg (diagonal, traceless) and T2g
+(off-diagonal, symmetric), the scalar product and the quadrupole of the
+[square of a vector](#the-square-of-a-vector-scalar-product-quadrupole-and-vector-product).
+The overtone of an infrared-active T1u mode is therefore Raman-active and
+infrared-inactive. By the same rule the Raman-active irreps of m-3-5 are Ag
+and Hg, which `crystod-group --tensor raman --pg m-3-5` prints
+([02-24](crystod-group.md#02-24-tensors-and-cosets-of-the-point-groups-with-a-fivefold-axis---tensor---coset)).
+
 ### Orbital characters of the ligand-field splitting (`crystod-group --ligand-field`)
 
-*Command:* `crystod-group --ligand-field` — [02-04. Ligand-field splitting](crystod-group.md#02-04-ligand-field-splitting---ligand-field)
+*Command:* `crystod-group --ligand-field` — [02-17. Ligand-field splitting](crystod-group.md#02-17-ligand-field-splitting---ligand-field)
 
 Where the characters of an atomic shell in a point-group field come from.
 
 The characters of the (2l+1)-dimensional orbital representation are generated
 from the standard angular-momentum formulas
 (chi(C(a)) = sin((l+1/2)a)/sin(a/2), chi(S(a)) = cos((l+1/2)a)/cos(a/2)) and
-decomposed with the same reduction engine as `--decompose`.
+decomposed with the same reduction engine as `--decompose`. For the
+pentagonal point groups the same characters are computed exactly, in
+$\mathbb{Q}(\sqrt5)$, from the rotation part of each operation
+([Pentagonal point groups](#pentagonal-point-groups), part "Direct products
+and ligand-field levels"). A J multiplet in place of the shell is the subject
+of [Crystal-field levels of a J multiplet](#crystal-field-levels-of-a-j-multiplet-crystod-group---ligand-field-j152-f9).
+
+### Ligand-field levels in the double group (`crystod-group --ligand-field --spinor`)
+
+*Command:* `crystod-group --ligand-field ORB --point-group PG --spinor` — [02-17. Ligand-field splitting](crystod-group.md#02-17-ligand-field-splitting---ligand-field)
+
+What the block `* Double-group Result *` computes. A level of the shell with
+the single-valued irrep $\Gamma$ of G holds $\dim\Gamma$ orbitals, and with the
+spin $2\dim\Gamma$ states, which transform under the double group $G^*$ as the
+product $\Gamma \otimes D^{(1/2)}$. With spin-orbit coupling the Hamiltonian
+is invariant only under $G^*$, acting on orbit and spin together, so the level
+can split into the double-valued irreps that this product contains. The columns, lifts and rows are those of
+[Double-group character tables of the point groups](#double-group-character-tables-of-the-point-groups-crystod-group---table---spinor).
+
+#### Characters of a level times the spin 1/2
+
+On a column c of the double-group table, a lift $X$ or $-X$ of an operation
+g of the class C, the product has the character
+
+$$
+\chi_{\Gamma \otimes D^{(1/2)}}(c) = \chi_\Gamma(g)\,\chi^{(1/2)}(c),
+\qquad
+\chi^{(1/2)}(\pm X) = \pm 2\cos\frac{\theta}{2},
+$$
+
+where $\theta$ ($0 \le \theta \le \pi$) is the rotation angle of the proper
+part of g (the inversion acts on the spin as the identity), and
+$\chi_\Gamma(g)$ is the same on $X$ and $-X$, since $\Gamma$ is
+single-valued. $\chi^{(1/2)}$ is the row E1/2 (E1/2g with the inversion) of
+the double-group table, except in 1 and -1, where it is twice the
+one-dimensional row A1/2 (A1/2g); CrystOD takes it, as $\operatorname{tr} U$ on the
+members of each column, from the same SU(2) matrices that fix the lifts X and
+$-X$ of the table. On a column with $\theta = \pi$ the product is 0, as every
+double-valued character.
+
+#### Reduction onto the double-valued rows
+
+With the column sizes $n_c$ ($\sum_c n_c = 2|G|$), the multiplicity of the
+row a in $\Gamma \otimes D^{(1/2)}$ is
+
+$$
+N_a(\Gamma) = \frac{1}{m_a}\,\frac{1}{2|G|}\sum_c n_c\,\chi_a(c)\,
+\chi_\Gamma(g_c)\,\chi^{(1/2)}(c),
+\qquad m_a = \begin{cases} 1 & \text{a real character} \\ 2 & \text{a pair row} \end{cases}
+$$
+
+The characters are real, so no complex conjugate appears. A pair row is
+$\chi_D + \chi_{D^*}$ of two complex-conjugate irreps; the product has a real
+character, so it contains $D$ and $D^*$ equally often, and dividing by the norm
+$m_a = 2$ counts the pair once: $N_a$ is the number printed in front of the
+name. Every line must satisfy
+
+$$
+N_a(\Gamma) \in \{0, 1, 2, \ldots\}, \qquad
+\sum_a N_a(\Gamma)\,\chi_a(E) = 2\dim\Gamma ,
+$$
+
+and a run in which a multiplicity is not a non-negative integer (within
+$10^{-9}$ for the 32 groups, computed in floats; exactly, in
+$\mathbb Q(\sqrt5)$, for 235 and m-3-5 and the pentagonal point groups, with
+$\sqrt{2+\tau}$ adjoined for -10 and -10m2) or the dimensions do not add up
+stops with an internal error; nothing is rounded.
+
+#### The `total:` line and the free-ion check
+
+The whole shell is $D^{(l)}$, with the parity $(-1)^l$ on the improper
+columns. With $\chi^{(j)}(\theta) = \sin\bigl((j+\tfrac12)\theta\bigr)/\sin(\theta/2)$,
+
+$$
+\chi^{(l)}(\theta)\;2\cos\frac{\theta}{2}
+= \frac{\sin\bigl((l+1)\theta\bigr) + \sin(l\theta)}{\sin(\theta/2)}
+= \chi^{(l+1/2)}(\theta) + \chi^{(l-1/2)}(\theta),
+$$
+
+that is
+
+$$
+D^{(l)} \otimes D^{(1/2)} = D^{(l+1/2)} \oplus D^{(l-1/2)} \quad (l \ge 1),
+\qquad D^{(0)} \otimes D^{(1/2)} = D^{(1/2)},
+$$
+
+both with the parity $(-1)^l$, of dimension $2(2l+1)$. The `total:` line is
+the reduction of this representation restricted to $G^*$. By linearity it is
+the sum of the lines weighted with the multiplicities $m_\Gamma$ of
+`* Result *`,
+
+$$
+N_a^{\mathrm{total}} = \sum_\Gamma m_\Gamma\, N_a(\Gamma),
+$$
+
+which is how the command forms it; the restriction of
+$D^{(l+1/2)} \oplus D^{(l-1/2)}$ is the independent check.
+
+#### Worked example: the d shell in O_h
+
+In m-3m the d shell is $e_g \oplus t_{2g}$. On the 16 columns (sizes in
+parentheses; the improper columns i, S4, S6, sgh, sgd have the proper parts
+E, C4, C3, C2, C2):
+
+| column | E(1) | -E(1) | C3(8) | -C3(8) | C2(12) | C4(6) | -C4(6) | C4^2(6) | i(1) | -i(1) | S4(6) | -S4(6) | S6(8) | -S6(8) | sgh(6) | sgd(12) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| $\chi^{(1/2)}$ = E1/2g | 2 | -2 | 1 | -1 | 0 | $\sqrt2$ | $-\sqrt2$ | 0 | 2 | -2 | $\sqrt2$ | $-\sqrt2$ | 1 | -1 | 0 | 0 |
+| $e_g$ | 2 | 2 | -1 | -1 | 0 | 0 | 0 | 2 | 2 | 2 | 0 | 0 | -1 | -1 | 2 | 0 |
+| $e_g \otimes D^{(1/2)}$ | 4 | -4 | -1 | 1 | 0 | 0 | 0 | 0 | 4 | -4 | 0 | 0 | -1 | 1 | 0 | 0 |
+| $t_{2g}$ | 3 | 3 | 0 | 0 | 1 | -1 | -1 | -1 | 3 | 3 | -1 | -1 | 0 | 0 | -1 | 1 |
+| $t_{2g} \otimes D^{(1/2)}$ | 6 | -6 | 0 | 0 | 0 | $-\sqrt2$ | $\sqrt2$ | 0 | 6 | -6 | $-\sqrt2$ | $\sqrt2$ | 0 | 0 | 0 | 0 |
+
+$e_g \otimes D^{(1/2)}$ is the row G3/2g itself
+($\frac{1}{96}[16 + 16 + 8 + 8 + 16 + 16 + 8 + 8] = 1$), so
+
+$$
+e_g \otimes D^{(1/2)} = \mathrm{G3/2g} .
+$$
+
+For $t_{2g}$, the rows E5/2g $(2, -2, 1, -1, 0, -\sqrt2, \sqrt2, 0)$ and
+G3/2g $(4, -4, -1, 1, 0, 0, 0, 0)$ on the proper columns (the same on the
+improper ones) give
+
+$$
+N_{\mathrm{E5/2g}} = \frac{2}{96}\bigl[6\cdot2 + 6\cdot2 + 6\cdot2 + 6\cdot2\bigr] = 1,
+\qquad
+N_{\mathrm{G3/2g}} = \frac{2}{96}\bigl[6\cdot4 + 6\cdot4\bigr] = 1,
+$$
+
+and $N_{\mathrm{E1/2g}} = \frac{2}{96}[12 + 12 - 12 - 12] = 0$ (the C4 terms
+cancel the E terms); the u rows give 0, because their improper half has the
+opposite sign. So
+
+$$
+t_{2g} \otimes D^{(1/2)} = \mathrm{E5/2g} \oplus \mathrm{G3/2g}
+\quad (6 = 2 + 4),
+$$
+
+the $j_\mathrm{eff} = 1/2$ doublet and $j_\mathrm{eff} = 3/2$ quartet of a
+$t_{2g}$ level. The total, $\mathrm{E5/2g} \oplus 2\,\mathrm{G3/2g}$ (10
+states), is the restriction of $D^{(5/2)} \oplus D^{(3/2)}$, since
+$D^{(3/2)} = \mathrm{G3/2g}$ and
+$D^{(5/2)} = \mathrm{E5/2g} \oplus \mathrm{G3/2g}$ in m-3m (names subsection
+of the double-group tables). These are the lines of
+`crystod-group --ligand-field d --pg m-3m --spinor`, and the relations
+GM3+ -> -GM8+ and GM5+ -> -GM7+ + -GM8+ of
+`crystod-group --correlate-double-group --sg Pm-3m --kpoint GM`.
+
+#### What the block does not say
+
+The block is a statement of symmetry. It does not give the energies of the
+levels, their order, or the size of the spin-orbit splitting (no spin-orbit
+parameter enters), and it does not say how strongly levels of the same
+double-valued irrep that come from different lines mix (the G3/2g of $e_g$
+and of $t_{2g}$ in O_h). The free-ion labels j are not attached to the
+levels: only the `total:` line is compared with $D^{(l \pm 1/2)}$. Time
+reversal is not applied (the Kramers degeneracy of each row is in the time
+reversal subsection of the double-group tables), and the levels are those of
+one electron in the shell, not the multi-electron terms of `--multiplet`.
+
+Testsuite section 02-17 checks, for the 32 groups, 235 and m-3-5 and the
+shells s to i, that every line adds up to $2\dim\Gamma$ and that the sum of
+the lines weighted with `* Result *` is the `total:` line of dimension
+$2(2l+1)$, and compares every single-valued row of m-3m, -43m, 4/mmm, 6/mmm,
+3m and 4 with `--correlate-double-group --kpoint GM` of Pm-3m, P-43m,
+P4/mmm, P6/mmm, P3m1 and P4, the names translated through the Bethe notation
+of `--table --pg PG --spinor`. Section 02-23 checks the same for the seven
+pentagonal point groups (subsection
+[Pentagonal point groups](#pentagonal-point-groups), part "Direct products and
+ligand-field levels").
+
+### Crystal-field levels of a J multiplet (`crystod-group --ligand-field J=15/2`, `f9`)
+
+*Command:* `crystod-group --ligand-field J=VALUE[g|u] --point-group PG` or `--ligand-field l^n` (`f9`, `f^9`) — [02-17. Ligand-field splitting](crystod-group.md#02-17-ligand-field-splitting---ligand-field)
+
+What a multiplet run computes. A free ion with strong spin-orbit coupling, a
+rare-earth ion in particular, has a ground multiplet ${}^{2S+1}L_J$ of $2J+1$
+states that transform under rotations as the spin-J representation
+$D^{(J)}$ of SU(2), with the parity $P = \pm 1$ of its configuration. A
+crystal field of the point-group symmetry G lifts the degeneracy. To first
+order, inside the multiplet, the levels are the irreps of the double group
+$G^*$ that $D^{(J)}$ contains when J is half-integral, and the irreps of G
+when J is integral. The columns, lifts and rows are those of
+[Double-group character tables of the point groups](#double-group-character-tables-of-the-point-groups-crystod-group---table---spinor).
+
+#### Characters of a J multiplet
+
+On the lift X of an operation whose proper part is a rotation by $\theta$,
+
+$$
+\chi^{(J)}(X) = \sum_{m=-J}^{J} e^{i m \theta}
+= \frac{\sin\bigl((2J+1)\theta/2\bigr)}{\sin(\theta/2)},
+\qquad \chi^{(J)}(E) = 2J+1 .
+$$
+
+CrystOD does not evaluate the sines. It starts from the character of the
+spin 1/2 on the column, $x = \chi^{(1/2)}(c) = \pm 2\cos(\theta/2)$, the
+character of $D^{(1/2)}$ (the row E1/2 or E1/2g of the double-group table;
+twice the row A1/2 in 1 and A1/2g in -1), and runs the recursion
+
+$$
+S_0 = 1, \qquad S_1 = x, \qquad S_{n+1} = x\,S_n - S_{n-1},
+\qquad \chi^{(J)}(c) = S_{2J}(x) .
+$$
+
+$S_n(2\cos\varphi) = \sin\bigl((n+1)\varphi\bigr)/\sin\varphi$ (the Chebyshev
+polynomials of the second kind, $S_n(x) = U_n(x/2)$), because
+$\sin\bigl((n+2)\varphi\bigr) = 2\cos\varphi\,\sin\bigl((n+1)\varphi\bigr) - \sin(n\varphi)$;
+with $\varphi = \theta/2$ this is the closed formula. Since
+$S_n(-x) = (-1)^n S_n(x)$,
+
+$$
+\chi^{(J)}(-X) = (-1)^{2J}\,\chi^{(J)}(X):
+$$
+
+opposite on the two lifts for a half-integer J, equal for an integer J, whose
+class lines are therefore those of the single-valued table. On an improper
+column, $g = i\,p$, the parity multiplies the character of the proper part,
+
+$$
+\chi^{(J,P)}(i\,p) = P\,\chi^{(J)}(p),
+$$
+
+because the inversion acts on the spin as the identity (the Pauli gauge of
+the double-group tables). The recursion keeps the values in the ring of the
+table: integers and $\sqrt2$, $\sqrt3$ in the 32 groups, where
+$x^2 = 2 + 2\cos\theta = 1 + \operatorname{tr} R_p$ with $R_p$ the proper part,
+$\mathbb{Q}(\sqrt5)$ in 235, m-3-5 and the pentagonal point groups, and
+$\mathbb{Q}(\sqrt5)$ with $\sqrt{2+\tau}$ adjoined in -10 and -10m2. The class
+lines are printed exactly from these values.
+
+#### Reduction onto the rows and the dimension check
+
+For a half-integer J, with the column sizes $n_c$ ($\sum_c n_c = 2|G|$), the
+multiplicity of the double-valued row a is
+
+$$
+N_a = \frac{1}{m_a}\,\frac{1}{2|G|}\sum_c n_c\,\chi_a(c)\,\chi^{(J,P)}(c),
+$$
+
+and for an integer J, with the classes C of G,
+
+$$
+N_\Gamma = \frac{1}{m_\Gamma}\,\frac{1}{|G|}\sum_C |C|\,\chi_\Gamma(C)\,\chi^{(J,P)}(C),
+$$
+
+with $m = 2$ for a row that is a pair of complex-conjugate irreps (counted
+once per pair) and $m = 1$ otherwise, as in the reduction of
+`--ligand-field --spinor`. The run stops with an internal error unless every
+$N$ is a non-negative integer (within $10^{-9}$ in the floats of the 32
+groups; exactly for the icosahedral and the pentagonal point groups) and
+
+$$
+\sum_a N_a\,\chi_a(E) = 2J + 1 .
+$$
+
+Two identities tie the mode to the orbital mode. $D^{(l)}$ with the parity
+$(-1)^l$ is the orbital shell l, so `J=l` with that parity gives the
+`* Result *` of `--ligand-field` with the letter of l; and
+$D^{(l)} \otimes D^{(1/2)} = D^{(l+1/2)} \oplus D^{(l-1/2)}$ (previous
+subsection), so the levels of `J=l+1/2` and `J=l-1/2` with the parity
+$(-1)^l$ add up to the `total:` line of `--ligand-field <letter> --spinor`.
+
+#### Worked example: J = 5/2 in O_h
+
+On the proper columns of m-3m the spin 1/2 has $x = 2$ (E), $1$ (C3), $0$
+(C2, C4^2) and $\sqrt2$ (C4). The recursion up to $S_5$ gives
+
+$$
+x = \sqrt2:\ 1, \sqrt2, 1, 0, -1, -\sqrt2; \qquad
+x = 1:\ 1, 1, 0, -1, -1, 0; \qquad
+x = 0:\ 1, 0, -1, 0, 1, 0,
+$$
+
+so $\chi^{(5/2)} = 6, 0, 0, -\sqrt2$ on E, C3, C2 and C4, and $-6, 0, \sqrt2$
+on -E, -C3 and -C4 (the lines `E(1): 6`, `C3(8): 0`, `C4(6): -sqrt(2)`,
+`-C4(6): sqrt(2)` of `--ligand-field J=5/2 --pg m-3m`); with $P = +1$ the
+improper columns repeat them. With the rows E1/2g
+$(2, -2, 1, -1, 0, \sqrt2, -\sqrt2, 0)$, E5/2g
+$(2, -2, 1, -1, 0, -\sqrt2, \sqrt2, 0)$ and G3/2g $(4, -4, -1, 1, 0, 0, 0, 0)$
+on E, -E, C3, -C3, C2, C4, -C4, C4^2, and the same on the improper columns,
+
+$$
+N_{\mathrm{E5/2g}} = \frac{2}{96}\bigl[12 + 12 + 6\cdot2 + 6\cdot2\bigr] = 1,
+\qquad
+N_{\mathrm{G3/2g}} = \frac{2}{96}\bigl[24 + 24\bigr] = 1,
+\qquad
+N_{\mathrm{E1/2g}} = \frac{2}{96}\bigl[12 + 12 - 12 - 12\bigr] = 0,
+$$
+
+and the u rows give 0. So $D^{(5/2)} = \mathrm{E5/2g} \oplus \mathrm{G3/2g}$
+($6 = 2 + 4$), the $\Gamma_7 \oplus \Gamma_8$ of a $J = 5/2$ ion (Ce3+, Sm3+
+with the odd parity, Mn2+ and Fe3+ with the even parity of $d^5$) in a cubic
+field.
+
+#### The ground multiplet of a configuration
+
+For $n$ equivalent electrons of the shell l ($1 \le n \le 4l+2$) Hund's rules
+give the ground multiplet:
+
+- S maximal: the $n_\uparrow = \min(n, 2l+1)$ up spins are placed first,
+  $S = (n_\uparrow - n_\downarrow)/2$;
+- L maximal for that S: each spin fills $m_l = l, l-1, \ldots$ from the top,
+  $L = \bigl|\sum m_l\bigr|$;
+- $J = |L - S|$ for a shell less than half full and $J = L + S$ for a shell
+  half full or more (at half filling L = 0 and both are S);
+- the parity is the product of $(-1)^l$ over the electrons, $P = (-1)^{n l}$:
+  odd for $f^n$ with an odd n, even for every $d^n$.
+
+The term ${}^{2S+1}L_J$ is written with the letters S, P, D, F, G, H, I, K,
+... of L = 0, 1, 2, ... For the f shell this gives ${}^2F_{5/2}$,
+${}^3H_4$, ${}^4I_{9/2}$, ${}^5I_4$, ${}^6H_{5/2}$, ${}^7F_0$, ${}^8S_{7/2}$,
+${}^7F_6$, ${}^6H_{15/2}$, ${}^5I_8$, ${}^4I_{15/2}$, ${}^3H_6$, ${}^2F_{7/2}$
+and ${}^1S_0$ for $n = 1, \ldots, 14$, the ground multiplets of the trivalent
+lanthanide ions Ce3+ to Lu3+ (their levels in O_h, I_h and C5v are a table of
+section 02-17).
+
+#### Number of crystal-field parameters
+
+The crystal field acting on the electrons of the shell is expanded in
+spherical tensors,
+
+$$
+H_\mathrm{CF} = \sum_{k} \sum_{q=-k}^{k} B_k^q \sum_{\text{electrons}} C_q^{(k)}(\hat{\mathbf r}),
+$$
+
+and is invariant under G. Its part of rank k is therefore a G-invariant
+vector of the $2k+1$ harmonics of degree k, which carry $D^{(k)}$ with the
+parity $(-1)^k$. The number of independent real parameters of rank k is the
+dimension of that invariant space, the multiplicity of the totally symmetric
+row,
+
+$$
+n_k(G) = \frac{1}{|G|}\sum_{g \in G} \chi^{(k,(-1)^k)}(g),
+$$
+
+that is the multiplicity of A1g (A1, A, Ag, ...) in the `* Result *` of the
+shell l = k: d for k = 2, g for k = 4, i for k = 6. The harmonics carry a
+real representation, so the invariants form a real space of that dimension;
+a pair row is never the totally symmetric one. Only some ranks act on the
+multiplet:
+
+- $k \le 2J$: the reduced matrix element $\langle J \| T^{(k)} \| J \rangle$
+  vanishes for $k > 2J$ (the triangle rule);
+- $k \le 2l$ and k even inside one configuration $l^n$:
+  $\langle l \| C^{(k)} \| l \rangle \propto
+  \begin{pmatrix} l & k & l \\ 0 & 0 & 0 \end{pmatrix}$, which is 0 for
+  $k > 2l$ and for odd k; the odd ranks of a field without the inversion
+  connect configurations of opposite parity only;
+- $k = 0$ shifts all levels equally and is not listed.
+
+So the block lists $k = 2, 4, \ldots$ up to $\min(2J, 2l)$ for a
+configuration and up to $\min(2J, 6)$ for a `J=` token, where the shell is
+not known and the limit of an f shell is taken. The counts for the 60 point
+groups, from `crystod-group --ligand-field J=6 --point-group PG` (the same
+numbers as the totally symmetric rows of `--ligand-field d`, `g` and `i`):
+
+| point groups | $n_2$ | $n_4$ | $n_6$ |
+|---|---|---|---|
+| 1, -1 | 5 | 9 | 13 |
+| 2, m, 2/m | 3 | 5 | 7 |
+| 222, mm2, mmm | 2 | 3 | 4 |
+| 4, -4, 4/m | 1 | 3 | 3 |
+| 422, 4mm, -42m, 4/mmm | 1 | 2 | 2 |
+| 3, -3 | 1 | 3 | 5 |
+| 32, 3m, -3m | 1 | 2 | 3 |
+| 6, -6, 6/m, 5, -5 | 1 | 1 | 3 |
+| 622, 6mm, -6m2, 6/mmm, 52, 5m, -5m | 1 | 1 | 2 |
+| 23, m-3 | 0 | 1 | 2 |
+| 432, -43m, m-3m | 0 | 1 | 1 |
+| 235, m-3-5 | 0 | 0 | 1 |
+| -10, -10m2, 10, 10/m, 1022, 10mm, 10/mmm | 1 | 1 | 1 |
+| 8, -8, 8/m, 822, 8mm, -82m, 8/mmm, 12, -12, 12/m, 1222, 12mm, -122m, 12/mmm | 1 | 1 | 1 |
+
+For even k an improper operation $i\,p$ acts on the harmonics as its proper
+part p, so the counts depend only on the Laue class, as the table shows. For
+the cyclic group $C_N$ about z the invariant harmonics are those with
+$q \equiv 0 \pmod N$, so $n_k(C_N)$ is the number of q with $|q| \le k$
+divisible by N (the real and imaginary parts of $B_k^{\pm q}$ count
+separately): 3 for $k = 6$ in 4, 3 and 5 for $k = 4, 6$ in 3, 3 for $k = 6$
+in 5, 1 for $k = 2, 4, 6$ in 10; in the same way $B_4^{4}$ of 4/m and $B_6^{6}$ of 6, -6 and 6/m count as
+two real parameters each. The groups 432, -43m and m-3m have
+$n_4 = n_6 = 1$ and no rank-2 parameter, the $B_4$ and $B_6$ of the cubic
+crystal-field Hamiltonian of Lea, Leask and Wolf (J. Phys. Chem. Solids 23,
+1381 (1962)); 23 and m-3 have $n_4 = 1$ and $n_6 = 2$.
+
+I_h has $n_2 = n_4 = 0$ and $n_6 = 1$. A multiplet with $J \le 5/2$ feels
+only ranks up to 5, so it does not split at all: $D^{(J)}$ is irreducible
+under I* for $J = 0, \tfrac12, 1, \tfrac32, 2, \tfrac52$ (Ag, E1/2g, T1g,
+G3/2g, Hg, I5/2g in m-3-5), and $J = 3$ is the first integer J that splits
+(T2g + Gg). Inside an f shell ($k \le 6$) the single rank-6 parameter fixes
+the pattern of the levels of a multiplet with $J \ge 3$ up to one common
+factor; inside a d shell ($k \le 4$) no multiplet splits in first order.
+
+**Which terms are allowed.** The lines under `rank k: n` give the invariant
+space itself. With $D^{(k)}(g)$ the action of g on the harmonics of degree k
+(parity $(-1)^k$), the projector
+
+$$
+P^{(k)} = \frac{1}{|G|}\sum_{g \in G} D^{(k)}(g), \qquad
+\operatorname{tr} P^{(k)} = n_k(G),
+$$
+
+maps every harmonic onto its totally symmetric part, and its image is the
+space of the allowed rank-k terms. The harmonics are taken as real
+(tesseral) solid harmonics about the z axis of the setting of the table,
+
+$$
+Z_{k0} = \Pi_{k0}, \qquad
+Z_{kq}^{c} = \Pi_{kq}\, \operatorname{Re}(x+iy)^q, \qquad
+Z_{kq}^{s} = \Pi_{kq}\, \operatorname{Im}(x+iy)^q \quad (1 \le q \le k),
+$$
+
+$$
+\Pi_{kq}(z, r^2) = \sum_{j=0}^{\lfloor (k-q)/2 \rfloor} (-1)^j \binom{k}{j}
+\binom{2k-2j}{k} \frac{(k-2j)!}{(k-2j-q)!}\, r^{2j} z^{k-2j-q},
+$$
+
+so that $Z_{kq}^{c}$ and $Z_{kq}^{s}$ are $r^k P_k^q(\cos\theta)\cos q\phi$
+and $r^k P_k^q(\cos\theta)\sin q\phi$ up to a positive factor (with
+$P_k^q$ taken without the Condon-Shortley phase $(-1)^q$), with integer
+coefficients. A term of the output is a row of the reduced echelon form of
+the invariant space in the coordinates
+$(Z_{k0}, Z_{k1}^{c}, Z_{k1}^{s}, Z_{k2}^{c}, Z_{k2}^{s}, \ldots)$ (pivots
+from left to right), written out as a polynomial; its tag lists the
+coordinates that are not zero: `0` for $Z_{k0}$, `qc` for $Z_{kq}^{c}$, `qs`
+for $Z_{kq}^{s}$. In an axial group a rotation by $\theta$ about z with
+$z \to s z$ ($s = \pm 1$) multiplies the pair $(Z_{kq}^{c}, Z_{kq}^{s})$ by a
+rotation through $q\theta$ and by $s^{k-q}$, so it keeps the pair only when
+
+$$
+e^{iq\theta} s^{k-q} = 1
+$$
+
+and removes it otherwise; this is the rule $q \equiv 0 \pmod N$ of $C_N$
+above, and the twofold axes and mirrors of the setting then choose between
+the cos and the sin harmonic. In the cubic and icosahedral groups a term
+mixes several q with fixed ratios ($Z_{40} + c\, Z_{44}^{c}$ in m-3m, tag
+`0, 4c`). The computation is exact: the operations of the 32 groups and of
+the pentagonal point groups are generated by signed permutation matrices and
+rotations (or rotoinversions) about z, which act on the coordinates by
+rational matrices and by the rule above; 235 and m-3-5 are treated over
+$\mathbb{Q}(\sqrt 5)$. Every printed polynomial is checked again to be
+harmonic and invariant, and the number of terms is $n_k(G)$. The printed
+polynomial is a positive multiple of the row (coprime integer coefficients),
+so the leading harmonic of a term, its pivot, has a positive coefficient:
+the q = 0 terms are positive multiples of the conventional
+$Z_{20} = 3z^2 - r^2$ ($Z_{20}/2 = -x^2 - y^2 + 2z^2$),
+$Z_{40} = 35z^4 - 30z^2r^2 + 3r^4$ and
+$Z_{60} = 231z^6 - 315z^4r^2 + 105z^2r^4 - 5r^6$, with the signs of
+$O_2^0$, $O_4^0$ and $O_6^0$.
+
+In Stevens' operator equivalents the harmonics $Z_{kq}^{c}$ and $Z_{kq}^{s}$
+correspond, up to a factor, to the operators $O_k^{q}$ and $O_k^{-q}$ (the
+latter also written $O_k^{q}(s)$), so the tag of a term names the operators
+that occur in $\sum_q B_k^q O_k^q$ and the polynomial fixes their ratio. The
+factors themselves (the normalization of $O_k^q$ and the Stevens factors
+$\theta_k$ of the multiplet) are not part of the output.
+
+#### What the levels and the counts do not say
+
+- **No energies.** The levels are the symmetry types of first-order
+  perturbation theory inside one multiplet. Their energies, their order and
+  their wave functions need the values of the $B_k^q$ (and the Stevens
+  factors of the multiplet); the mixing with excited multiplets (J mixing) is
+  not considered.
+- **S-state ions.** The crystal field acts on the orbital coordinates. In a
+  multiplet with $L = 0$ (Gd3+ ${}^8S_{7/2}$, Eu2+, Mn2+ and Fe3+
+  ${}^6S_{5/2}$) every reduced matrix element of rank $k > 0$ vanishes, so
+  the first-order splitting is zero although the symmetry allows the printed
+  levels and the counts of the group; the observed small splitting comes
+  from higher orders.
+- **Kramers degeneracy.** Time reversal $\Theta$ is not an element of $G^*$
+  and is not applied. With it every level of a half-integer J is at least
+  twofold: a pair row is already one Kramers doublet, and a one-dimensional
+  row with real characters (A1/2, A3/2, A5/2) is doubled, so the
+  `4(A5/2) + 3(E1/2) + 3(E3/2)` of J = 15/2 in point group 5 are
+  2 + 3 + 3 doublets (time reversal subsection of the double-group tables).
+  An integer J (a non-Kramers ion) can have singlet levels.
+- **Numbers, not operators.** The block counts the parameters; it does not
+  list which $B_k^q$ survive or give the operator equivalents.
+
+#### Checks of the crystal-field levels of a J multiplet
+
+Testsuite section 02-17 compares whole outputs byte for byte, the ground
+multiplets of f^1 to f^14 above and of d^1, d^5, d^9, the cubic levels for J
+up to 15/2 and J = 2, 4, 6, 8, the counts of 24 of the groups of the table
+and the cut-off $\min(2J, 2l)$ of configurations; it runs the two identities
+of the reduction subsection over the 60 point groups for l = 0 to 6, checks
+the dimension $2J+1$ for the 60 groups, J = 0 to 8 and both parities, and
+reduces the characters of the closed sine formula, in float64 on the angles
+of the printed $D^{(1/2)}$ row, over the printed tables and compares the
+levels. Sections 02-22, 02-23, 02-25 and 02-26 repeat whole outputs
+and the values of the icosahedral, the pentagonal, the decagonal and the
+octagonal and dodecagonal point groups.
 
 ### Polynomial basis functions in space groups (`crystod-group --basis, --generate-basis`)
 
-*Command:* `crystod-group --basis`, `crystod-group --generate-basis` — [02-05. Basis functions](crystod-group.md#02-05-basis-functions---basis)
+*Command:* `crystod-group --basis`, `crystod-group --generate-basis` — [02-15. Basis functions](crystod-group.md#02-15-basis-functions---basis)
 
 How a polynomial about the origin is acted on in space-group mode, why some
 zone-boundary points of non-symmorphic groups are refused, and which
@@ -1207,9 +2024,169 @@ where `-Ix + y` = -i(x + i y). The four-fold rotation 4^+_001 multiplies it by
 `crystod-group --table --sg P4 --kpoint 0 0 0`. A p shell at the origin of P4
 gives the same SALC, GM3 = (p_x + i p_y)/sqrt2.
 
+### Basis functions centred on the Wyckoff positions (`crystod-group --basis -c POSCAR`)
+
+*Command:* `crystod-group --basis FUNC ... -c POSCAR` — [02-41. Basis functions centred on the Wyckoff positions of a structure](crystod-group.md#02-41-basis-functions-centred-on-the-wyckoff-positions-of-a-structure---basis--c-poscar)
+
+Which irreps functions placed on the sites of a structure carry, why the
+answer depends on the site and not only on the functions, and how it is
+compared with the atomic displacements.
+
+#### The representation of the Bloch sums
+
+Let $\mathbf q_1, \dots, \mathbf q_n$ be the sites of one Wyckoff orbit in the
+primitive cell (a *centre*) and $f_1, \dots, f_m$ the closed space of the
+input functions (the `basis functions` line). The Bloch sums
+
+$$
+\phi^{\mathbf k}_{a\mu}(\mathbf r) = \sum_{\mathbf T} e^{i\mathbf k\cdot\mathbf T}\,
+f_\mu(\mathbf r - \mathbf q_a - \mathbf T)
+$$
+
+span a space of dimension $nm$. An operation $g = \{R|\mathbf t\}$ of the
+little group of $\mathbf k$ maps the site $\mathbf q_a$ to another site of the
+orbit up to a lattice vector,
+$R\mathbf q_a + \mathbf t = \mathbf q_b + \mathbf L_a(g)$, and the function
+transforms as $(O_g\phi)(\mathbf r) = \phi(g^{-1}\mathbf r)$. With $R\mathbf k
+\equiv \mathbf k$ this gives
+
+$$
+O_g\,\phi^{\mathbf k}_{a\mu} = e^{-i\mathbf k\cdot\mathbf L_a(g)}
+\sum_\nu D_V(R)_{\nu\mu}\,\phi^{\mathbf k}_{b\nu},
+\qquad
+M(g) = P^{\mathbf k}(g) \otimes D_V(R),
+$$
+
+where $P^{\mathbf k}(g)_{ba} = e^{-i\mathbf k\cdot\mathbf L_a(g)}$ for the
+site $b$ that $g$ sends $a$ to (zero otherwise), and $D_V(R)$ is the matrix of
+$(O_R f)(\mathbf r) = f(R^{-1}\mathbf r)$ on the closed functions, with the
+factor $\det R$ for the axial components Rx, Ry, Rz. The character is
+
+$$
+\chi_M(g) = \chi_V(R) \sum_{a:\ g\mathbf q_a = \mathbf q_a + \mathbf L_a(g)}
+e^{-i\mathbf k\cdot\mathbf L_a(g)},
+$$
+
+a sum over the sites that $g$ leaves in place up to a lattice vector: only the
+site-symmetry operations count, which is why the result depends on the site.
+The multiplicity of a small irrep $\Gamma$ and the projector are
+
+$$
+m_\Gamma = \frac{1}{|G_{\mathbf k}|}\sum_{g} \chi_M(g)\,\chi_\Gamma(g)^*,
+\qquad
+\mathcal P_\Gamma = \frac{d_\Gamma}{|G_{\mathbf k}|}\sum_g \chi_\Gamma(g)^*\,M(g),
+$$
+
+with the sum over the little-group operations modulo the lattice
+translations and $\chi_\Gamma$ the characters of spgrep (the characters of
+`--table --sg SG --kpoint K`, Bloch phase $e^{-i\mathbf k\cdot\mathbf t}$ of a
+translation). The printed functions are the columns of
+$\mathcal P_\Gamma$ applied to the site functions, kept when linearly
+independent of those before them, so their number is $m_\Gamma d_\Gamma$.
+
+$M(g)$ is the action of the space group on functions in space, so
+$M(g_1)M(g_2) = M(g_1g_2)$ holds at every k point. A polynomial about the
+origin in `--basis --sg` stands for $e^{i\mathbf k\cdot\mathbf r}f(\mathbf r)$,
+whose phases fail to multiply at some zone-boundary points of non-symmorphic
+groups (previous section); a function on a site has no such failure, and no
+k point is skipped.
+
+#### The gauge of the Bloch sums
+
+The SALC analysis of `crystod` uses the Bloch sums
+$\sum_{\mathbf T} e^{i\mathbf k\cdot(\mathbf T + \mathbf q_a)} f(\mathbf r -
+\mathbf q_a - \mathbf T)$, which differ from those above by the factor
+$e^{i\mathbf k\cdot\mathbf q_a}$ of each site. The two matrices $M(g)$ are
+related by a diagonal similarity transformation and have the same
+characters, hence the same decompositions. The entries of $P^{\mathbf k}$
+above are $e^{-i\mathbf k\cdot\mathbf L}$ with $\mathbf L$ a lattice vector
+and $\mathbf k$ rational, roots of unity, so the coefficients have closed
+forms also for sites with a free parameter (24e of Fm-3m), where the
+other gauge gives phases $e^{i\mathbf k\cdot(\mathbf q_b-\mathbf q_a)}$ that
+are not roots of unity of low order (coefficients such as 0.144956 + 0.989438 i
+at W of CaTiF6).
+
+#### The frame of the functions
+
+x, y, z are the Cartesian axes of the primitive cell in which the k points
+and the sites are given: with $L$ the matrix whose columns are the lattice
+vectors of that cell, an integer rotation $R$ acts on the functions as
+$W = L R L^{-1}$. That cell keeps the orientation of the POSCAR, unless the
+standardization of spglib turns it (216 GaP of `example/test_POSCARs`, for
+example), and is aligned with the symmetry directions of its group, so every
+entry of $W$ is $0$, $\pm 1$, $\pm\tfrac12$ or $\pm\tfrac{\sqrt 3}{2}$
+(checked on the 229 readable POSCAR files of `example/test_POSCARs` and on
+cells turned by general angles). The functions of a centre of one site are
+projected in exact arithmetic. On several sites the projector is computed in
+floating point, and each coefficient is written in the closed form (rational
+numbers, square roots, $i$) that matches it to $10^{-10}$ where one is
+recognised, otherwise with six decimals: the coefficient $e^{i\pi/7}$ of the
+second Al site of 194 AlAgO2 at $k_z = 1/7$ has no closed form in that set and
+is written as `(0.900969 + 0.433884 i)`, and the API sets `"exact": False` for
+that k point.
+
+When the standardization turns the cell ($Q \neq 1$ in
+$\mathbf r_{\text{prim}} = Q\,\mathbf r_{\text{in}} + \mathbf c$), the
+function printed as $x$ is $\mathbf Q_1\cdot\mathbf r$ in the Cartesian axes
+of the input cell, $\mathbf Q_1$ the first row of $Q$; the block
+`* Cartesian axes of the basis functions (in the axes of the input cell) *`
+prints the three rows. The labels of the irreps are those that CrystOD gives
+to the input cell (they equal those of `crystod -c POSCAR --orbital`), while
+k, the sites and x, y, z refer to the standardized primitive cell, so the
+irreps of a k point can exchange labels relative to `--basis --sg`.
+
+The two irreps of a complex-conjugate pair are listed separately, each with
+its complex functions, as the small irreps of spgrep are; `crystod --axial`
+merges such a pair into one real line, this mode does not.
+
+#### Why the labels depend on the origin
+
+The ISO-IR labels of the small irreps refer to the origin of the cell.
+Moving the origin by $\mathbf p$ turns the operation $\{R|\mathbf t\}$ into
+$\{R|\mathbf t + R\mathbf p - \mathbf p\}$, and the characters of the small
+irreps in their tables, $\chi_\Gamma(\{R|\mathbf t\}) =
+\chi^0_\Gamma(R)\,e^{-i\mathbf k\cdot\mathbf t}$ in a symmorphic group, then
+describe the same functions with the factor
+$e^{i\mathbf k\cdot(R\mathbf p-\mathbf p)}$ on the rotation $R$: the labels
+of a function on a site change, while the function and the site do not. In
+Pm-3m with $\mathbf p = (\tfrac12, \tfrac12, \tfrac12)$ the factor at R is
+$e^{i\pi(n_1+n_2+n_3)}$ with $R\mathbf p - \mathbf p = (n_1, n_2, n_3)$:
+$-1$ on the inversion, the fourfold rotations and the twofold rotations
+about [110], $+1$ on the threefold rotations and the twofold rotations about
+[001]. This is the character of A2u of m-3m; R4+ and R5- have the
+characters of T1g and T2u on the rotations, and T1g x A2u = T2u, so the shift
+exchanges them. The labels of `crystod` and of this mode are those of the
+input cell; a function on a site therefore gets, in every setting of the
+structure, the label of the displacement pattern that transforms as it in
+that setting.
+
+| k | Rx Ry Rz on Ti, Ti at the origin (Ti 1a, Sr 1b, O 3d) | Rx Ry Rz on Ti, Sr at the origin (Sr 1a, Ti 1b, O 3c) |
+|---|---|---|
+| GM | GM4+ | GM4+ |
+| R | R4+ | R5- |
+| X | X3+ + X5+ | X1- + X5- |
+| M | M3+ + M5+ | M2+ + M5+ |
+
+#### The comparison with the displacements
+
+The atomic displacements of an element are the polar vector (x, y, z) centred
+on each of its sites, so their irreps are those of the centres of that
+element with the functions x, y, z: the p-shell SALC decomposition of
+`crystod -c POSCAR --element EL --orbital p` at the same k point and with the
+same labels. More generally, for the functions of an atomic shell (x, y, z;
+Rx, Ry, Rz; the five quadratic functions; x^2 + y^2 + z^2; the seven cubic
+harmonics) the decompositions of the centres of one element add up to the
+p, axial, d, s and f decompositions of `crystod`, once the two irreps of a
+complex-conjugate pair are counted as the one real line into which
+`crystod --axial` merges them (148 at T, 87 at M, 202 and 196 at L). With
+`--displacement`, a
+displacement irrep that also occurs under a centre is printed under the
+element with the functions of that centre: the displacement pattern of that irrep transforms as those
+functions, and a bilinear coupling of the two is allowed by symmetry.
+
 ### Property tensors and Neumann's principle (`crystod-group --tensor`)
 
-*Command:* `crystod-group --tensor` — [02-06. Property tensors](crystod-group.md#02-06-property-tensors---tensor)
+*Command:* `crystod-group --tensor` — [02-21. Property tensors](crystod-group.md#02-21-property-tensors---tensor)
 
 Why the allowed forms of `--tensor` are invariants of the tensor
 representation, and how they were checked.
@@ -1230,6 +2207,69 @@ centrosymmetric groups; elastic 21, 13, 9, 7 or 6 (tetragonal, trigonal), 5
 The two routes of `--tensor raman` (the Raman-active irreps of a point group
 with `--pg`/`--sg`, the Raman-active Gamma phonon irreps of a structure with
 `-c`) give the same tensors (checked for Si, BaTiO3 and ZnO).
+
+#### Tensors of the point groups with a fivefold axis and the elasticity of quasicrystals
+
+For the fourteen point groups with a fivefold or tenfold axis the allowed
+tensors are found as
+for the 32 groups, from the matrices of the setting of `--table`, and every
+entry is then made exact: rational for the pentagonal and decagonal point groups,
+$a + b\sqrt 5$
+for 235 and m-3-5 (from the echelon basis of the Galois-conjugate group,
+$\sqrt 5 \to -\sqrt 5$). The number of independent components is checked
+against the character formula $n = |G|^{-1} \sum_g \chi(g)$ of the tensor
+representation. Up to rank 4 a fivefold axis acts as an axis of infinite
+order, so a pentagonal group is transversely isotropic (5 elastic constants,
+as 6/mmm); a tenfold axis does so up to rank 9, and up to rank 5 the
+decagonal point groups have the forms of the hexagonal ones (subsection
+[Decagonal point groups](#decagonal-point-groups), part "Tensors below rank
+6"); 235 and m-3-5 are isotropic up to rank 5 (the first icosahedral
+invariant that is not isotropic has degree 6), so their elastic tensor has
+two constants with $c_{44} = (c_{11} - c_{12})/2$.
+
+An icosahedral quasicrystal has a second strain. Its density is the section
+of a periodic density in six dimensions, $\mathbb{R}^6 = E^\parallel \oplus
+E^\perp$, and the hypercubic lattice carries the representation
+$T_1 \oplus T_2$ of I ($T_{1u} \oplus T_{2u}$ of I_h): physical space
+$E^\parallel$ is $T_1$, perpendicular space $E^\perp$ is $T_2$, whose
+matrices are the Galois conjugates ($\tau \to 1 - \tau$) of those of $T_1$.
+Besides the phonon displacement $\mathbf{u}$ there is the phason
+displacement $\mathbf{w} \in E^\perp$, with the phason strain
+$w_{ij} = \partial w_i / \partial x_j$, which transforms as $T_2 \otimes
+T_1$. The elastic energy density
+
+$$
+f = \tfrac{1}{2} C_{ijkl}\, u_{ij} u_{kl} + \tfrac{1}{2} K_{ijkl}\, w_{ij} w_{kl}
+  + R_{ijkl}\, u_{ij} w_{kl}
+$$
+
+has as many independent constants in each term as the identity row occurs in
+the representation of that term. From the characters, $[T_1 \otimes T_1] = A
+\oplus H$ and $T_2 \otimes T_1 = G \oplus H$, so $C$ has
+$[\mathrm{Sym}^2(A \oplus H)]_A = 2$ constants, $K$ has
+$[\mathrm{Sym}^2(G \oplus H)]_A = 2$ (usually called $K_1$ and $K_2$) and $R$
+has $[(A \oplus H) \otimes (G \oplus H)]_A = 1$ (usually called $R$ or
+$K_3$), 2 + 2 + 1 in all; the parities of I_h change nothing, both strains
+being g. `crystod-group --tensor phason-elastic` and `--tensor phonon-phason`
+([02-24](crystod-group.md#02-24-tensors-and-cosets-of-the-point-groups-with-a-fivefold-axis---tensor---coset))
+print the invariant forms in the axes of the table and the conjugate axes of
+perpendicular space; in other axes of $E^\perp$ the forms change by that
+change of axes, the numbers of constants do not.
+
+A pentagonal, decagonal, octagonal or dodecagonal quasicrystal has a
+quasiperiodic plane and a periodic axis z: its perpendicular space is
+two-dimensional, and the phason strain $w_{ij}$ has $i = 1, 2$ and
+$j = 1, 2, 3$. The N-fold rotation acts on a lattice of rank four in the
+plane, and perpendicular space carries the Galois conjugate of its
+rotation: a rotation by $\theta$ about z acts on $(w_1, w_2)$ as the
+rotation by $m\theta$, with $m = 3$ for N = 5, 8 and 10 and $m = 5$ for
+N = 12, and every element acts there through its in-plane block alone (a
+reflection $R(\theta) M_0$ as $R(m\theta) M_0$, the horizontal mirror as
+$+1$, the inversion as $-1$). The same character count gives 5 + n_K + n_R
+constants (5 + 5 + 6 in the Laue class $\bar 5$, 5 + 3 + 1 in 10/mmm,
+5 + 4 + 0 in 12/mmm); the
+rule, the counts of the eight Laue classes and the printed forms are in
+[02-36](crystod-group.md#02-36-generalized-elasticity-of-the-quasicrystals-with-a-quasiperiodic-plane---tensor-phason-elastic-phonon-phason).
 
 ### Subduction: correlation tables and compatibility relations (`crystod-group --correlate, --correlate-kpath`)
 
@@ -1276,8 +2316,9 @@ transformation block, which is reduced modulo the parent lattice. Labels at
 zone-boundary points depend on that origin: with the parent POSCAR of AlF3
 set up with Al at (1/2, 1/2, 1/2), R1+ becomes GM1- [A1u] of R-3c instead of
 GM2+ [A2g], as DCORREL gives for the origin shift p = (1/2, 1/2, 1/2). The
-Mulliken symbols in brackets (at GM, on both sides) come from phonopy's
-point-group tables (for H in the axes of spglib's conventional cell of H: in
+Mulliken symbols in brackets (at GM, on both sides) come from the
+point-group tables (computed with spgrep, names in phonopy's convention; for H
+in the axes of spglib's conventional cell of H: in
 the SrTiO3 example the a axis of I4/mcm is a face diagonal of the cubic cell,
 so the Eg strain GM3+ becomes A1g + B2g, not A1g + B1g).
 
@@ -1356,9 +2397,68 @@ axial mirrors), DT3 = B2 (Delta2', +1 on the diagonal mirrors), DT4 = A2
 ISO-IR for the one-dimensional line irreps (DT3 and DT4 are exchanged in
 Fm-3m); compare characters, not numbers, across the two conventions.
 
+#### Subduction of double-valued irreps
+
+*Command:* `crystod-group --correlate --pg m-3m --subgroup 4/mmm --spinor`, `crystod-group --correlate-kpath --sg Pm-3m --kpoint GM X --spinor` — [02-33. Compatibility relations of double-valued irreps](crystod-group.md#02-33-compatibility-relations-of-double-valued-irreps---correlate---correlate-kpath---spinor)
+
+A double-valued irrep Γ of G is a representation of the double group: each
+operation g appears twice, as (U, g) and (−U, g) with the two SU(2) matrices
+of its rotation, and χ_Γ(−U, g) = −χ_Γ(U, g). Restricting Γ to a subgroup H
+means evaluating it on the elements of the double group of H. These are the
+same pairs (±U, h), because an element of H is an element of G. The
+reduction
+
+$$
+m_\Delta = \frac{1}{|H|}\sum_{h\in H}\chi_\Delta(U_h, h)^{*}\,\chi_\Gamma(U_h, h)
+$$
+
+therefore needs one SU(2) matrix U_h for every h, the same in both
+characters. Summing over the |H| elements with one lift each is enough,
+because the barred element contributes the same product
+(−χ_Δ)*(−χ_Γ). If Γ were read with U_h and Δ with −U_h on some h, those
+terms would change sign and the multiplicities would be wrong, typically not
+integers. The two tables must therefore agree on which column is which lift:
+
+* For point groups, the lift of non-negative trace, 2 cos(θ/2) ≥ 0, is the
+  unbarred column in both tables. A twofold rotation or a mirror has
+  U² = −1, so every real (or pair) row vanishes on it. For the groups with a
+  fivefold or tenfold axis (235, m-3-5, the pentagonal and decagonal groups)
+  the column of an element is the one with its determinant and its
+  w = cos(θ/2) = tr U/2; in these tables, and in the tables of their
+  crystallographic subgroups, two columns with one determinant and one w
+  carry the same real and pair rows (checked when the tables are read), so
+  the restricted characters need no class names.
+* For the little groups of a space group, the lift is read off the Seitz
+  symbol of the operation (section 02-32), the same at the end point and on
+  the line. The character at k0 is carried to kdelta = k0 + δ with the
+  Bloch factor exp(−2πi δ·t) of each operation {R|t}, exactly as for the
+  single-valued compatibility relations.
+
+**Relation to D(1/2).** Every double-valued irrep Δ of a little group lies
+in some Γ × D(1/2), with Γ single-valued. Restriction commutes with the
+product by D(1/2), whose characters tr U do not depend on k:
+
+$$
+(\Gamma\times D^{1/2})\!\downarrow\! H = (\Gamma\!\downarrow\! H)\times D^{1/2}.
+$$
+
+Hence, for every single-valued irrep A at an end point, A × D(1/2) of
+`--correlate-double-group` at the point, carried through the double-valued
+rows, must equal the single-valued row of A followed by × D(1/2) on the line.
+The gated sweep of testsuite section 02-33 (`CRYSTOD_SPINOR_COMPAT_SWEEP=1`)
+checks this identity for every special point and line of the 230 space
+groups; the default run checks 11 of them. For point groups the same role is played by D(J): D(J)
+restricted from O(3) to G and then to H must equal D(J) restricted to H
+directly, for every half-integer J.
+
+Time reversal is not applied. A complex irrep of the unitary group on the
+line is a row of its own, and the degeneracy that time reversal adds is
+Herring's test of the little group at a point of the line
+([Double-group character tables of the little group of k](#double-group-character-tables-of-the-little-group-of-k)).
+
 ### Landau free-energy invariants and the Landau and Lifshitz conditions (`crystod-group --invariants`)
 
-*Command:* `crystod-group --parent SG --irrep IR --invariants` — [02-11. Invariant polynomials](crystod-group.md#02-11-invariant-polynomials---invariants)
+*Command:* `crystod-group --parent SG --irrep IR --invariants` — [02-04. Invariant polynomials](crystod-group.md#02-04-invariant-polynomials---invariants)
 
 What the invariant polynomials of `--invariants` are, how they are found and
 counted, and how the Landau and Lifshitz conditions and the fixed spaces of
@@ -1402,12 +2502,12 @@ computed as the average of the character over H.
 
 ### Multi-electron terms: symmetrized products and the Pauli principle
 
-*Command:* `crystod-group --multiplet` — [02-14. Multi-electron terms](crystod-group.md#02-14-multi-electron-terms---multiplet)
+*Command:* `crystod-group --multiplet` — [02-18. Multi-electron terms](crystod-group.md#02-18-multi-electron-terms---multiplet)
 
 #### Coulomb multiplet energies: Gaunt coefficients, Racah parameters and configuration interaction
 
 The two-electron integrals behind the multiplet energies of
-`crystod-group --multiplet --orbital` (section 02-14 of the `crystod-group`
+`crystod-group --multiplet --orbital` (section 02-18 of the `crystod-group`
 page) are built from exact Gaunt coefficients (F^0 = A + 7C/5,
 F^2 = 49B + 7C, F^4 = 63C/5), the Coulomb Hamiltonian over the Slater
 determinants of the configuration, and each term is isolated by S^2 and
@@ -1433,7 +2533,7 @@ For two-shell configurations, the doubly-occurring terms (the CI pairs) are addi
 
 ### POSCAR-CIF conversion and space-group settings (`crystod-group --poscar2cif, --cif2poscar, --cif-axis`)
 
-*Command:* `crystod-group --poscar2cif`, `--cif2poscar`, `--cif-axis` — [02-15. POSCAR <-> CIF](crystod-group.md#02-15-poscar---cif---poscar2cif----cif2poscar) and [Axis settings](crystod-group.md#axis-settings---cif-axis---spacegroup-set)
+*Command:* `crystod-group --poscar2cif`, `--cif2poscar`, `--cif-axis` — [02-08. POSCAR <-> CIF](crystod-group.md#02-08-poscar---cif---poscar2cif----cif2poscar) and [Axis settings](crystod-group.md#axis-settings---cif-axis---spacegroup-set)
 
 How the Bilbao-style CIF writer was validated, and how the settings listed by
 `--cif-axis` are derived.
@@ -1466,7 +2566,7 @@ has `P` = 1 and `p` = 0.
 
 ### Spin-orbit compatibility relations of single-valued irreps (`crystod-group --correlate-double-group`)
 
-*Command:* `crystod-group --correlate-double-group` — [02-17. Spin-orbit compatibility](crystod-group.md#02-17-spin-orbit-compatibility---correlate-double-group)
+*Command:* `crystod-group --correlate-double-group` — [02-10. Spin-orbit compatibility](crystod-group.md#02-10-spin-orbit-compatibility---correlate-double-group)
 
 What the relations printed by `--correlate-double-group` are, how they are
 computed and checked, and how they read in Koster's notation. The names of
@@ -1513,6 +2613,2711 @@ structure agree with the tabulated ISO-IR small characters at every one of
 them, and the relations summed over an atomic shell give the irreps
 `crystod --spinor` prints for real structures (Ti 3d of SrTiO3, Bi 6p of Bi,
 Si 3p, Zn 3d of ZnO, Mn 3d of P2/m MnO2, Ti 3d of rutile TiO2).
+
+### Character tables of the 32 crystallographic point groups in Bethe notation
+
+*Command:* `crystod-group --table --pg PG`, and every `--pg` mode of sections 02-01, 02-02, 02-09 and 02-15 to 02-21; the input in Bethe notation of `--product`, `--jahn-teller` and `--multiplet` — [02-13. Bethe notation for point-group irreps](crystod-group.md#02-13-bethe-notation-for-point-group-irreps---pg)
+
+Where the character tables of the 32 crystallographic point groups come from,
+how their irreps get their names, and what the Bethe notation of a point-group
+irrep means. The same tables give the Mulliken symbols at Gamma of `crystod-phonon`,
+`crystod-mag`, `crystod --extract-irrep` and `--correlate --supergroup-poscar`.
+
+#### Characters computed with spgrep, conventions of phonopy
+
+The characters are computed at run time with spgrep (K. Shinohara, A. Togo and
+I. Tanaka, *J. Open Source Softw.* **8**, 5269 (2023)). For each point group
+CrystOD stores only what spgrep does not have, in `crystod/point_group_tables.py`:
+the class names in column order, the integer matrices of every class (lattice
+basis, hexagonal axes for the trigonal and hexagonal groups) in a fixed order,
+the irrep names in row order, and for every name a short identification key.
+These conventions are those of the point-group character tables of phonopy
+(`phonopy/phonon/character_table.py`, A. Togo, BSD-3-Clause), so the class
+names (`C4^2`, `sgh`, `C2'`), the order of the classes, of the irreps and of
+the matrices inside a class, and the Mulliken names (B1/B2 of 622 and 6/mmm
+included) are the ones CrystOD printed before. The module holds 36 records: the
+32 groups and the second settings of -42m, 3m, -3m and -6m2 (`-4m2`, `31m`,
+`-31m`, `-62m`), which `--correlate` uses for the orientations of a subgroup.
+It is written by `script/gen_point_group_tables.py`; the complete table is not
+stored.
+
+For a record, spgrep computes the physically irreducible representations
+$D_i$ of the stored matrices (`real=True`), and the character of irrep $i$ on
+class $c$ is the trace $\chi_i(c) = \operatorname{tr} D_i(g)$, $g \in c$. It
+must be the same for every $g$ of the class and an integer within $10^{-8}$.
+With the class sizes $n_c$ and the order $|G|$ the rows must then form a
+complete set:
+
+$$
+\sum_c n_c\,\chi_i(c)\,\chi_j(c) = 0 \quad (i \ne j), \qquad
+\sum_c n_c\,\chi_i(c)^2 = m_i\,|G|, \qquad
+\sum_i \frac{\chi_i(E)^2}{m_i} = |G|,
+$$
+
+with $m_i = 1$ for a real irrep and $m_i = 2$ for a complex-conjugate pair
+(below). A failure of any of these checks is an internal error that names the
+point group; no table is guessed.
+
+The names are attached through the keys, never through the position of an
+irrep in spgrep's list (which depends on spgrep's internal choices). The key
+of a name is its characters on the smallest set of classes that separates all
+rows. For m-3m the classes C2 and i suffice: A1g (1, 1), A2g (-1, 1),
+Eg (0, 2), T1g (-1, 3), T2g (1, 3), and the u irreps with the opposite sign
+at i. Over the 36 records one record needs no class (point group 1), 14 need
+one, 18 two and 3 three. Every irrep of spgrep must match the key of exactly
+one name and every name must be matched once. The result has the shape of an
+entry of phonopy's table (the class names, the characters as tuples of
+integers, the matrices of each class), so every mode reads it as before.
+
+Testsuite section 02-13 compares the 36 records field by field with phonopy's
+own table (names, order, types, the order of the matrices in each class),
+checks that the stored matrices are a setting of spgrep's point-group data,
+and that `script/gen_point_group_tables.py --check` finds the module up to
+date. phonopy is not imported by any `--pg` mode.
+
+#### Bethe notation of a point group: the reference space group
+
+At the Gamma point every translation acts as the identity,
+$e^{-i\mathbf{k}\cdot\mathbf{t}} = 1$, so a Gamma irrep of a space group G is an
+irrep of the factor group G/T, which is isomorphic to the point group P of G:
+
+$$
+D^{\Gamma}(\{R\,|\,\mathbf{t}\}) = D(R).
+$$
+
+The Gamma irreps of every space group of a point group are therefore the
+irreps of that point group, and the ISO-IR tables give each of them a label
+GMn (with `+`/`-` for g/u). The numbers are a convention of each space group,
+so a point group gets its labels from one fixed group, its **reference space
+group**: the symmorphic group with a primitive lattice whose point group is in
+the setting of the table of `--pg` (entry 0 of the record): Pm-3m (221) for
+m-3m, P4 (75) for 4, Pmm2 (25) for mm2, P-42m (111) for -42m, P321 (150) for
+32, P3m1 (156) for 3m, P-3m1 (164) for -3m, P-6m2 (187) for -6m2. The
+dictionary of [section 02-13](crystod-group.md#02-13-bethe-notation-for-point-group-irreps---pg)
+was generated with the ISO-IR labeller of CrystOD on these groups, by matching
+the Gamma characters on the stored matrices to the named rows, and is stored
+in `crystod/point_group_tables.py`.
+
+The numbering does not follow the Mulliken names (GM4 = B2 and GM3 = B3 in
+222; GM4 = T2 in -43m but T1 in 432), and for mm2, -42m and -6m2 it depends on
+the space group. A comparison over the 230 space groups (the ISO-IR labeller of
+CrystOD, conventional standard setting, characters matched on the rotations of
+the table) finds the assignment of the reference space group in 215 of them,
+and in P312, P3_112 and P3_212 (149, 151, 153), whose twofold axes are not
+those of the table of 32, the characters on the classes E, C3 and `C2'` give
+the labels of P321 as well: 218 of 230. The 12 exceptions are Amm2, Aem2, Ama2
+and Aea2 (38 to 41), which swap GM3 and GM4 of Pmm2, the groups with -42m in
+the other orientation (115 to 120), which assign GM2, GM3 and GM4 to other
+irreps, and P-62m and P-62c (189, 190), with -6m2 in the other orientation,
+which swap GM2 and GM4 (`A2'` and `A1''`; GM3 is `A2''` in both).
+
+#### Complex-conjugate pairs
+
+The groups 3, 4, 6, -3, -4, -6, 4/m, 6/m, 23 and m-3 have one-dimensional
+irreps with complex characters, which come in complex-conjugate pairs. With
+`real=True` spgrep returns each pair $D \oplus D^*$ as one real irrep of
+dimension 2, with the characters $\chi_D + \chi_D^* = 2\,\mathrm{Re}\,\chi_D$
+and $m = 2$ in the relations above. In point group 4 the members GM3 and GM4
+have the characters $(1, \mp i, -1, \pm i)$ on the operations E, C4, C2,
+C4^3 (the upper sign for GM3, as `--table --sg 75 --kpoint 0 0 0` prints it);
+the pair has $(2, 0, -2, 0)$, which is the row E of `--table --pg 4`
+(2, 0, -2 on the classes E, C4, C2), and
+$\sum_c n_c \chi^2 = 4 + 0 + 4 = 8 = 2|G|$. This is the "physically
+irreducible" E that the tables have always listed, and its Bethe notation is
+the pair label in natural order (`GM3GM4`), as `--parent` prints it. A product
+reduces as
+
+$$
+n_\Gamma = \frac{1}{m_\Gamma\,|G|} \sum_{g \in G} \chi_\Gamma(g)\,\chi(g),
+$$
+
+so E x E = 2A + 2B in point group 4: the four products of the members,
+GM3 x GM3 = GM2, GM3 x GM4 = GM1 and their conjugates, which `--sg 75` gives
+one by one. A single member (`GM3`) has no row in the table and is refused
+with the pair label to type instead.
+
+The icosahedral groups 235 and m-3-5, which neither phonopy nor spgrep
+tabulates, keep their own exact engine and their own labels in Bethe notation
+(next subsection), and so do the seven pentagonal point groups 5, -5, 52, 5m, -5m,
+-10 and -10m2 (the subsection after it) and the five decagonal point groups 10,
+10/m, 1022, 10mm and 10/mmm (the subsection after that).
+
+### Icosahedral point groups I and I_h
+
+*Command:* `crystod-group --table --point-group 235`, `crystod-group --generate-basis --point-group m-3-5` (or any mode of section 02-22 with `--pg 235` / `--pg m-3-5`) — [02-22. Icosahedral point groups](crystod-group.md#02-22-icosahedral-point-groups---point-group-235-m-3-5)
+
+The two icosahedral point groups are not crystallographic, so they are not in
+the tables of phonopy or spgrep, and every number of their representation theory lies in the
+field $\mathbb{Q}(\sqrt5)$. This subsection gives the conventions CrystOD uses
+for them and the formulas behind the output of section 02-22. First the names:
+**`532` = `235` is the rotation group I** (order 60, irreps A, T1, T2, G, H,
+no inversion and no g/u labels); **`m-3-5` = `-5-3m` is I_h = I x {E, i}**
+(order 120), the group with the g/u labels of molecular spectroscopy
+(s Ag, p T1u, d Hg, f T2u + Gu). The s orbital is Ag, not A1g: I_h has only one
+one-dimensional irrep of each parity, so its name carries no numeral.
+
+#### The golden ratio
+
+$$
+\tau = \frac{1+\sqrt5}{2} = 2\cos\frac{\pi}{5} = 1.6180339887\ldots ,
+$$
+
+$$
+\tau^2 = \tau + 1, \qquad \tau^{-1} = \tau - 1, \qquad \tau^{-2} = 2 - \tau, \qquad
+\tau^{3} = 2\tau + 1, \qquad \sqrt5 = 2\tau - 1 .
+$$
+
+The rotation angles $2\pi/5$ and $4\pi/5$ give $2\cos(2\pi/5) = \tau - 1$ and
+$2\cos(4\pi/5) = -\tau$. Every character, matrix entry and coefficient below is
+$p + q\tau$ with rational $p$, $q$, and the engine (`crystod/icosahedral.py`)
+computes with these numbers exactly, as pairs of integers over a common
+denominator; nothing is rounded. The Galois conjugation
+$\sigma: \sqrt5 \mapsto -\sqrt5$ maps $\tau \mapsto 1 - \tau = -\tau^{-1}$ and
+is a field automorphism, so it maps a representation onto a representation.
+
+#### Setting, generators and classes
+
+The orientation is a convention of CrystOD (**setting A**): the twofold axes
+along x, y, z, and the generators
+
+$$
+C_{2z} = \begin{pmatrix} -1 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & 1 \end{pmatrix}, \qquad
+C_{3[111]} = \begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 0 \\ 0 & 1 & 0 \end{pmatrix},
+$$
+
+$$
+C_5 = \frac12 \begin{pmatrix} \tau - 1 & -\tau & 1 \\ \tau & 1 & \tau - 1 \\ -1 & \tau - 1 & \tau \end{pmatrix},
+$$
+
+with $C_{3[111]}$ the rotation $x \to y \to z \to x$ and $C_5$ the rotation by
++72 deg about $(0, 1, \tau)$; I_h adds the inversion $-1$. The 60 rotations
+have
+
+- 15 twofold axes: x, y, z and the cyclic permutations of $(\tau^2, \pm\tau, \pm1)$;
+- 10 threefold axes: $\langle 111 \rangle$ and the cyclic permutations of $(\tau^2, \pm1, 0)$;
+- 6 fivefold axes: the cyclic permutations of $(0, \pm1, \pm\tau)$, the axes through the
+  twelve vertices of an icosahedron.
+
+The 24 signed permutation matrices of I_h form m-3 (T_h) in its standard
+cubic orientation, so the cubic subgroups 23 and m-3 keep their usual axes.
+The other orientation with the twofold axes along x, y, z (**setting B**) is
+the image of setting A under $\sigma$, or under the rotation by 90 deg about
+z, and it contains the same 23. The Galois conjugate ($\tau \to -\tau^{-1}$)
+of every set of setting A is a set of setting B with the conjugated D(g); a
+set obtained by the 90 deg rotation can differ from it by a change of the
+partner basis. CrystOD offers setting A only; settings with a fivefold axis along z
+(common in the physics literature) are not available either.
+
+The class of a rotation follows from its angle,
+$\operatorname{tr} R = 1 + 2\cos\theta$ (the trace in parentheses): E (3), C5 = $\pm72$ deg ($\tau$),
+C5^2 = $\pm144$ deg ($1 - \tau$), C3 ($0$), C2 ($-1$), of sizes 1, 12, 12, 20,
+15. In I_h the class of an element $i g$ is fixed by the class of its proper
+part g: i, S10 = i C5^2 (rotoreflection by 36 deg), S10^3 = i C5 (108 deg),
+S6 = i C3, sg = i C2 (the 15 mirror planes), with the same sizes. $C_n^p$ is
+the rotation by $2\pi p/n$ and $S_n^p$ the rotoreflection by $2\pi p/n$, so the
+name is fixed by the matrix (its determinant and trace), not by a product of
+names.
+
+#### Character tables of I, I_h and the double group
+
+| I | E (1) | C5 (12) | C5^2 (12) | C3 (20) | C2 (15) |
+|---|---|---|---|---|---|
+| A (GM1) | 1 | 1 | 1 | 1 | 1 |
+| T1 (GM2) | 3 | $\tau$ | $1-\tau$ | 0 | -1 |
+| T2 (GM3) | 3 | $1-\tau$ | $\tau$ | 0 | -1 |
+| G (GM4) | 4 | -1 | -1 | 1 | 0 |
+| H (GM5) | 5 | 0 | 0 | -1 | 1 |
+
+I_h has the g irreps with $\chi(i g) = \chi(g)$ and the u irreps with
+$\chi(i g) = -\chi(g)$. On the proper classes E, C5, C5^2, C3, C2 an irrep
+of I_h has the characters of its irrep of I (Ag and Au those of A, and so on);
+since S10 = i C5^2 and S10^3 = i C5, the improper classes carry the columns
+E, C5^2, C5, C3, C2, times $\pm1$:
+
+| I_h | i (1) | S10 (12) | S10^3 (12) | S6 (20) | sg (15) |
+|---|---|---|---|---|---|
+| Ag (GM1+) | 1 | 1 | 1 | 1 | 1 |
+| T1g (GM2+) | 3 | $1-\tau$ | $\tau$ | 0 | -1 |
+| T2g (GM3+) | 3 | $\tau$ | $1-\tau$ | 0 | -1 |
+| Gg (GM4+) | 4 | -1 | -1 | 1 | 0 |
+| Hg (GM5+) | 5 | 0 | 0 | -1 | 1 |
+| Au (GM1-) | -1 | -1 | -1 | -1 | -1 |
+| T1u (GM2-) | -3 | $\tau-1$ | $-\tau$ | 0 | 1 |
+| T2u (GM3-) | -3 | $-\tau$ | $\tau-1$ | 0 | 1 |
+| Gu (GM4-) | -4 | 1 | 1 | -1 | 0 |
+| Hu (GM5-) | -5 | 0 | 0 | 1 | -1 |
+
+All
+ten single-valued irreps are real, so no pair of complex-conjugate irreps has
+to be merged, unlike the E of 23 and m-3.
+
+The double group I* (order 120, nine classes; $-X$ is the same rotation by
+$2\pi$ more, and C2 and $-$C2 form one class of 30) has four double-valued
+irreps, with $\chi_j(\omega) = \sin((j+\tfrac12)\omega)/\sin(\omega/2)$ for the
+rotation angle $\omega \in [0, 4\pi)$ of the SU(2) lift:
+
+| I* | E (1) | -E (1) | C5 (12) | -C5 (12) | C5^2 (12) | -C5^2 (12) | C3 (20) | -C3 (20) | C2 (30) |
+|---|---|---|---|---|---|---|---|---|---|
+| E1/2 (-GM6) | 2 | -2 | $\tau$ | $-\tau$ | $\tau-1$ | $1-\tau$ | 1 | -1 | 0 |
+| E7/2 (-GM7) | 2 | -2 | $1-\tau$ | $\tau-1$ | $-\tau$ | $\tau$ | 1 | -1 | 0 |
+| G3/2 (-GM8) | 4 | -4 | 1 | -1 | -1 | 1 | -1 | 1 | 0 |
+| I5/2 (-GM9) | 6 | -6 | -1 | 1 | 1 | -1 | 0 | 0 | 0 |
+
+E1/2, G3/2 and I5/2 are $D^{(1/2)}$, $D^{(3/2)}$ and $D^{(5/2)}$ restricted
+to I*, and E7/2, the character of $D^{(7/2)}$ minus that of I5/2, is the
+Galois conjugate of E1/2; all four
+are pseudoreal (Frobenius-Schur indicator -1). I_h* = I* x {E, i} has their g
+and u copies. `--table --spinor` prints these tables; there are no spinor
+basis functions.
+
+#### Construction of the irreps
+
+The representation matrices are fixed once, real and orthogonal; every partner
+set transforms with them:
+
+- **T1**: $D(g) = R(g)$, the rotation matrix itself (the vector x, y, z).
+- **T2**: $D(g) = \sigma(R(g))$, the Galois conjugate of every entry. It is a
+  representation because $\sigma$ is a field automorphism, and its character
+  exchanges $\tau$ and $1-\tau$.
+- **G**: the 15 twofold axes form five frames of three mutually orthogonal axes
+  (the five inscribed cubes). The group permutes the frames, with the
+  characters 5, 0, 0, 2, 1 on E, C5, C5^2, C3, C2; this permutation
+  representation is A + G, so G has 4, -1, -1, 1, 0. The basis is the one of
+  the engine: partner 1 invariant under 23, partners 2 to 4 like x, y, z.
+  This rule leaves the sign of partner 1 open; the sign is the one of the Gu
+  set $10xyz$, $\sqrt5\,x(x^2 - \tau^{-2}y^2 - \tau^2 z^2)$, ... below.
+- **H**: the real harmonics of l = 2 in CrystOD's order dxy, dyz, dz2, dxz,
+  dx2-y2, so that $D^H(g)$ is `crystod.operations.wigner_D_real(2, R)`. Its
+  character is that of the symmetric square of T1 minus the trace,
+  $\chi_H(g) = \tfrac12[\chi_{T1}(g)^2 + \chi_{T1}(g^2)] - 1$.
+- **A**: 1. For I_h, $D(i g) = +D(g)$ for the g irreps and $-D(g)$ for the u
+  irreps.
+
+The operators act as in the rest of CrystOD: $(P_g f)(\mathbf r) =
+f(g^{-1}\mathbf r)$, and the partners $f_1, \ldots, f_d$ of a set satisfy
+$P_g f_j = \sum_i f_i\, D_{ij}(g)$.
+
+#### Characters of the l shell and its decomposition up to l = 15
+
+A rotation by $\theta$ has on the $2l+1$ harmonics of degree l the character
+
+$$
+\chi_l(\theta) = \frac{\sin\bigl((l+\tfrac12)\theta\bigr)}{\sin(\theta/2)}, \qquad
+\chi_l(i g) = (-1)^l \chi_l(g),
+$$
+
+so in I_h the harmonics of degree l are g for even l and u for odd l. The
+reduction formula gives:
+
+| l | dim | I | I_h |
+|---|---|---|---|
+| 0 | 1 | A | Ag |
+| 1 | 3 | T1 | T1u |
+| 2 | 5 | H | Hg |
+| 3 | 7 | T2 + G | T2u + Gu |
+| 4 | 9 | G + H | Gg + Hg |
+| 5 | 11 | T1 + T2 + H | T1u + T2u + Hu |
+| 6 | 13 | A + T1 + G + H | Ag + T1g + Gg + Hg |
+| 7 | 15 | T1 + T2 + G + H | T1u + T2u + Gu + Hu |
+| 8 | 17 | T2 + G + 2H | T2g + Gg + 2Hg |
+| 9 | 19 | T1 + T2 + 2G + H | T1u + T2u + 2Gu + Hu |
+| 10 | 21 | A + T1 + T2 + G + 2H | Ag + T1g + T2g + Gg + 2Hg |
+| 11 | 23 | 2T1 + T2 + G + 2H | 2T1u + T2u + Gu + 2Hu |
+| 12 | 25 | A + T1 + T2 + 2G + 2H | Ag + T1g + T2g + 2Gg + 2Hg |
+| 13 | 27 | T1 + 2T2 + 2G + 2H | T1u + 2T2u + 2Gu + 2Hu |
+| 14 | 29 | T1 + T2 + 2G + 3H | T1g + T2g + 2Gg + 3Hg |
+| 15 | 31 | A + 2T1 + 2T2 + 2G + 2H | Au + 2T1u + 2T2u + 2Gu + 2Hu |
+
+The polynomials of degree n are the sum over $l = n, n-2, \ldots$ of
+$r^{n-l}$ times the harmonics of degree l ($r^2 = x^2 + y^2 + z^2$), so the
+`* Decomposition *` of order n of `--generate-basis` is the sum of the rows
+l = n, n-2, ... of this table. The 4th order of I_h, for example, is
+Gg + Hg (l = 4) + Hg (l = 2, times $r^2$) + Ag (l = 0, times $r^4$), printed
+`1.0 [Ag] + 1.0 [Gg] + 2.0 [Hg]`. The terminal does not print l: the list of
+an irrep holds the sets of all its l, highest l first, each set of degree l
+multiplied by $r^{n-l}$ and expanded (`icosahedral_degree_decomposition` gives
+the l content as data). The lowest degree of each irrep of I_h is therefore
+Ag 0, T1u 1, Hg 2, T2u 3, Gu 3, Gg 4, Hu 5, T1g 6, T2g 8, Au 15, and of I
+A 0, T1 1, H 2, T2 3, G 3. The polar vector (x, y, z) is T1u and the axial
+vector (Rx, Ry, Rz) is T1g (both T1 in I), but no polynomial below degree 6
+carries T1g.
+
+#### Invariants and the Molien series
+
+The number of invariant polynomials of each degree is counted by the Molien
+series $M(t) = |G|^{-1} \sum_g \det(1 - t\,g)^{-1}$:
+
+$$
+M_{I_h}(t) = \frac{1}{(1-t^2)(1-t^6)(1-t^{10})}, \qquad
+M_{I}(t) = \frac{1 + t^{15}}{(1-t^2)(1-t^6)(1-t^{10})} .
+$$
+
+I_h is the reflection group $H_3$: its invariants are the polynomials in three
+basic invariants of degrees 2, 6 and 10 ($2 \cdot 6 \cdot 10 = 120 = |I_h|$),
+and I has one more, of degree 15, odd under the inversion. In setting A they
+can be taken as $r^2$,
+
+$$
+f_6 = (\tau^2 y^2 - x^2)(\tau^2 z^2 - y^2)(\tau^2 x^2 - z^2),
+$$
+
+which is a constant times the product of the six linear forms
+$\mathbf a \cdot \mathbf r$ with $\mathbf a$ along the fivefold axes, $f_{10}$, the
+product of the ten linear forms along the threefold axes, and $f_{15}$, the
+product of the fifteen linear forms along the twofold axes ($xyz$ times
+twelve factors). $\Delta f_6 = -2\tau^3 r^4$, so the harmonic invariant of
+degree 6 is
+
+$$
+r^6 + 21\,\tau^{-3} f_6 = r^6 + 21(2\tau - 3)\, f_6 ,
+$$
+
+which is exactly the first function of the `Ag` list of the 6th order
+(`x^6 + (-18 + 21tau) x^4 y^2 + ...`; the second one is $r^6$). $f_{15}$ is
+the Au function of I_h: the `Au` list of the 15th order holds one function,
+a constant times $f_{15}$.
+
+#### Partner sets of the lowest degrees in closed form
+
+Each three-dimensional set is (x-like, y-like, z-like) under the subgroup 23,
+and its partners follow from the first by the cyclic permutation
+$x \to y \to z \to x$ (the operation $C_{3[111]}$). In closed form the
+partner sets, normalised as in the next subsection (the `partners` of
+`crystod.group.icosahedral_partner_sets`), are
+
+- T1u (l = 1): $x,\ y,\ z$;
+- Hg (l = 2): $2xy,\ 2yz,\ \tfrac{1}{\sqrt3}(2z^2 - x^2 - y^2),\ 2xz,\ x^2 - y^2$,
+  the real d orbitals times one common factor;
+- T2u (l = 3): $x(x^2 - 3\tau y^2 + 3\tau^{-1} z^2)$ and its two cyclic
+  images;
+- Gu (l = 3): $10\,xyz$ and $\sqrt5\, x(x^2 - \tau^{-2} y^2 - \tau^2 z^2)$ with
+  its two cyclic images;
+- Gg (l = 4): $x^4 + y^4 + z^4 - 3(x^2y^2 + y^2z^2 + z^2x^2)$ and
+  $-\sqrt5\, yz(3x^2 - \tau y^2 + \tau^{-1} z^2)$ with its two cyclic images;
+- Ag (l = 6): $r^6 + 21\tau^{-3} f_6$.
+
+With $3\tau^{-1} = -3 + 3\tau$, $\sqrt5 = -1 + 2\tau$ and
+$\sqrt5\,\tau^{-2} = -4 + 3\tau$ these are polynomials with coefficients
+P + Q tau (for example `x^3 - 3tau xy^2 + (-3 + 3tau) xz^2` and
+`(-1 + 2tau) x^3 + (4 - 3tau) xy^2 + (-1 - 3tau) xz^2`). The terminal prints
+each of them divided by its positive common factor, as the 32 groups do:
+`xyz` for $10\,xyz$, `xy` for $2xy$, `-x^2 - y^2 + 2 z^2` for the dz2-type
+partner of H without $1/\sqrt3$; the T1u, T2u and Gg sets and the last three
+partners of Gu have the factor 1 and are printed as they stand. Under 23 the first
+partner of G is invariant; under m-3 it spans Au for Gu and Ag for Gg, and the
+other three partners span the triplet. The Galois conjugates
+($\tau \to -\tau^{-1}$) of these sets are sets of setting B.
+
+#### Canonical choice of the sets and of the copies
+
+A set that transforms with the fixed D(g) is unique up to one common factor
+when its irrep occurs once in the harmonics of degree l. CrystOD fixes the
+factor by a rule, which is a convention: the space of first partners is put in
+reduced row echelon form in lex-descending monomial order (leading
+coefficient 1), and the set is multiplied by the smallest positive rational
+that makes every coefficient $P + Q\tau$ with integers P and Q; the dz2-type
+partner of H carries an explicit $1/\sqrt3$. The partners of a set are then
+orthogonal with equal norms on the unit sphere, because D(g) is orthogonal.
+These normalised sets are the data of `crystod.group.icosahedral_partner_sets`
+(`partners`, `coefficients`, `factors`). The terminal output of
+`--generate-basis` and `--basis` lists the same functions, but each divided by
+its positive common factor, so that its coefficients are coprime integers
+P + Q tau as for the 32 groups: the printed lists are a basis of each irrep
+space with the order and the signs of the partners kept, without this
+normalisation (where the common factors of the partners of a set differ, as
+for the G and H sets of degrees 2 and 3, the printed functions do not
+transform with an orthogonal matrix).
+
+Up to l = 7 every irrep occurs at most once in each l. From l = 8 on some
+occur more than once (Hg at l = 8, G at l = 9, H at l = 10, T1 and H at l = 11, G and
+H at l = 12, T2, G and H at l = 13, G twice and H three times at l = 14, and
+T1, T2, G and H at l = 15). Each row of the reduced row echelon form is then
+one copy. The split into copies is a convention: any linear combination of
+the copies, the same for every partner, is an equally valid set, and the
+copies are not orthogonal to each other. In the terminal the copies stand one
+after the other in the list of their irrep.
+
+#### Labels
+
+ISO-IR (and the Bilbao tables) cover only the crystallographic groups, so the
+labels GMn are a convention of CrystOD in the ISO-IR style: GM1 = A, GM2 = T1,
+GM3 = T2, GM4 = G, GM5 = H, with `+` for g and `-` for u (GM2- = T1u, GM5+ =
+Hg), and -GM6 ... -GM9 for E1/2, E7/2, G3/2, I5/2 (leading `-` as the overbar
+of the double-valued irreps). Papers on the elasticity of icosahedral
+quasicrystals (for example Bachteler and Trebin) label the irreps by their
+dimension: Gamma1 = A, Gamma3 = T1 (the phonon
+vector), Gamma3' = T2 (the phason), Gamma4 = G, Gamma5 = H, and
+Gamma6 = Gamma3 + Gamma3', the reducible six-dimensional representation of the
+hyperspace. The two systems clash: Gamma3 there is GM2 here, GM3 here is
+Gamma3' there, and -GM6 here is a spinor irrep, not that Gamma6. The
+terminal output names the irreps with their Mulliken symbols; only the
+character tables add the Bethe notation in brackets (` T1g [GM2+]`). The
+labels in Bethe notation are accepted as irrep input and returned by the
+Python API, and the dictionary is the table of
+[section 02-22-F](crystod-group.md#02-22-f-irrep-labels-and-what-is-not-available)
+of crystod-group. No established numbering
+Gamma1 ... Gamma5 = A ... H was found in the literature (not checked against a
+book).
+
+#### Subduction to m-3
+
+The ten operation types E, C5, C5^2, C3, C2, i, S10, S10^3, S6, sg of I_h are
+its ten classes, so an operation of a subgroup H lies in the class that its
+trace and determinant name, independent of how H is oriented: one column of
+`--correlate` covers all conjugate subgroups of a type. For the largest cubic
+subgroup, m-3 (five conjugates, one in each frame of twofold axes):
+
+| I_h | Ag | T1g | T2g | Gg | Hg | Au | T1u | T2u | Gu | Hu |
+|---|---|---|---|---|---|---|---|---|---|---|
+| m-3 | Ag | Tg | Tg | Ag + Tg | Eg + Tg | Au | Tu | Tu | Au + Tu | Eu + Tu |
+
+(Eg and Eu of m-3 are the real pairs of the table of m-3). T1 and T2 become the
+same triplet of m-3: under the cubic subgroup alone they cannot be told
+apart. 235 -> 23 gives the same rows without g and u.
+
+#### How these statements were checked, and the references
+
+Every table and formula of this subsection was checked twice: in exact
+arithmetic against the engine (the generators, the class sizes, the three
+character tables and their orthogonality, the decompositions for l = 0 to 15,
+the lowest degrees, the Molien coefficients up to degree 15, the closed forms
+against the partner sets and the subduction to m-3), and independently in
+floating point from the generators above (the group closed to 60 and 120
+elements, the axes, the characters from the constructions T1 = R, T2 = sigma(R),
+the five frames and the symmetric square, the shell formula, the Molien series
+from the matrices up to degree 30, the double-group characters from
+$\chi_j$, the transformation of each closed-form set under all 120 operations
+with trace equal to the character, and the invariance and parity of $f_6$,
+$f_{10}$ and $f_{15}$). Testsuite section 02-22 checks the output of the
+commands.
+
+What was taken from the literature:
+
+- International Tables for Crystallography, Vol. A (5th ed. 2005, Table
+  10.1.4.3; 6th ed. 2016, Table 3.2.3.3): the symbols 235 and m-3-5 and the
+  cubic reference frame (twofold axes along the coordinate axes, threefold
+  axes along the body diagonals). Only the contents pages and search excerpts
+  could be read; which of the settings A and B the table uses, its generators
+  and the full symbol of m-3-5 were not checked against the book.
+- M. S. Dresselhaus, G. Dresselhaus and A. Jorio, *Group Theory: Application
+  to the Physics of Condensed Matter* (Springer, 2008), Appendix A, Tables A.27
+  and A.28: the character tables (with the names F1, F2 for T1, T2, and the
+  improper classes in another order).
+- G. Katzer's character tables of I and I_h (web pages): the characters and
+  the values of l up to 10 at which each irrep occurs, in agreement with the
+  table above.
+- S.-H. Dong, X.-W. Hou and Z.-Q. Ma, arXiv:math-ph/9811030 and
+  arXiv:math-ph/9811025: the nine classes of the double group, its
+  double-valued irreps at j = 1/2, 3/2, 5/2, and l = 3 = T2 + G.
+- J. Bachteler and H.-R. Trebin, arXiv:cond-mat/9802201: the quasicrystal
+  labels Gamma1 ... Gamma6 of the dictionary above.
+- G. Alkauskas, *The simplest icosahedral flow on the sphere* (preprint): the
+  invariant ring (basic invariants of degrees 2, 6, 10 and 15) and explicit
+  forms in setting B. The constant of its harmonic sextic, as the text could
+  be extracted, does not give a harmonic polynomial; the constant above was
+  computed and checked.
+
+The partner sets of degree 3 and higher, the decompositions beyond l = 10 and
+the subduction table were computed here and not compared with a printed
+table; N. V. Cohan, Proc. Camb. Phil. Soc. 54, 28 (1958), and A. G. McLellan,
+J. Chem. Phys. 34, 1350 (1961), who tabulate icosahedral harmonics, could not
+be read.
+
+### Pentagonal point groups
+
+*Command:* `crystod-group --table --point-group PG [--spinor]`, `crystod-group --basis FUNC ... --point-group PG`, `crystod-group --generate-basis --point-group PG [--order N ...]`, `crystod-group --product IRREP ... --point-group PG`, `crystod-group --ligand-field ORB --point-group PG [--spinor]`, `crystod-group --jahn-teller IRREP [IRREP] --point-group PG`, `crystod-group --decompose --point-group PG [--characters V ...]`, `crystod-group --multiplet SHELL ... --point-group PG [--orbital s|p|d|f]` and `crystod-group --correlate --point-group PG --subgroup H` for PG = `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2` (and `--correlate --point-group 235|m-3-5 --subgroup H` for a pentagonal H): [02-23. Pentagonal point groups](crystod-group.md#02-23-pentagonal-point-groups---point-group-5-5m-52--5m--10m2)
+
+The finite point groups with exactly one fivefold axis and no rotation of
+higher order about it are seven: C5, S10 =
+C5i, D5, C5v, D5d, C5h and D5h (the groups with a tenfold rotation axis are
+the decagonal point groups of the next subsection), written `5`, `-5`, `52`, `5m`, `-5m`, `-10`
+and `-10m2` in Hermann-Mauguin notation (the general rule for a rotation axis
+of odd order n, n, -n, n2, nm, -nm, and for the rotoinversion axis -10 = 5/m,
+-10 and -10m2). They are not crystallographic, and CrystOD builds them in
+exact arithmetic (`crystod/pentagonal.py`, standard library only): the
+elements from the generators, the classes by conjugation, and the characters
+from the irreducible representations, without a stored table; the basis
+functions of `--basis` and `--generate-basis` are computed in exact arithmetic
+as well (`crystod/pentagonal_basis.py`), and so are the products of
+`--product`, the shells of `--ligand-field`, the Jahn-Teller modes, the
+decompositions, the terms of `--multiplet` and the correlation tables
+(`crystod/pentagonal_modes.py`).
+This subsection gives the formulas
+behind section 02-23 and the conventions of the output.
+
+#### Generators, orders and classes
+
+The fivefold axis is along z (a convention of CrystOD), with
+
+$$
+C_5 = \begin{pmatrix} \cos 72^\circ & -\sin 72^\circ & 0 \\ \sin 72^\circ & \cos 72^\circ & 0 \\ 0 & 0 & 1 \end{pmatrix}, \qquad
+C_{2x} = \begin{pmatrix} 1 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & -1 \end{pmatrix}, \qquad
+\sigma_h = \begin{pmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & -1 \end{pmatrix},
+$$
+
+the inversion $i = -1$ and the mirror plane $\sigma_y = \operatorname{diag}(1, -1, 1)$
+that contains x and z:
+
+| group | Schoenflies | generators | order |
+|---|---|---|---|
+| `5` | $C_5$ | $C_5$ | 5 |
+| `-5` | $S_{10} = C_{5i} = C_5 \times \{E, i\}$ | $C_5$, $i$ | 10 |
+| `52` | $D_5$ | $C_5$, $C_{2x}$ | 10 |
+| `5m` | $C_{5v}$ | $C_5$, $\sigma_y$ | 10 |
+| `-5m` | $D_{5d} = D_5 \times \{E, i\}$ | $C_5$, $C_{2x}$, $i$ | 20 |
+| `-10` | $C_{5h} = C_5 \times \{E, \sigma_h\}$ | $C_5$, $\sigma_h$ | 10 |
+| `-10m2` | $D_{5h} = D_5 \times \{E, \sigma_h\}$ | $C_5$, $C_{2x}$, $\sigma_h$ | 20 |
+
+-5 and -10 are cyclic: -5 is generated by the rotoinversion $i C_5$ and -10
+by $\sigma_h C_5^3$, both of order 10. The proper classes are E, C5 =
+$\{C_5, C_5^{-1}\}$ ($\pm72^\circ$), C5^2 = $\{C_5^2, C_5^{-2}\}$ ($\pm144^\circ$)
+and C2' (the five twofold axes perpendicular to z, $36^\circ$ apart). In 5, -5
+and -10, which are abelian, $C_5$ and $C_5^{-1}$ are not conjugate; a column
+of these tables is then the class of g together with that of $g^{-1}$, and the
+characters of the two are complex conjugates. With
+$S_n^p = \sigma_h C_n^p$ ($p$ odd), the rotoreflection by $2\pi p/n$, and
+$i = \sigma_h C_2$, the improper operations are
+
+$$
+i C_5^{\pm1} = S_{10}^{\mp3}, \qquad i C_5^{\pm2} = S_{10}^{\mp1}, \qquad
+\sigma_h C_5^{\pm1} = S_5^{\pm1}, \qquad \sigma_h C_5^{\pm2} = S_5^{\mp3},
+$$
+
+so the classes are S10 = $\{i C_5^2, i C_5^{-2}\}$ (rotoreflections by
+$\pm36^\circ$), S10^3 = $\{i C_5, i C_5^{-1}\}$ ($\pm108^\circ$), S5
+($\pm72^\circ$), S5^3 ($\pm144^\circ$), and the mirror planes sgd = $i C_2'$
+of -5m, sgv of 5m and -10m2 (containing z) and sgh of -10 and -10m2. As for
+I_h (previous subsection), the name of a class is fixed by the operation
+itself, not by a product of names: $i C_5$ is in S10^3.
+
+#### Single-valued characters
+
+The rotations about z act on $x \pm i y$ with the phases
+$\varepsilon^{\pm m}$, $\varepsilon = e^{2\pi i/5}$, and the irreps E1 (k = 1)
+and E2 (k = 2) have
+
+$$
+\chi_{E_k}(C_5^m) = \varepsilon^{km} + \varepsilon^{-km} = 2\cos\frac{2\pi k m}{5},
+\qquad
+2\cos 72^\circ = \tau - 1 = \tau^{-1}, \qquad 2\cos 144^\circ = -\tau ,
+$$
+
+with $\tau = (1+\sqrt5)/2$, so every single-valued character lies in
+$\mathbb{Q}(\sqrt5)$ (printed `tau-1`, `-tau`, `tau`, `1-tau`). E1 is the
+irrep of (x, y): the trace of $C_5$ on the xy plane is $2\cos 72^\circ$. In
+52, 5m, -5m and -10m2 the twofold axes C2' (or the planes sgv) exchange
+$x + iy$ and $x - iy$, and the two phases form one real two-dimensional irrep;
+in 5, -5 and -10 they stay two complex-conjugate one-dimensional irreps,
+printed as one row with the sum of their characters, as E of point group 4.
+The one-dimensional irreps are A (A1, A2 by the sign on C2' or sgv). The
+improper operations give the parity, $\chi(i g) = \pm\chi(g)$ for g and u,
+$\chi(\sigma_h g) = \pm\chi(g)$ for ' and ''. For example in -5m,
+$\chi_{E1g}(S_{10}) = \chi_{E1}(C_5^2) = -\tau$ and
+$\chi_{E1u}(S_{10}^3) = -\chi_{E1}(C_5) = 1 - \tau$. The row orthogonality is
+exact in $\mathbb{Q}(\sqrt5)$: for E1 of 52,
+$\sum_g |\chi(g)|^2 = 4 + 2(\tau-1)^2 + 2\tau^2 = 4 + 2(2-\tau) + 2(\tau+1) = 10 = |D_5|$.
+
+#### Double groups
+
+On the SU(2) lift of a rotation by $\theta$ the spin-j representation has the
+character
+
+$$
+\chi_j(\theta) = \frac{\sin\bigl((j+\tfrac12)\theta\bigr)}{\sin(\theta/2)} ,
+$$
+
+and an improper operation acts on the spin through its proper part (the Pauli
+gauge of the next subsection). On C5 and C5^2 this gives
+$\chi_{1/2}(72^\circ) = 2\cos 36^\circ = \tau$ and
+$\chi_{1/2}(144^\circ) = 2\cos 72^\circ = \tau - 1$, and
+the components $m = \pm\tfrac52$ of $D^{(5/2)}$ have
+$e^{\pm i\,\frac52\cdot 72^\circ} = -1$ on C5 (the row A5/2 of 5 and -5). In -5 and -5m the
+proper part of an improper operation $i g$ is g itself, so the double-valued
+characters stay in $\mathbb{Q}(\sqrt5)$. In -10 and -10m2,
+$\sigma_h = i C_{2z}$, and the proper part of $\sigma_h C_5^{\pm1}$ (S5) is the
+rotation by $\mp108^\circ$, that of $\sigma_h C_5^{\pm2}$ (S5^3) the rotation by
+$\mp36^\circ$. The spin 1/2 has there
+
+$$
+2\cos 54^\circ = \sqrt{3-\tau} = (\tau - 1)\sqrt{2+\tau} = 1.17557\ldots, \qquad
+2\cos 18^\circ = \sqrt{2+\tau} = \sqrt{\tfrac{5+\sqrt5}{2}} = 1.90211\ldots ,
+$$
+
+because $(2\cos 18^\circ)^2 = 2 + 2\cos 36^\circ = 2 + \tau$,
+$(2\cos 54^\circ)^2 = 2 + 2\cos 108^\circ = 3 - \tau$ and
+$(\tau-1)^2(2+\tau) = (2-\tau)(2+\tau) = 4 - \tau^2 = 3 - \tau$. These numbers
+are not in $\mathbb{Q}(\sqrt5)$: $2\cos 18^\circ = \zeta + \zeta^{-1}$ with
+$\zeta = e^{i\pi/10}$ a primitive 20th root of unity, and both
+$2\cos 18^\circ$ and $2\cos 54^\circ$ are roots of $x^4 - 5x^2 + 5$, which is
+irreducible over $\mathbb{Q}$, so they have degree 4, not 2. CrystOD stores
+them exactly as $a + b\sqrt{2+\tau}$ with $a, b \in \mathbb{Q}(\sqrt5)$ and
+prints `sqrt(2+tau)`, `sqrt(3-tau)` and their negatives. The improper columns
+also tell rows apart whose proper characters are equal: E3/2 and E7/2 of -10m2
+agree on E, C5, C5^2 and C2' and differ in sign on S5 and S5^3, and so do E1/2
+and E9/2. The names follow the rule of the 32 groups (next subsection): the
+letter by the dimension, j the smallest spin whose $D^{(j)}$ contains the row.
+
+#### Basis functions (`--basis`, `--generate-basis`)
+
+The functions of a row $\Gamma$ are obtained with the projection operator of
+its character, in the active convention of the other point groups
+([Active convention for complex-type polynomial basis functions](#active-convention-for-complex-type-polynomial-basis-functions)):
+
+$$
+P^{(\Gamma)} = \frac{d_\Gamma}{|G|} \sum_{g \in G} \chi^{(\Gamma)}(g)^*\, O(g),
+\qquad (O(g) f)(\mathbf r) = f(g^{-1} \mathbf r) .
+$$
+
+A row of 5, -5 or -10 that is a pair of complex-conjugate irreps $\Gamma$,
+$\Gamma^*$ (each with $d = 1$) has the projector
+$P^{(\Gamma)} + P^{(\Gamma^*)} = \frac{1}{|G|} \sum_g \chi_{\mathrm{row}}(g)\, O(g)$,
+with the real character $\chi_{\mathrm{row}} = \chi^{(\Gamma)} + \chi^{(\Gamma^*)}$
+that the table prints.
+
+In the coordinates $u = x + iy$, $\bar u = x - iy$ and $z$ every operation of
+the seven groups maps a monomial to a multiple of a monomial. $C_5^m$, the
+rotation by $\theta_m = 2\pi m/5$ about z, multiplies $u$ by $e^{-i\theta_m}$
+under $g^{-1}$, so that
+
+$$
+O(C_5^m)\, u^a \bar u^b z^c = e^{-2\pi i m (a-b)/5}\, u^a \bar u^b z^c ,
+$$
+
+and with $n = a + b + c$ the other generators act as
+
+$$
+O(C_{2x})\, u^a \bar u^b z^c = (-1)^c\, u^b \bar u^a z^c, \qquad
+O(\sigma_y)\, u^a \bar u^b z^c = u^b \bar u^a z^c, \qquad
+O(i)\, u^a \bar u^b z^c = (-1)^n\, u^a \bar u^b z^c, \qquad
+O(\sigma_h)\, u^a \bar u^b z^c = (-1)^c\, u^a \bar u^b z^c .
+$$
+
+The difference $k = a - b \bmod 5$ decides the rotational part of the row:
+A for $k \equiv 0$, E1 for $k \equiv \pm1$, E2 for $k \equiv \pm2$. The
+parities under $C_2'$, $\sigma_v$, $\sigma_h$ and $i$ decide the rest. For
+$k = a - b \ge 0$, $u^a \bar u^b z^c = (x^2+y^2)^b z^c (x+iy)^k$, and its real
+and imaginary parts
+
+$$
+\varphi^{C}_{k,c} = (x^2+y^2)^b z^c\, \mathrm{Re}\,(x+iy)^k, \qquad
+\varphi^{S}_{k,c} = (x^2+y^2)^b z^c\, \mathrm{Im}\,(x+iy)^k \quad (k \ge 1), \qquad
+b = \tfrac{n-k-c}{2},
+$$
+
+have integer coefficients (the binomial expansion of $(x+iy)^k$). They
+transform as
+
+$$
+O(C_{2x})\, \varphi^{C} = (-1)^c\, \varphi^{C}, \quad
+O(C_{2x})\, \varphi^{S} = -(-1)^c\, \varphi^{S}, \quad
+O(\sigma_y)\, \varphi^{C} = \varphi^{C}, \quad
+O(\sigma_y)\, \varphi^{S} = -\varphi^{S}, \quad
+O(i)\, \varphi = (-1)^n \varphi, \quad
+O(\sigma_h)\, \varphi = (-1)^c \varphi ,
+$$
+
+and $C_5$ turns the plane of $\varphi^{C}_{k,c}$ and $\varphi^{S}_{k,c}$ in
+itself, $O(C_5)\,(\varphi^{C} + i \varphi^{S}) = e^{-2\pi i k/5}\,(\varphi^{C} + i \varphi^{S})$.
+So for $k \not\equiv 0 \pmod 5$ this
+plane carries one copy of E1 or E2, with g/u from $(-1)^n$ and '/'' from
+$(-1)^c$. For $k \equiv 0$ ($k = 0, 5, 10, 15$) each function is invariant
+under $C_5$ and is a one-dimensional row by its signs: A in 5, A1 or A2 by the
+sign under $C_{2x}$ in 52, -5m and -10m2, A1 for $\varphi^{C}$ and A2 for
+$\varphi^{S}$ in 5m, with g/u or '/'' as before. In 5, -5 and -10 the plane
+of a copy holds both members of a pair: $(x^2+y^2)^b z^c (x \pm iy)^k$ belong
+to $\Gamma$ and $\Gamma^*$, and the row lists the two real functions. The
+$(n+1)(n+2)/2$ functions $\varphi$ of degree n are a basis of the homogeneous
+polynomials of that degree, and each is reproduced by the projector of its
+row and annihilated by the others; hence the $\varphi$ of a row are a basis of
+its isotypic subspace, with integer coefficients. This is why no $\tau$ and
+no square root appears in a function, although the characters lie in
+$\mathbb{Q}(\sqrt5)$: $\tau$ enters only as the trace
+$2\cos(2\pi k/5)$ of $C_5$ on the plane of a copy.
+
+`--generate-basis` prints the $\varphi$ of each row, the copies in the order
+k ascending, then c ascending ($\varphi^{C}$ before $\varphi^{S}$ in a copy),
+each divided by the greatest common divisor of its coefficients and with its
+first printed term positive (for the $\varphi$ these are $x^{k+2b} z^c$ and
+$k\, x^{k+2b-1} y\, z^c$). A two-dimensional row thus lists the pairs
+$[\varphi^{C}_{k,c}, \varphi^{S}_{k,c}]$, the function even under
+$y \to -y$ first. For example, at the 3rd order of 5m the E2 copies are
+$k = 2, c = 1$, $[(x^2 - y^2) z, 2xyz]$, printed `x^2 z - y^2 z, xyz`, and
+$k = 3, c = 0$, $[x^3 - 3xy^2, 3x^2 y - y^3]$. `--basis` writes the typed
+functions in the $\varphi$ (coefficients in $\mathbb{Q}(\sqrt5)$, exact),
+takes as closed space the span of their images under the group and projects
+it row by row; the functions of a two-dimensional row are chosen copy by copy
+in the complex coordinates $\varphi^{C} \pm i \varphi^{S}$ in which $C_5$
+acts by one phase, so that each copy is again an invariant plane
+(`crystod/pentagonal_basis.py`, module docstring). With all monomials of one
+order as input, `--basis` gives the functions of `--generate-basis`.
+
+A one-dimensional row with $k \equiv 0$ and $k > 0$ needs
+$\mathrm{Re}\,(x+iy)^5$ or $\mathrm{Im}\,(x+iy)^5$ at least, which is why A2
+of 5m first appears at the 5th order,
+$\mathrm{Im}\,(x+iy)^5 = 5x^4 y - 10x^2 y^3 + y^5$, and A2g of -5m
+($z\, \mathrm{Re}\,(x+iy)^5$) at the 6th. The order at which each row first
+appears, read from the output of `--generate-basis --order 1 2 ... 15`:
+
+| group | rows (first order) |
+|---|---|
+| `5` | A (1), E1 (1), E2 (2) |
+| `-5` | Au (1), E1u (1), Ag (2), E1g (2), E2g (2), E2u (3) |
+| `52` | A2 (1), E1 (1), A1 (2), E2 (2) |
+| `5m` | A1 (1), E1 (1), E2 (2), A2 (5) |
+| `-5m` | A2u (1), E1u (1), A1g (2), E1g (2), E2g (2), E2u (3), A1u (5), A2g (6) |
+| `-10` | E1' (1), A'' (1), A' (2), E2' (2), E1'' (2), E2'' (3) |
+| `-10m2` | E1' (1), A2'' (1), A1' (2), E2' (2), E1'' (2), E2'' (3), A2' (5), A1'' (6) |
+
+Rotating the C2' axes and the mirror planes about z turns each plane of
+$\varphi^{C}_{k,c}$, $\varphi^{S}_{k,c}$ in itself. Up to the 4th order
+($k \le 4$, so $k \equiv 0$ only for $k = 0$) the polynomials of each row do
+not depend on that orientation; from the 5th order on the split of
+$\mathrm{Re}$ and $\mathrm{Im}\,(x+iy)^5$ into A1 and A2 does, and the output
+holds for the setting of section 02-23 only.
+
+`crystod.group.icosahedral_degree_decomposition` resolves an order n by the
+degree l of the harmonics, the polynomials of degree n being
+$\bigoplus_{l = n, n-2, \ldots} r^{n-l} \mathcal{H}_l$. $\mathcal{H}_l$ has
+one harmonic for each $m = -l, \ldots, l$, $(x \pm iy)^{|m|}$ times a
+polynomial in $z$ and $x^2 + y^2$, so its rows follow from $m \bmod 5$ and the
+parities as above. For 5m and $n = 2$ it gives
+`[(2, 'A1', 1), (2, 'E1', 1), (2, 'E2', 1), (0, 'A1', 1)]`: $m = 0, \pm1, \pm2$
+of $l = 2$ and the invariant $r^2$.
+
+#### Direct products and ligand-field levels (`--product`, `--ligand-field`)
+
+Both modes work with class functions, one exact value per column of the
+character table (`crystod/pentagonal_modes.py`): values in $\mathbb{Q}(\sqrt5)$,
+and for the double groups of -10 and -10m2 in
+$\mathbb{Q}(\sqrt5)(\sqrt{2+\tau})$ (previous parts). No float decides
+anything. A row of the table has a real character; a pair row of 5, -5 or -10
+is $\chi_{\mathrm{row}} = \chi_D + \chi_{D^*}$ with the norm
+$\frac{1}{|G|}\sum_g \chi_{\mathrm{row}}(g)^2 = 2$. A real character $\chi$
+contains $D$ and $D^*$ equally often, so the multiplicity printed in front of
+a row is
+
+$$
+N_\Gamma(\chi) = \frac{1}{w_\Gamma\,|G|} \sum_{C} |C|\, \chi(C)\, \chi_\Gamma(C),
+\qquad
+w_\Gamma = \begin{cases} 1 & \text{a real irrep} \\ 2 & \text{a pair row} \end{cases}
+$$
+
+and it must be a non-negative integer (exactly; otherwise the run stops with
+an internal error). For E1 x E1 of 5, with $\chi_{E1} = (2, \tau-1, -\tau)$ on
+E, C5, C5^2 (sizes 1, 2, 2) and $\tau^2 = \tau + 1$,
+$\chi_{E1}^2 = (4, 2-\tau, 1+\tau)$ and
+
+$$
+N_A = \tfrac15\bigl[4 + 2(2-\tau) + 2(1+\tau)\bigr] = 2, \qquad
+N_{E2} = \tfrac{1}{10}\bigl[8 + 2(2-\tau)(-\tau) + 2(1+\tau)(\tau-1)\bigr]
+= \tfrac{1}{10}\bigl[8 + 2(1-\tau) + 2\tau\bigr] = 1,
+$$
+
+and $N_{E1} = 0$: the output ` 2(A) + 1(E2)`, as $E \times E = 2A + E$ in
+point group 3. A product of several factors is the product of their class
+functions, reduced once. The squares use the power map $C \mapsto C^2$ of the
+classes ($C_5 \mapsto C_5^2$, $C_5^2 \mapsto C_5$, $S_{10} \mapsto C_5$,
+$S_{10}^3 \mapsto C_5^2$, $S_5 \mapsto C_5^2$, $S_5^3 \mapsto C_5$, every
+twofold axis and mirror plane $\mapsto E$):
+
+$$
+\chi_{[\Gamma \times \Gamma]}(g) = \tfrac12\bigl[\chi_\Gamma(g)^2 + \chi_\Gamma(g^2)\bigr],
+\qquad
+\chi_{\{\Gamma \times \Gamma\}}(g) = \tfrac12\bigl[\chi_\Gamma(g)^2 - \chi_\Gamma(g^2)\bigr],
+$$
+
+of the dimensions $n(n+1)/2$ and $n(n-1)/2$. For E1 of 5,
+$[E1 \times E1] = (3, 1-\tau, \tau) = A + E2$ and
+$\{E1 \times E1\} = (1, 1, 1) = A$; in 5m the mirror planes add
+$\chi(\sigma_v) = 0$, $\chi(\sigma_v^2) = 2$, so $\{E1 \times E1\}$ has $-1$
+there and is A2.
+
+**The l shell.** On the 2l+1 orbitals $Y_l^m$ a rotation by $\omega$ has the
+character
+
+$$
+\chi^{(l)}(\omega) = \sum_{m=-l}^{l} e^{-im\omega} = \sum_{m=-l}^{l} \cos m\omega
+= \frac{\sin\bigl((l+\tfrac12)\omega\bigr)}{\sin(\omega/2)},
+\qquad
+\chi^{(l)}(i R) = (-1)^l\, \chi^{(l)}(R),
+$$
+
+and every value lies in $\mathbb{Q}(\sqrt5)$, because
+$\cos 36^\circ = \tau/2$, $\cos 72^\circ = (\tau-1)/2$ and the cosines of the
+other multiples of $36^\circ$ are their negatives or 1, -1. An improper
+operation is written as the inversion times a rotation R, taken from the
+operation itself: $S_{10} = i C_5^{\pm2}$ and $S_{10}^3 = i C_5^{\pm1}$ have
+$\omega = 144^\circ$ and $72^\circ$; a mirror plane is $i C_2$ ($\omega = 180^\circ$),
+$\sigma_h = i C_{2z}$; and $S_5 = \sigma_h C_5^{\pm1}$ and
+$S_5^3 = \sigma_h C_5^{\pm2}$ are $i$ times the rotations by
+$180^\circ \pm 72^\circ$ and $180^\circ \pm 144^\circ$, that is $\mp108^\circ$
+and $\mp36^\circ$. So the p shell has on S5 of -10 and -10m2
+$-\chi^{(1)}(108^\circ) = -(1 + 2\cos 108^\circ) = -(2-\tau) = \tau - 2$, and on
+S5^3 $-(1 + 2\cos 36^\circ) = -1-\tau$: values that the character table does
+not contain, printed `tau-2` and `-1-tau`. Since
+$\chi^{(l)}(180^\circ) = (-1)^l$, every mirror plane has the character
+$(-1)^l (-1)^l = 1$ and every twofold axis $(-1)^l$.
+
+The reduction follows a rule. Under $C_5$ the orbital $Y_l^m$ takes the phase
+$e^{-2\pi i m/5}$, so
+
+$$
+m \equiv 0 \pmod 5:\ \text{A}, \qquad
+m \equiv \pm1 \pmod 5:\ \text{E1}, \qquad
+m \equiv \pm2 \pmod 5:\ \text{E2},
+$$
+
+one two-dimensional row (or one pair row) for each pair $\pm m$ with
+$m \not\equiv 0$. $Y_l^0$ is invariant under the vertical mirror planes and
+has the sign $(-1)^l$ under C2'; the pair $m = \pm5$ gives two
+one-dimensional rows, A1 + A2 in 52, 5m, -5m and -10m2 (A twice in 5, -5 and
+-10). The inversion gives $(-1)^l$ (g or u), and $\sigma_h$, which maps
+$z \to -z$, gives $(-1)^{l+m}$ (' or ''). For d in -10m2, for example,
+$m = 0$ is A1', $m = \pm1$ is E1'' ($(-1)^{2+1} = -1$) and $m = \pm2$ is
+E2'. The shells s to i of the seven groups, as `--ligand-field ORB --pg PG`
+prints them (the coefficients 1 left out):
+
+| l | dim | `5` | `52` | `5m` |
+|---|---|---|---|---|
+| 0 (s) | 1 | A | A1 | A1 |
+| 1 (p) | 3 | A + E1 | A2 + E1 | A1 + E1 |
+| 2 (d) | 5 | A + E1 + E2 | A1 + E1 + E2 | A1 + E1 + E2 |
+| 3 (f) | 7 | A + E1 + 2E2 | A2 + E1 + 2E2 | A1 + E1 + 2E2 |
+| 4 (g) | 9 | A + 2E1 + 2E2 | A1 + 2E1 + 2E2 | A1 + 2E1 + 2E2 |
+| 5 (h) | 11 | 3A + 2E1 + 2E2 | A1 + 2A2 + 2E1 + 2E2 | 2A1 + A2 + 2E1 + 2E2 |
+| 6 (i) | 13 | 3A + 3E1 + 2E2 | 2A1 + A2 + 3E1 + 2E2 | 2A1 + A2 + 3E1 + 2E2 |
+
+| l | dim | `-5` | `-5m` |
+|---|---|---|---|
+| 0 (s) | 1 | Ag | A1g |
+| 1 (p) | 3 | Au + E1u | A2u + E1u |
+| 2 (d) | 5 | Ag + E1g + E2g | A1g + E1g + E2g |
+| 3 (f) | 7 | Au + E1u + 2E2u | A2u + E1u + 2E2u |
+| 4 (g) | 9 | Ag + 2E1g + 2E2g | A1g + 2E1g + 2E2g |
+| 5 (h) | 11 | 3Au + 2E1u + 2E2u | A1u + 2A2u + 2E1u + 2E2u |
+| 6 (i) | 13 | 3Ag + 3E1g + 2E2g | 2A1g + A2g + 3E1g + 2E2g |
+
+| l | dim | `-10` | `-10m2` |
+|---|---|---|---|
+| 0 (s) | 1 | A' | A1' |
+| 1 (p) | 3 | E1' + A'' | E1' + A2'' |
+| 2 (d) | 5 | A' + E2' + E1'' | A1' + E2' + E1'' |
+| 3 (f) | 7 | E1' + E2' + A'' + E2'' | E1' + E2' + A2'' + E2'' |
+| 4 (g) | 9 | A' + E1' + E2' + E1'' + E2'' | A1' + E1' + E2' + E1'' + E2'' |
+| 5 (h) | 11 | 2A' + E1' + E2' + A'' + E1'' + E2'' | A1' + A2' + E1' + E2' + A2'' + E1'' + E2'' |
+| 6 (i) | 13 | A' + 2E1' + E2' + 2A'' + E1'' + E2'' | A1' + 2E1' + E2' + A1'' + A2'' + E1'' + E2'' |
+
+Each entry also equals the rows of degree l of
+`crystod.group.icosahedral_degree_decomposition(PG, l)` (part "Basis
+functions"), an independent route through the polynomials. -5 and -5m are 5
+and 52 with g for even l and u for odd l, and -10 and -10m2 are 5 and 52 with
+the sign under $\sigma_h$.
+
+**With the spin (`--spinor`).** The lines of `* Double-group Result *` and the
+`total:` line follow the reduction of the subsection
+[Ligand-field levels in the double group](#ligand-field-levels-in-the-double-group-crystod-group---ligand-field---spinor),
+with the exact characters of the pentagonal double groups: on a column with
+the proper part a rotation by $\theta$, $\chi^{(1/2)} = \pm 2\cos(\theta/2)$
+($\tau$ on C5, $\tau - 1$ on C5^2, $\sqrt{3-\tau}$ on S5 and $\sqrt{2+\tau}$
+on S5^3 of -10 and -10m2), and a multiplicity outside $\{0, 1, 2, \ldots\}$
+stops the run. The s shell gives $D^{(1/2)}$ itself, which is one row of each
+double-group table, the row of the spin 1/2: E1/2 in 5, 52, 5m, -10 and
+-10m2, E1/2g in -5 and -5m (in 5, -5 and -10 a pair row). This takes the
+inversion to act on the spin as $+1$, the convention of the double-group tables
+(see "The SU(2) lift and the double group" below); with $-1$ the s shell of -10
+would give E9/2. The `total:` line is
+$D^{(l)} \otimes D^{(1/2)} = D^{(l+1/2)} \oplus D^{(l-1/2)}$ restricted to the
+double group; its rows follow from the components $m_j$ of $D^{(j)}$, as the
+single-valued rows follow from m. The lift of $C_5$ multiplies
+$|j, m_j\rangle$ by $e^{-2\pi i m_j/5}$, so in 5, 52 and 5m
+
+$$
+m_j \equiv \pm\tfrac12 \pmod 5:\ \text{E1/2}, \qquad
+m_j \equiv \pm\tfrac32 \pmod 5:\ \text{E3/2}, \qquad
+m_j \equiv \tfrac52 \pmod 5:\ \text{A5/2 (5) or E5/2 (52, 5m)},
+$$
+
+where $m_j = \pm\tfrac52$ both have the phase $-1$: in 5 each of them is one
+A5/2, in 52 and 5m the two form one E5/2. -5 and -5m add g for even l and u
+for odd l. In -10 and -10m2 the improper lifts tell $m_j$ apart modulo 10,
+and the parity of the shell enters through $\sigma_h = i C_{2z}$, which acts on
+$|j, m_j\rangle$ with the factor $(-1)^l e^{-i\pi m_j}$ (for one of its two lifts). With the
+representative $r \equiv m_j \pmod{10}$, $-5 < r < 5$, and $|r| = k/2$, the
+pair $\pm m_j$ lies in
+
+$$
+\text{E}k/2 \ \ (l \text{ even}), \qquad \text{E}(10-k)/2 \ \ (l \text{ odd}),
+$$
+
+because E9/2 is E1/2 and E7/2 is E3/2 with the opposite sign on the improper
+columns, and E5/2 is 0 there (part "Double groups"). For the p shell of -10m2,
+$D^{(3/2)} \oplus D^{(1/2)}$ has $|m_j| = \tfrac12$ twice (E9/2) and
+$|m_j| = \tfrac32$ once (E7/2): `total: 1(E7/2) + 2(E9/2)`. The `total:` lines
+of the seven groups:
+
+| l | dim | `5` | `52` | `5m` |
+|---|---|---|---|---|
+| 0 (s) | 2 | E1/2 | E1/2 | E1/2 |
+| 1 (p) | 6 | 2E1/2 + E3/2 | 2E1/2 + E3/2 | 2E1/2 + E3/2 |
+| 2 (d) | 10 | 2A5/2 + 2E1/2 + 2E3/2 | 2E1/2 + 2E3/2 + E5/2 | 2E1/2 + 2E3/2 + E5/2 |
+| 3 (f) | 14 | 4A5/2 + 2E1/2 + 3E3/2 | 2E1/2 + 3E3/2 + 2E5/2 | 2E1/2 + 3E3/2 + 2E5/2 |
+| 4 (g) | 18 | 4A5/2 + 3E1/2 + 4E3/2 | 3E1/2 + 4E3/2 + 2E5/2 | 3E1/2 + 4E3/2 + 2E5/2 |
+| 5 (h) | 22 | 4A5/2 + 5E1/2 + 4E3/2 | 5E1/2 + 4E3/2 + 2E5/2 | 5E1/2 + 4E3/2 + 2E5/2 |
+| 6 (i) | 26 | 4A5/2 + 6E1/2 + 5E3/2 | 6E1/2 + 5E3/2 + 2E5/2 | 6E1/2 + 5E3/2 + 2E5/2 |
+
+| l | dim | `-5` | `-5m` |
+|---|---|---|---|
+| 0 (s) | 2 | E1/2g | E1/2g |
+| 1 (p) | 6 | 2E1/2u + E3/2u | 2E1/2u + E3/2u |
+| 2 (d) | 10 | 2A5/2g + 2E1/2g + 2E3/2g | 2E1/2g + 2E3/2g + E5/2g |
+| 3 (f) | 14 | 4A5/2u + 2E1/2u + 3E3/2u | 2E1/2u + 3E3/2u + 2E5/2u |
+| 4 (g) | 18 | 4A5/2g + 3E1/2g + 4E3/2g | 3E1/2g + 4E3/2g + 2E5/2g |
+| 5 (h) | 22 | 4A5/2u + 5E1/2u + 4E3/2u | 5E1/2u + 4E3/2u + 2E5/2u |
+| 6 (i) | 26 | 4A5/2g + 6E1/2g + 5E3/2g | 6E1/2g + 5E3/2g + 2E5/2g |
+
+| l | dim | `-10` | `-10m2` |
+|---|---|---|---|
+| 0 (s) | 2 | E1/2 | E1/2 |
+| 1 (p) | 6 | E7/2 + 2E9/2 | E7/2 + 2E9/2 |
+| 2 (d) | 10 | 2E1/2 + 2E3/2 + E5/2 | 2E1/2 + 2E3/2 + E5/2 |
+| 3 (f) | 14 | E3/2 + 2E5/2 + 2E7/2 + 2E9/2 | E3/2 + 2E5/2 + 2E7/2 + 2E9/2 |
+| 4 (g) | 18 | 2E1/2 + 2E3/2 + 2E5/2 + 2E7/2 + E9/2 | 2E1/2 + 2E3/2 + 2E5/2 + 2E7/2 + E9/2 |
+| 5 (h) | 22 | 3E1/2 + 2E3/2 + 2E5/2 + 2E7/2 + 2E9/2 | 3E1/2 + 2E3/2 + 2E5/2 + 2E7/2 + 2E9/2 |
+| 6 (i) | 26 | 2E1/2 + 2E3/2 + 2E5/2 + 3E7/2 + 4E9/2 | 2E1/2 + 2E3/2 + 2E5/2 + 3E7/2 + 4E9/2 |
+
+Every entry agrees with the rule for $m_j$ above, and with the weighted sum of
+the lines of `* Double-group Result *`. Testsuite section 02-23 checks, for
+the seven groups, every product of two rows (its dimension, $a \times b = b
+\times a$, the totally symmetric row as the identity), $[x \times x] + \{x
+\times x\} = x \times x$ for every row, every shell from s to i against the
+degree-l rows of `crystod.pentagonal_basis.degree_decomposition` (the function
+behind `icosahedral_degree_decomposition`) and, with `--spinor`, the dimensions and the
+`total:` line; an independent float64 computation (the operations built from
+`math.cos` and `math.sin`, the characters read from the printed tables, the
+spin from SU(2) matrices built in the test) agrees with every product, square,
+shell and spin-orbit line within $10^{-9}$, and the s shell gives the row
+named above in every group.
+
+#### Jahn-Teller modes, decomposition, multiplets and correlation (`--jahn-teller`, `--decompose`, `--multiplet`, `--correlate`)
+
+The four modes use the class functions and the reduction $N_\Gamma$ of the
+previous part, exactly in $\mathbb{Q}(\sqrt5)$, and print what they print for
+the 32 groups and for 235 and m-3-5. A pair row of 5, -5 and -10 enters as
+the real two-dimensional representation $D \oplus D^*$ with the character
+$\chi_{\mathrm{row}}$: one twofold degenerate level, as E of point group 3,
+counted once per pair ($w_\Gamma = 2$).
+
+**Jahn-Teller modes.** A level $\Gamma$ couples linearly to the modes $Q$
+whose irrep occurs in the symmetric square, the totally symmetric row
+$\Gamma_1$ (A, A1, Ag, A1g, A', A1') taken out once:
+
+$$
+\chi_{[\Gamma \times \Gamma]}(g) = \tfrac12\bigl[\chi_\Gamma(g)^2 + \chi_\Gamma(g^2)\bigr],
+\qquad
+\text{JT-active} = [\Gamma \times \Gamma] - \Gamma_1 .
+$$
+
+For a one-dimensional row $\chi_\Gamma(g)^2 = \chi_\Gamma(g^2)$, so
+$[\Gamma \times \Gamma] = \Gamma_1$ and nothing is active. For E1 of 5m,
+$\chi = (2, \tau-1, -\tau, 0)$ on E, C5, C5^2, sgv, and with the power map of
+the previous part, $\chi(g^2) = (2, -\tau, \tau-1, 2)$,
+
+$$
+\chi_{[E1 \times E1]} = \tfrac12\bigl(4 + 2,\ (2-\tau) - \tau,\ (1+\tau) + (\tau-1),\ 0 + 2\bigr)
+= (3,\ 1-\tau,\ \tau,\ 1) = \chi_{A1} + \chi_{E2},
+$$
+
+so `JT-active: E2`: an E1 level is distorted by E2 modes, an E2 level
+($[E2 \times E2] = A1 + E1$) by E1 modes, the rule of a fivefold axis
+($E_k \times E_k \ni E_{2k}$, with $E_4 = E_1$ because $4 \equiv -1 \pmod 5$).
+Two levels $\Gamma_a$, $\Gamma_b$ give the symmetry-allowed
+pseudo-Jahn-Teller coupling modes, the non-totally-symmetric rows of
+$\Gamma_a \times \Gamma_b$ (the product without $\Gamma_1$; for $\Gamma_a = \Gamma_b$ also $[\Gamma_a \times \Gamma_a] - \Gamma_1$, the
+first-order line), as in the subsection
+[Symmetrized squares and vibronic selection rules](#symmetrized-squares-and-vibronic-selection-rules-crystod-group---symmetric---antisymmetric---jahn-teller).
+
+**Decomposition.** `--decompose` reads one value per column, parses it into
+$P + Q\tau$ with rational P and Q (the grammar of 235 and m-3-5,
+[02-22-D](crystod-group.md#02-22-d-ligand-field-products-jahn-teller-modes-decomposition-and-multiplets)
+of crystod-group) and applies
+$N_\Gamma(\chi)$. A class function is a character of a representation exactly
+when every $N_\Gamma$ is a non-negative integer; otherwise the run names the
+exact multiplicities and the nearest integer combination. The p shell of
+D5h, $\chi = (3, \tau, 1-\tau, -1, 1, \tau-2, -1-\tau, 1)$, gives
+`1(E1') + 1(A2'')`: (x, y) and z.
+
+**Multiplets.** For $N$ electrons in a shell $R$ of dimension $d$ (a row of the
+table, a pair row being a shell of two orbitals) the states with $N_\uparrow$
+spin-up and $N_\downarrow$ spin-down electrons transform as
+$\Lambda^{N_\uparrow} R \otimes \Lambda^{N_\downarrow} R$. The characters
+$e_k(g) = \chi_{\Lambda^k R}(g)$ of the exterior powers follow from the power
+sums $p_i(g) = \chi_R(g^i)$, read from the power maps $g \mapsto g^i$ of the
+elements, by the Newton identities
+
+$$
+e_0 = 1, \qquad
+k\, e_k = \sum_{i=1}^{k} (-1)^{i-1} e_{k-i}\, p_i \quad (k = 1, 2, \ldots),
+$$
+
+and $e_{d+1} = 0$ is checked. The sector with $M_S = (N_\uparrow - N_\downarrow)/2$
+contains every term of spin $S \ge |M_S|$ once, so the terms of spin $S$ are
+the difference of two sectors,
+
+$$
+n_{S}(\Gamma) = N_\Gamma\bigl(e_{N/2+S}\, e_{N/2-S}\bigr) - N_\Gamma\bigl(e_{N/2+S+1}\, e_{N/2-S-1}\bigr),
+$$
+
+each a non-negative integer (exactly; otherwise an internal error), with
+$\sum_{S,\Gamma} n_S(\Gamma)\,(2S+1)\,d_\Gamma = \binom{2d}{N}$, the `check:`
+line. Several shells are coupled by the exact products of their terms and
+the addition of the spins, as for the other groups. For two electrons
+$e_2 = \tfrac12(\chi^2 - \chi(g^2))$ is the antisymmetric square: the triplets
+are $\{R \times R\}$ and the singlets $[R \times R]$.
+
+*Worked example: $(e_1'')^2$ in D5h.* The pi system of a planar regular
+pentagon, the cyclopentadienyl ring, has the levels $a_2''$, $e_1''$ and
+$e_2''$ (the five $p_z$ orbitals, `--decompose` of their characters
+$(5, 0, 0, -1, -5, 0, 0, 1)$ in -10m2), and the cation C5H5+ has two
+electrons in $e_1''$. With $\chi_{E1''} = (2, \tau-1, -\tau, 0, -2, 1-\tau, \tau, 0)$
+on E, C5, C5^2, C2', sgh, S5, S5^3, sgv and the power map
+$C_5 \mapsto C_5^2$, $C_5^2 \mapsto C_5$, $S_5 \mapsto C_5^2$,
+$S_5^3 \mapsto C_5$, and every twofold axis and mirror plane $\mapsto E$,
+
+$$
+\chi(g^2) = (2, -\tau, \tau-1, 2, 2, -\tau, \tau-1, 2), \qquad
+\chi(g)^2 = (4, 2-\tau, 1+\tau, 0, 4, 2-\tau, 1+\tau, 0),
+$$
+
+$$
+e_2 = \tfrac12\bigl(\chi^2 - \chi(g^2)\bigr) = (1, 1, 1, -1, 1, 1, 1, -1) = \chi_{A2'},
+\qquad
+e_1 e_1 = \chi^2 = \chi_{A1'} + \chi_{A2'} + \chi_{E2'} .
+$$
+
+The sector $M_S = 1$ ($e_2 e_0$) is A2', so the triplet is $^3A_2'$; the
+sector $M_S = 0$ ($e_1 e_1$) minus A2' leaves the singlets $^1A_1'$ and
+$^1E_2'$:
+
+$$
+(E1'')^2 = {}^3A_2' + {}^1A_1' + {}^1E_2', \qquad 3 \cdot 1 + 1 + 2 = 6 = \binom{4}{2},
+$$
+
+the output of `--multiplet "E1''^2" --pg -10m2`, with the Hund term
+$^3A_2'$. In C5v the same rule gives $(E1)^2 = {}^3A_2 + {}^1A_1 + {}^1E_2$:
+for E1 = (dxz, dyz) of a d shell these are the $^3\Sigma^-$, $^1\Sigma^+$ and
+$^1\Delta$ of $\pi^2$ in an axial field, and `--orbital d` gives their
+Coulomb energies $A - 5B$, $A + 7B + 4C$ and $A + B + 2C$ (the energies come
+from `crystod.multiplet_energy` with the float table, as for every group).
+
+**Correlation.** The restriction of an irrep $\Gamma$ of G to a subgroup H
+is reduced over the table of H,
+
+$$
+N_\gamma(\Gamma \downarrow H) = \frac{1}{w_\gamma\,|H|} \sum_{h \in H} \chi_\Gamma(h)\, \chi_\gamma(h),
+\qquad \sum_\gamma N_\gamma\, d_\gamma = d_\Gamma ,
+$$
+
+with $w_\gamma = 2$ for a pair row of a pentagonal H; every $N_\gamma$ must be
+a non-negative integer and the dimensions must add up (otherwise an internal
+error). For a pentagonal G the subgroups are found from the elements: every
+subgroup is generated by cyclic subgroups, its type follows from its order
+and its operations, and the conjugate subgroups $g S g^{-1}$ form one
+orientation, one column of the table. A crystallographic H (1, -1, 2, m,
+2/m, mm2) is represented by a conjugate whose matrices are integers in the
+setting of G and goes through the engine of the 32 groups (phonopy's table
+of H, its orientation label and class list); a pentagonal H keeps the axis
+of G, and its classes follow from the names of the operations. In 235 and
+m-3-5 every operation type is one class, so a pentagonal H has one column,
+the same for its six conjugates (one per fivefold axis).
+
+The tables, as `--correlate` prints them (the orientation of the subgroups
+of D5h: 5m, 52 and -10 along the fivefold axis z, mm2 with its twofold axis
+along x, `sgvxz = m_z; sgvyz = m_y`):
+
+| `m-3-5` | `-5m` | `5m` |
+|---|---|---|
+| Ag | A1g | A1 |
+| T1g | A2g + E1g | A2 + E1 |
+| T2g | A2g + E2g | A2 + E2 |
+| Gg | E1g + E2g | E1 + E2 |
+| Hg | A1g + E1g + E2g | A1 + E1 + E2 |
+| Au | A1u | A2 |
+| T1u | A2u + E1u | A1 + E1 |
+| T2u | A2u + E2u | A1 + E2 |
+| Gu | E1u + E2u | E1 + E2 |
+| Hu | A1u + E1u + E2u | A2 + E1 + E2 |
+
+| `-5m` | `5m` |
+|---|---|
+| A1g | A1 |
+| A2g | A2 |
+| E1g | E1 |
+| E2g | E2 |
+| A1u | A2 |
+| A2u | A1 |
+| E1u | E1 |
+| E2u | E2 |
+
+| `-10m2` | `5m` | `52` | `-10` | `mm2` |
+|---|---|---|---|---|
+| A1' | A1 | A1 | A' | A1 |
+| A2' | A2 | A2 | A' | B1 |
+| E1' | E1 | E1 | E1' | A1 + B1 |
+| E2' | E2 | E2 | E2' | A1 + B1 |
+| A1'' | A2 | A1 | A'' | A2 |
+| A2'' | A1 | A2 | A'' | B2 |
+| E1'' | E1 | E1 | E1'' | A2 + B2 |
+| E2'' | E2 | E2 | E2'' | A2 + B2 |
+
+The chain m-3-5 > -5m > 5m composes: the column 5m of the first table is the
+column -5m followed by the second table (T1u -> A2u + E1u -> A1 + E1). In
+-5m the u rows exchange A1 and A2 on the way to 5m, because the mirror planes
+sgd = $i C_2'$ have the character $-\chi(C_2')$ on a u row; in -10m2 the
+same happens for the '' rows, sgv = $\sigma_h C_2'$. For example, Hg of
+m-3-5 has the characters $(5, 0, 0, 1, 5, 0, 0, 1)$ on the classes of -5m
+(E, C5, C5^2, C2', i, S10, S10^3, sgd), and
+
+$$
+N_{A1g} = \tfrac1{20}(5 + 5 \cdot 1 + 5 + 5 \cdot 1) = 1, \qquad
+N_{E1g} = \tfrac1{20}(5 \cdot 2 + 5 \cdot 2) = 1 ,
+$$
+
+and in the same way $N_{E2g} = 1$: Hg = A1g + E1g + E2g, the m = 0, ±1, ±2
+components of the d shell about the fivefold axis.
+
+#### Relation to I_h
+
+The stabiliser in I_h of one of its six fivefold axes has order
+$120/6 = 20$; it is D5d (-5m), and 5, -5, 52 and 5m are its subgroups that
+keep the axis. Each of these five types occurs in m-3-5 as six conjugate
+subgroups (one for each fivefold axis), and 5 and 52 also in 235. Inside m-3-5
+the classes of -5m lie in C5, C5^2, C2, i, S10, S10^3 and sg, which is why
+the classes of -5m carry the names S10 and S10^3 of the table of m-3-5. The
+restrictions follow from the characters: in -5m, T1u = A2u + E1u (z and
+(x, y)) and Hg = A1g + E1g + E2g; in 5m, T1u = A1 + E1 and Hg = A1 + E1 + E2
+(`--correlate --pg m-3-5 --subgroup -5m`, previous part).
+The 15 mirror planes of I_h are perpendicular to its twofold axes, none to a
+fivefold axis, so $\sigma_h$ of -10 and -10m2 is not an operation of I_h, and
+these two groups are not subgroups of it. The setting with the fivefold axis
+along z is not the orientation of these subgroups in the setting of 235 and
+m-3-5, whose fivefold axes lie along $(0, \pm1, \pm\tau)$ and its cyclic
+images; the characters do not depend on it.
+
+#### Bethe notation
+
+ISO-IR and the Bilbao tables cover the crystallographic groups only, so the
+labels in brackets are a convention of CrystOD, in the style of the ISO-IR
+Gamma labels: the rows are numbered GM1, GM2, ... in printed order; a pair of
+complex-conjugate irreps takes two consecutive numbers in one label (`GM2GM3`,
+and `-GM7/-GM8` for a double-valued pair, as in section 02-14); the
+double-valued rows continue the numbers after the single-valued ones, with the
+leading `-`; `+` and `-` appear only in -5 and -5m, the groups with the
+inversion, where a g row and its u row share the number (E1g = GM3+, E1u =
+GM3- in -5m). The labels are printed and returned by the Python API, and
+`--product` reads the single-valued ones as irrep input, a pair label only as
+a whole (`GM2GM3` of 5 is E1; `GM2` alone is not an irrep).
+
+#### How these statements were checked
+
+For the basis functions, `crystod.pentagonal_basis.self_check()`, which the
+tests of section 02-23 run (not every command), checks for the seven groups
+and the orders 1 to 6 with the exact Cartesian matrices of
+`crystod.pentagonal.element_matrix`: the projector of every row on every
+printed function (the function reproduced by its row, annihilated by the
+others), the linear independence and the number of the functions
+(multiplicity times dimension), the multiplicities against the reduction of
+the character of the polynomials of that degree, and `--basis` with all
+monomials of an order against `--generate-basis`. The test adds whole outputs,
+the counts and the 100-column rule for the orders 1 to 15, and an independent
+float64 check of the projectors for the orders 1 to 6. The polynomial basis
+functions of Tables A.22 to A.26 of Dresselhaus, Dresselhaus and Jorio lie in
+the rows of `--generate-basis` (section 02-23, dropdown "Comparison with
+Dresselhaus, Tables A.22-A.26").
+
+`crystod.pentagonal.self_check()`, which testsuite section 02-23 runs, proves
+in exact arithmetic the multiplication rule of the elements against the
+quaternion and the 3x3 matrix products, the closure and the orders of the
+seven groups and their double groups, the class sizes, that every irrep is a
+homomorphism, the row and column orthogonality of the fourteen printed tables,
+the power maps, and the rule that E1 is the irrep of (x, y). The test adds an
+independent exact orthogonality check, the restriction of every irrep of 235
+and m-3-5 to the subgroups 5, -5, 52, 5m and -5m (non-negative integer
+multiplicities, with the examples above), and the values $\sqrt{2+\tau}$ and
+$\sqrt{3-\tau}$ against $2\cos 18^\circ$ and $2\cos 54^\circ$. The characters of
+C5, C5v, D5, D5d and D5h agree with Tables A.22 to A.26 of Dresselhaus,
+Dresselhaus and Jorio (the comparison is in section 02-23); -5 and -10 and the
+double groups are not in those tables. The Hermann-Mauguin symbols follow the
+general rule and were not checked against a table of International Tables for
+Crystallography.
+
+For `--jahn-teller`, `--decompose`, `--multiplet` and `--correlate` the tests
+of section 02-23 compare whole outputs byte for byte, every
+`--jahn-teller` of one and of two rows, `--decompose` fed with the class lines
+of `--ligand-field ORB --pg PG` against that run's `* Result *` (the seven
+groups, s to i), and every `--multiplet` of one row with 1 to 2d electrons
+(the count $\binom{2d}{N}$, and the same terms for $N$ and $2d - N$). For
+`--correlate` they check every subgroup type of the nine groups, the
+compositions G -> H -> K along every chain, and the l shells: the shell of G
+restricted through every column is the shell of H. An independent float64
+computation inside the test (operations from `math.cos` and `math.sin`, the
+subgroups found by its own search, characters read from the printed tables)
+agrees with the symmetric squares, the products, the terms from the exterior
+powers and the restricted characters of every column. The chain
+m-3-5 > -5m > 5m and the worked example $(e_1'')^2$ above were also checked by
+hand and with sympy against the printed outputs.
+
+### Decagonal point groups
+
+*Command:* `crystod-group --table --point-group PG [--spinor]`, `--basis`, `--generate-basis`, `--product`, `--ligand-field ORB [--spinor]`, `--jahn-teller`, `--decompose`, `--multiplet`, `--correlate --point-group PG --subgroup H`, `--isotropy`, `--tensor` and `--coset` for PG = `10`, `10/m`, `1022`, `10mm`, `10/mmm`: [02-25. Decagonal point groups](crystod-group.md#02-25-decagonal-point-groups---point-group-10-10m-1022-10mm-10mmm)
+
+The finite point groups whose rotations about the principal axis are the
+rotations $C_{10}^m$ by multiples of $36^\circ$ are five: C10, C10h, D10, C10v
+and D10h, written `10`, `10/m`, `1022`, `10mm` and `10/mmm` in
+Hermann-Mauguin notation (the general rule for a rotation axis of even order
+n: n, n/m, n22, nmm, n/mmm; the full symbol of the last is 10/m 2/m 2/m).
+CrystOD builds them in the exact engine of the pentagonal point groups
+(`crystod/pentagonal.py`, previous subsection): an element is a rotation about
+z by a multiple of $36^\circ$, possibly followed by the twofold rotation
+$C_{2x}$ and by the inversion, and its lift to SU(2) is taken modulo
+$720^\circ$; these elements form the double group of 10/mmm, of order 80,
+which contains the double groups of all twelve pentagonal and decagonal point
+groups. Classes, irreps, characters, basis functions and the modes of section
+02-25 are computed from them in exact arithmetic, without a stored table. This
+subsection gives the formulas behind section 02-25.
+
+#### Generators, setting and classes
+
+The tenfold axis is along z (a convention of CrystOD), with
+
+$$
+C_{10} = \begin{pmatrix} \cos 36^\circ & -\sin 36^\circ & 0 \\ \sin 36^\circ & \cos 36^\circ & 0 \\ 0 & 0 & 1 \end{pmatrix}, \qquad
+C_{2x} = \operatorname{diag}(1, -1, -1), \qquad
+\sigma_y = \operatorname{diag}(1, -1, 1), \qquad i = -1 :
+$$
+
+| group | Schoenflies | generators | order |
+|---|---|---|---|
+| `10` | $C_{10}$ | $C_{10}$ | 10 |
+| `10/m` | $C_{10h} = C_{10} \times \{E, i\}$ | $C_{10}$, $i$ | 20 |
+| `1022` | $D_{10}$ | $C_{10}$, $C_{2x}$ | 20 |
+| `10mm` | $C_{10v}$ | $C_{10}$, $\sigma_y$ | 20 |
+| `10/mmm` | $D_{10h} = D_{10} \times \{E, i\}$ | $C_{10}$, $C_{2x}$, $i$ | 40 |
+
+The rotation $C_{10}^m C_{2x}$ is the twofold rotation about the axis in the
+xy plane at the azimuth $\varphi = m \cdot 18^\circ$. Conjugation by $C_{10}$
+turns that axis by $36^\circ$, so the ten in-plane axes of D10 fall into two
+classes of five: C2' ($m$ even, $\varphi = 0^\circ, 36^\circ, \ldots,
+144^\circ$, one along x) and C2'' ($m$ odd, $\varphi = 18^\circ, 54^\circ,
+\ldots, 162^\circ$, one along y). The same holds for the vertical mirror
+planes: sgv contains a C2' direction (one is the xz plane, $\sigma_y$) and
+sgd a C2'' direction (one is the yz plane). Since the mirror $i\,C_2(\varphi)$
+is normal to the axis $\varphi$, it contains the direction $\varphi + 90^\circ =
+\varphi + 5 \cdot 18^\circ$, so
+
+$$
+i\, C_2' = \sigma_d, \qquad i\, C_2'' = \sigma_v .
+$$
+
+With $i = \sigma_h C_2$ every product of the inversion with a rotation about z
+is a rotoreflection,
+
+$$
+i\, C(\varphi) = \sigma_h\, C(\varphi + \pi), \qquad
+S(\theta) = \sigma_h C(\theta) ,
+$$
+
+and the improper class of $i g$ is named by the rotation angle of the
+rotoreflection, as in the pentagonal tables: S10 ($\pm 36^\circ$), S5
+($\pm 72^\circ$), S10^3 ($\pm 108^\circ$) and S5^3 ($\pm 144^\circ$). Hence
+
+$$
+i\, C_{10}^{\pm1} \in S_5^3, \qquad i\, C_5^{\pm1} \in S_{10}^3, \qquad
+i\, C_{10}^{\pm3} \in S_5, \qquad i\, C_5^{\pm2} \in S_{10}, \qquad
+i\, C_2 = \sigma_h ,
+$$
+
+for example $i C_{10} = \sigma_h C(216^\circ) = \sigma_h C(-144^\circ)$. The
+classes of D10h are E, C10, C5, C10^3, C5^2 (two elements each, the rotations
+by $\pm 36^\circ$, $\pm 72^\circ$, $\pm 108^\circ$, $\pm 144^\circ$), C2 (one),
+C2' and C2'' (five each), and their products with $i$: i, S10, S5, S10^3,
+S5^3, sgh, sgd, sgv. In 10 and 10/m, which are abelian, a column holds the
+class of g together with that of $g^{-1}$, as in 5, -5 and -10.
+
+In this setting the pentagonal point groups of the previous subsection, each in
+its own setting, are subgroups of 10/mmm: 52 and -5m contain the C2' axes
+($C_{2x}$), 5m and -10m2 the planes sgv ($\sigma_y$; -10m2 contains
+$\sigma_h C_{2x} = \sigma_y$), and their classes keep the names C2', sgv and
+sgd ($-5m$ contains $i C_2' = \sigma_d$).
+
+#### Single-valued characters and the B rows
+
+The rotations about z act on $x \pm iy$ with the phases
+$\varepsilon^{\pm m}$, $\varepsilon = e^{2\pi i/10}$. The two-dimensional rows
+E1 to E4 have
+
+$$
+\chi_{E_k}(C_{10}^m) = 2\cos\frac{2\pi k m}{10}, \qquad
+2\cos 36^\circ = \tau, \quad 2\cos 72^\circ = \tau - 1, \quad
+2\cos 108^\circ = 1 - \tau, \quad 2\cos 144^\circ = -\tau ,
+$$
+
+so every single-valued character lies in $\mathbb{Q}(\sqrt5)$, and E1 is the
+irrep of (x, y). For $k = 5$ the phase is $\varepsilon^{\pm 5m} = (-1)^m$,
+real: $(x + iy)^5$ and $(x - iy)^5$ give one-dimensional rows with
+$\chi(C_{10}) = -1$, the B rows. Since $C_{10}\, C_2(\varphi) =
+C_2(\varphi + 18^\circ)$ takes a C2' axis to a C2'' axis,
+
+$$
+\chi_B(C_2'') = \chi_B(C_{10})\, \chi_B(C_2') = -\chi_B(C_2') ,
+\qquad \chi_A(C_2'') = \chi_A(C_2') ,
+$$
+
+so B1 (+1 on C2') is -1 on C2'' and B2 the reverse, while A1 and A2 have the
+same sign on both; in 10mm the same holds for sgv and sgd. C10 has the ten
+one-dimensional irreps A, B and the pairs $\varepsilon^{\pm km}$ ($k = 1, \ldots,
+4$), printed as the four pair rows E1 to E4; D10 has A1, A2, B1, B2 and E1 to
+E4 ($4 \cdot 1 + 4 \cdot 4 = 20$). The row orthogonality is exact: for E1 of
+1022, $\sum_g |\chi(g)|^2 = 4 + 2\tau^2 + 2(\tau-1)^2 + 2(1-\tau)^2 + 2\tau^2 + 4
+= 8 + 4(\tau + 1) + 4(2 - \tau) = 20$. The g and u rows of 10/m and 10/mmm
+follow from $\chi(i g) = \pm\chi(g)$.
+
+#### Double groups
+
+On the lift of the rotation by $\theta$ the spin-j representation has the
+character $\sin((j + \tfrac12)\theta) / \sin(\theta/2)$, and the double-valued
+rows $E_j$ ($j = \tfrac12, \tfrac32, \tfrac52, \tfrac72, \tfrac92$) of D10 have
+
+$$
+\chi_{E_j}(\bar C_{10}^m) = 2\cos(36^\circ\, j\, m) :
+\qquad
+\chi(C_{10}) = \sqrt{2+\tau},\ \sqrt{3-\tau},\ 0,\ -\sqrt{3-\tau},\ -\sqrt{2+\tau}
+$$
+
+for $j = \tfrac12, \ldots, \tfrac92$, because $2\cos 18^\circ = \sqrt{2+\tau}$,
+$2\cos 54^\circ = \sqrt{3-\tau}$, $2\cos 90^\circ = 0$ (previous subsection
+for these numbers); on C5 they are $\tau$, $1-\tau$, $-2$, $1-\tau$, $\tau$,
+and they vanish on C2, C2', C2'' and the mirror planes, whose lifts have
+order 4. The double group of D10 has order 40, and the five rows of dimension
+2 account for its 20 new elements ($5 \cdot 2^2 = 20$). In C10 the phases
+$e^{\pm i\, 36^\circ j m}$ are complex for every half-integer j, also for
+$j = \tfrac52$ ($\pm i$ on C10), so all five rows are pairs of
+complex-conjugate one-dimensional irreps; there is no real row A5/2 as in C5.
+An improper operation acts on the spin through its proper part, the inversion
+as the identity, so 10/m and 10/mmm have the rows $E_{j\,g}$ and $E_{j\,u}$.
+The proper part of $S(\theta) = i\, C(\theta + \pi)$ is the rotation by
+$\theta + \pi$: for S10 the rotation by $216^\circ = -144^\circ$, on whose two
+lifts E1/2g has $\pm 2\cos 72^\circ = \pm(\tau - 1)$, printed `tau-1` under
+S10 and `1-tau` under -S10.
+
+#### Basis functions, shells and J multiplets: k mod 10 and m mod 10
+
+In the coordinates $u = x + iy$, $\bar u = x - iy$, z the rotation $C_{10}^m$
+acts as
+
+$$
+O(C_{10}^m)\, u^a \bar u^b z^c = e^{-2\pi i m (a-b)/10}\, u^a \bar u^b z^c ,
+$$
+
+and $C_{2x}$, $\sigma_y$, $i$, $\sigma_h$ act as in the pentagonal point
+groups. So $k = a - b \bmod 10$ decides the rotational part of the row: A for
+$k \equiv 0$, $E_n$ for $k \equiv \pm n$ ($n = 1, \ldots, 4$), B for
+$k \equiv 5$; the functions
+$\varphi^C = (x^2+y^2)^b z^c\, \mathrm{Re}\,(x+iy)^k$ and
+$\varphi^S = (x^2+y^2)^b z^c\, \mathrm{Im}\,(x+iy)^k$ (as for the pentagonal
+point groups) are a basis of every row with integer coefficients. For $k = 5$,
+$O(C_{2x})\,\varphi^C = (-1)^c \varphi^C$ and $O(\sigma_y)\, \varphi^C = \varphi^C$:
+$\mathrm{Re}\,(x+iy)^5 = x^5 - 10x^3y^2 + 5xy^4$ is B1 (B1u in 10/mmm) and
+$\mathrm{Im}\,(x+iy)^5$ is B2, while $z\,\mathrm{Re}\,(x+iy)^5$ is B2g and
+$z\,\mathrm{Im}\,(x+iy)^5$ B1g; this is why B first appears at the 5th order,
+E3 at the 3rd and E4 at the 4th. A2 of 10mm needs
+$\mathrm{Im}\,(x+iy)^{10}$ and first appears at the 10th order.
+
+The harmonics of degree l are $(x \pm iy)^{|m|}$ times a polynomial in z and
+$x^2 + y^2$, so the component m of the l shell goes to the row with
+$k = |m| \bmod 10$ folded to $0, \ldots, 5$, with the parity $(-1)^l$: the h
+shell ($m = 0, \pm1, \ldots, \pm5$) of D10h is
+$A_{2u} + E_{1u} + E_{2u} + E_{3u} + E_{4u} + B_{1u} + B_{2u}$, and the i shell
+has $E_{4g}$ twice ($m = \pm4$ and $m = \pm6$). The products follow from the
+same phases, $\varepsilon^{\pm a}\varepsilon^{\pm b}$:
+
+$$
+E_a \otimes E_b = E_{|a-b|} \oplus E_{a+b}, \qquad
+E_0 \to A_1 \oplus A_2, \quad E_5 \to B_1 \oplus B_2, \quad
+E_k \to E_{10-k}\ (k > 5) .
+$$
+
+A J multiplet splits by $m_J \bmod 10$ into the rows $E_j$ with
+$j \equiv \pm m_J$ folded to $\tfrac12, \ldots, \tfrac92$: for $J = 15/2$,
+$m_J = \pm\tfrac{11}{2} \equiv \mp\tfrac92$, $\pm\tfrac{13}{2} \equiv
+\mp\tfrac72$, $\pm\tfrac{15}{2} \equiv \mp\tfrac52$, so
+$J = 15/2 \to E_{1/2} + E_{3/2} + 2E_{5/2} + 2E_{7/2} + 2E_{9/2}$. A
+crystal-field harmonic $B_k^q$ is invariant under $C_{10}$ only for
+$q \equiv 0 \pmod{10}$, so up to rank 6 only $q = 0$ is allowed and every
+decagonal point group has one parameter of rank 2, 4 and 6 each, as -10 and
+-10m2 (subsection [Crystal-field levels of a J multiplet](#crystal-field-levels-of-a-j-multiplet-crystod-group---ligand-field-j152-f9)).
+
+#### Pentagonal subgroups in two orientations
+
+A subgroup D5 of D10 contains $C_5$ and five twofold axes $72^\circ$ apart,
+that is $36^\circ$ apart modulo $180^\circ$: either the five C2' axes or the
+five C2'' axes. Both are normal subgroups (index 2), and they are not
+conjugate in 10/mmm, whose conjugation keeps the classes C2' and C2''. So
+`--correlate --pg 10/mmm --subgroup 52` has two columns with one conjugate
+each, named `52 (5 || z, 2_x)` and `52 (5 || z, 2_y)` by one axis of the set.
+In the same way 5m takes the planes sgv or sgd (`m_y`, `m_x`), -5m the axes
+C2' with the planes $i C_2' = $ sgd or the axes C2'' with the planes sgv, and
+-10m2 the axes C2' with $\sigma_h C_2' = $ sgv or C2'' with sgd. Restricted to
+the two orientations, A1 and A2 go to the same rows, while B1 and B2
+exchange their images: B1 is +1 on C2' and -1 on C2''. For example, from D10
+to D5,
+
+$$
+B_1 \to A_1\ (2_x), \quad B_1 \to A_2\ (2_y), \qquad
+E_3 \to E_2, \quad E_4 \to E_1 \ (\text{both}),
+$$
+
+since $\chi_{E_3}(C_5) = 2\cos 216^\circ = -\tau = \chi_{E_2}(C_5)$ in D5. A
+crystallographic subgroup with a twofold axis in the plane has three
+orientations (along z, along a C2' axis, along a C2'' axis); 222 takes C2 with
+one C2' axis and the C2'' axis perpendicular to it ($\varphi + 90^\circ$ is
+an odd multiple of $18^\circ$ away), which gives five conjugate subgroups. All
+76 subgroups of 10/mmm fall into 32 conjugacy classes, which the program finds
+by enumeration.
+
+#### Tensors below rank 6
+
+A polar tensor of rank $r$ decomposes into harmonics of degree $l \le r$,
+whose components about z carry the phases $e^{i m \phi}$ with $|m| \le r$. A
+component is invariant under $C_N$ only if $m \equiv 0 \pmod N$. For $N = 6$
+and $N = 10$ and $r \le 5$ this leaves $m = 0$ alone, which is also what the
+group of all rotations about z leaves; on the $m = 0$ components the twofold
+axes in the plane, the vertical and the horizontal mirror planes and the
+inversion act by signs that do not depend on the azimuth of the axis or plane.
+Hence up to rank 5 the invariant tensors of 10, 10/m, 1022, 10mm and 10/mmm
+are those of the axial groups $C_\infty$, $C_{\infty h}$, $D_\infty$,
+$C_{\infty v}$ and $D_{\infty h}$, and therefore those of 6, 6/m, 622, 6mm and
+6/mmm (axial tensors in the same way). At rank 6 the hexagonal groups gain
+the components $m = \pm 6$ ([V6]: 6, 6, 5, 5, 5 against 4 for all five
+decagonal point groups), while a tenfold axis acts as an axis of infinite
+order up to rank 9. A fivefold axis does so up to rank 4 only, so the
+pentagonal point groups differ from the hexagonal ones at rank 5 ([V5]).
+
+#### Families and names
+
+In the Hermann-Mauguin classification a point group belongs to the system of
+the axis that its symbol names: -10 (= 5/m, C5h) and -10m2 (D5h) have the
+tenfold rotoinversion axis $\bar{10}$, so they belong to the decagonal system,
+with the Laue classes 10/m and 10/mmm, together with 10, 10/m, 1022, 10mm and
+10/mmm; the header of `--tensor` shows this system (`-10m2 (D5h), order 20,
+decagonal, Laue class 10/mmm`). CrystOD names these two families by the order
+of the principal rotation axis, the rotations $C_5^m$ or $C_{10}^m$ about it: the
+pentagonal point groups 5, -5, 52, 5m, -5m, -10 and -10m2, and the decagonal
+point groups 10, 10/m, 1022, 10mm and 10/mmm. The classes of -10 and -10m2,
+whose proper rotations are those of C5, follow the pentagonal tables
+(S5 and S5^3 for $\sigma_h C_5^{\pm1}$, $\sigma_h C_5^{\pm2}$).
+M. Hecker, A. Rastogi, D. F. Agterberg and R. M. Fernandes
+(arXiv:2402.17657) list the same seven groups, D10h, D10, D5h, C10v, C10h,
+C5h and C10, as the non-crystallographic point groups with tenfold symmetry,
+under decagonal quasicrystals.
+
+#### How these statements were checked
+
+`crystod.pentagonal.self_check()` and `crystod.pentagonal_basis.self_check()`
+cover the twelve pentagonal and decagonal point groups with the checks listed
+in the previous subsection (and, since section 02-26, the octagonal and
+dodecagonal point groups of the next subsection: about 2 s and 8 s for the 26
+groups and the orders 1 to 6 on an Apple M3 Ultra). Testsuite section 02-25 compares whole outputs of every mode
+byte for byte, checks every value quoted in section 02-25, and repeats the
+characters, the restrictions of `--correlate`, the subgroup census and the
+invariance of the printed tensor forms with its own float64 matrices built
+from `math.cos` and `math.sin`. The character tables of C10, C10h, D10, C10v
+and D10h in Gernot Katzer's online collection agree with the output in the
+class order, the axes of C2', C2'', sgv and sgd, the row names, B1 and B2, all
+564 characters and the 240 polynomial basis functions (section 02-25,
+dropdown "Comparison with the published tables"); the collection labels the
+class of $i C_{10}$ S5^2, which is S5^3 here, as in its own D5h table. The
+symmetrized squares $[E_{2g}^2] = A_{1g} + E_{4g}$ and
+$[E_{1g}^2] = A_{1g} + E_{2g}$ of D10h agree with arXiv:2402.17657.
+International Tables for Crystallography, Volume A, could not be read, so the
+Hermann-Mauguin symbols follow the general rule; no printed double-group table
+and no printed correlation table of these groups was found.
+
+### Octagonal and dodecagonal point groups
+
+*Command:* `crystod-group --table --point-group PG [--spinor]`, `--basis`, `--generate-basis`, `--product`, `--ligand-field ORB [--spinor]`, `--jahn-teller`, `--decompose`, `--multiplet`, `--tensor`, `--isotropy`, `--correlate --point-group PG --subgroup H [--spinor]` and `--coset` for PG = `8`, `-8`, `8/m`, `822`, `8mm`, `-82m`, `8/mmm`, `12`, `-12`, `12/m`, `1222`, `12mm`, `-122m`, `12/mmm`: [02-26. Octagonal and dodecagonal point groups](crystod-group.md#02-26-octagonal-and-dodecagonal-point-groups---point-group-8--12mmm); `--isotropy`: [02-29. Isotropy subgroups of the axial point groups with a principal axis of order 7 to 18](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy); `--correlate` and `--coset`: [02-35. Correlations and cosets of the octagonal and dodecagonal point groups](crystod-group.md#02-35-correlations-and-cosets-of-the-octagonal-and-dodecagonal-point-groups---correlate---coset)
+
+For a principal axis of order $n = 8$ or $n = 12$ there are seven finite
+point groups each: $C_n$, $S_n$, $C_{nh}$, $D_n$, $C_{nv}$, $D_{(n/2)d}$ and
+$D_{nh}$, written `8`, `-8`, `8/m`, `822`, `8mm`, `-82m`, `8/mmm` (C8, S8,
+C8h, D8, C8v, D4d, D8h) and `12`, `-12`, `12/m`, `1222`, `12mm`, `-122m`,
+`12/mmm` (C12, S12, C12h, D12, C12v, D6d, D12h) in Hermann-Mauguin notation
+(the general rule for an axis of even order n: n, -n, n/m, n22, nmm, -n2m,
+n/mmm). CrystOD builds them in the exact engine of the two previous
+subsections with the axis order n as a parameter: an element is a rotation
+about z by a multiple of $360^\circ/n$, possibly followed by $C_{2x}$ and by
+the inversion, and its lift to SU(2) is taken modulo $720^\circ$; these
+elements form the double group of n/mmm (order 64 for n = 8, 96 for n = 12),
+which contains the double groups of the seven groups of the family. The
+arithmetic is exact in $\mathbb{Q}(\sqrt 2)$ and $\mathbb{Q}(\sqrt 3)$ for the
+single-valued characters and in $a + b\sqrt{2 + c}$ over these fields,
+$c = 2\cos(2\pi/n)$, for the double groups (`crystod/axial_fields.py`). This
+subsection gives the formulas behind section 02-26; where a statement is that
+of the decagonal point groups with 10 replaced by n, it is only named.
+
+#### Setting, generators and classes of the n-fold groups
+
+The n-fold axis is along z (a convention of CrystOD), with
+
+$$
+C_n = \begin{pmatrix} \cos\frac{2\pi}{n} & -\sin\frac{2\pi}{n} & 0 \\ \sin\frac{2\pi}{n} & \cos\frac{2\pi}{n} & 0 \\ 0 & 0 & 1 \end{pmatrix}, \qquad
+C_{2x} = \operatorname{diag}(1, -1, -1), \qquad
+\sigma_y = \operatorname{diag}(1, -1, 1), \qquad i = -1 :
+$$
+
+| group (n = 8) | group (n = 12) | Schoenflies | generators | order |
+|---|---|---|---|---|
+| `8` | `12` | $C_n$ | $C_n$ | n |
+| `-8` | `-12` | $S_n$ | $i\,C_n$ | n |
+| `8/m` | `12/m` | $C_{nh} = C_n \times \{E, i\}$ | $C_n$, $i$ | 2n |
+| `822` | `1222` | $D_n$ | $C_n$, $C_{2x}$ | 2n |
+| `8mm` | `12mm` | $C_{nv}$ | $C_n$, $\sigma_y$ | 2n |
+| `-82m` | `-122m` | $D_{(n/2)d}$ | $i\,C_n$, $C_{2x}$ | 2n |
+| `8/mmm` | `12/mmm` | $D_{nh} = D_n \times \{E, i\}$ | $C_n$, $C_{2x}$, $i$ | 4n |
+
+The rotation $C_n^m C_{2x}$ is the twofold rotation about the axis in the xy
+plane at the azimuth $\varphi = m \cdot 180^\circ/n$, and conjugation by
+$C_n$ turns it by $360^\circ/n$, so the n in-plane axes of $D_n$ fall into
+the classes C2' ($m$ even: $\varphi = 0^\circ, 45^\circ, 90^\circ, 135^\circ$
+for n = 8, $0^\circ, 30^\circ, \ldots, 150^\circ$ for n = 12) and C2'' ($m$
+odd). Both x ($m = 0$) and y ($m = n/2$, even) are C2' axes. The mirror
+$i\,C_2(\varphi)$ contains the direction $\varphi + 90^\circ = \varphi +
+(n/2) \cdot 180^\circ/n$, and $n/2$ is even, so a mirror keeps the class of
+its axis:
+
+$$
+i\, C_2' = \sigma_v, \qquad i\, C_2'' = \sigma_d \qquad (n = 8, 12),
+$$
+
+the reverse of n = 10, where $n/2 = 5$ is odd. With $i = \sigma_h C_2$,
+
+$$
+i\, C(\varphi) = \sigma_h\, C(\varphi + \pi), \qquad S(\theta) = \sigma_h C(\theta) ,
+$$
+
+and an improper class is named by the angle of its rotoreflection: S8, S4,
+S8^3 ($\pm 45^\circ$, $\pm 90^\circ$, $\pm 135^\circ$) and S12, S6, S4, S3,
+S12^5 ($\pm 30^\circ$, ..., $\pm 150^\circ$). Hence
+
+$$
+i\, C_8^{\pm1} \in S_8^3, \quad i\, C_4^{\pm1} \in S_4, \quad i\, C_8^{\pm3} \in S_8 ; \qquad
+i\, C_{12}^{\pm1} \in S_{12}^5, \quad i\, C_6^{\pm1} \in S_3, \quad i\, C_4^{\pm1} \in S_4, \quad
+i\, C_3^{\pm1} \in S_6, \quad i\, C_{12}^{\pm5} \in S_{12}, \qquad i\, C_2 = \sigma_h .
+$$
+
+The classes of D8h are E, C8, C4, C8^3 (two elements each, the rotations by
+$\pm 45^\circ$, $\pm 90^\circ$, $\pm 135^\circ$), C2 (one), C2' and C2'' (four
+each), and their products with $i$: i, S8^3, S4, S8, sgh, sgv, sgd; those of
+D12h are E, C12, C6, C4, C3, C12^5 (two elements each), C2 (one), C2' and C2''
+(six each) and their products with $i$. In the cyclic groups a column holds the class of g together
+with that of $g^{-1}$.
+
+#### The groups -8, -82m, -12 and -122m
+
+Let $S = \sigma_h C_n$. Since $i\,C_n = \sigma_h C_n^{1+n/2} = S^{1+n/2}$
+and $1 + n/2$ (5 or 7) is prime to n, $i\,C_n$ and S generate the same cyclic
+group of order n, and
+
+$$
+S^m = \begin{cases} C_n^m & m \text{ even} \\ \sigma_h C_n^m & m \text{ odd} . \end{cases}
+$$
+
+The inversion $\sigma_h C_n^{n/2}$ and $\sigma_h$ itself would need an odd
+power $n/2$ or the power 0; $n/2$ is even, so neither belongs to the group.
+-8 and -12 therefore contain no inversion and no horizontal mirror plane, a
+type that no pentagonal or decagonal point group has (-5 contains the
+inversion, -10 the plane $\sigma_h$). The classes of -8 are the powers S8
+($S^{\pm1}$), C4 ($S^{\pm2}$), S8^3 ($S^{\pm3}$) and C2 ($S^4$); those of -12
+are S12, C6, S4, C3, S12^5 and C2. -82m and -122m add $C_{2x}$: the n/2
+twofold axes C2' and the n/2 mirror planes $S^m C_{2x}$ ($m$ odd), which are
+$i\,C_2''$, the planes sgd. As abstract groups -8 is the cyclic group of
+order 8 and -82m the dihedral group of order 16, with the rows named by the
+powers of S:
+
+$$
+\chi_{A}(S^m) = 1, \qquad \chi_{B}(S^m) = (-1)^m, \qquad
+\chi_{E_k}(S^m) = 2\cos\frac{2\pi k m}{n} .
+$$
+
+S acts on $u = x + iy$ and z as $C_n$ followed by $z \to -z$, so a function
+$u^a \bar u^b z^c$ carries the index
+
+$$
+k_S = (a - b) + \tfrac{n}{2}\, c \pmod n :
+$$
+
+z ($k_S = n/2$) is B (B2 in -82m and -122m), (x, y) is E1, (xz, yz)
+($k_S = 1 + n/2$) is E3 in -8 and -82m and E5 in -12 and -122m, and
+$(x^2 - y^2, xy)$ is E2. These are the names of the published tables of S8,
+D4d, S12 and D6d.
+
+#### Single-valued characters of the n-fold groups
+
+As for the decagonal point groups, the rotations about z act on $x \pm iy$
+with the phases $\varepsilon^{\pm m}$, $\varepsilon = e^{2\pi i/n}$, and
+
+$$
+\chi_{E_k}(C_n^m) = 2\cos\frac{2\pi k m}{n} : \qquad
+2\cos 45^\circ = \sqrt 2,\quad 2\cos 90^\circ = 0,\quad 2\cos 135^\circ = -\sqrt 2 ;
+\qquad
+2\cos 30^\circ = \sqrt 3,\quad 2\cos 60^\circ = 1,\quad 2\cos 120^\circ = -1,\quad 2\cos 150^\circ = -\sqrt 3 ,
+$$
+
+so every single-valued character lies in $\mathbb{Q}(\sqrt 2)$ (n = 8) or
+$\mathbb{Q}(\sqrt 3)$ (n = 12). $k = n/2$ gives the B rows,
+$\chi_B(C_n^m) = (-1)^m$, with $\chi_B(C_2'') = -\chi_B(C_2')$ as for
+n = 10. Unlike n = 10, $C_2 = C_n^{n/2}$ has $\chi_B(C_2) = (-1)^{n/2} = +1$,
+so $\chi_{B_{1g}}(\sigma_h) = \chi_{B_{1g}}(i\, C_2) = +1$ in 8/mmm and 12/mmm.
+The row orthogonality is exact: for E1 of 822, $\sum_g |\chi(g)|^2 = 4 +
+2 \cdot 2 + 0 + 2 \cdot 2 + 4 = 16$.
+
+#### Double groups and the nested square roots
+
+On the lift of $C_n^m$ the double-valued row $E_j$ ($j = \tfrac12, \ldots,
+\tfrac{n-1}{2}$) has
+
+$$
+\chi_{E_j}(\bar C_n^m) = 2\cos\frac{2\pi j m}{n}, \qquad
+2\cos\frac{\pi}{8} = \sqrt{2+\sqrt2}, \quad 2\cos\frac{3\pi}{8} = \sqrt{2-\sqrt2}, \qquad
+2\cos\frac{\pi}{12} = \sqrt{2+\sqrt3}, \quad 2\cos\frac{5\pi}{12} = \sqrt{2-\sqrt3},
+$$
+
+from $4\cos^2(\theta/2) = 2 + 2\cos\theta$. On C8 the rows E1/2, E3/2, E5/2,
+E7/2 have $\sqrt{2+\sqrt2}$, $\sqrt{2-\sqrt2}$, $-\sqrt{2-\sqrt2}$,
+$-\sqrt{2+\sqrt2}$; on C12 the rows E1/2 ... E11/2 have $\sqrt{2+\sqrt3}$,
+$\sqrt2$, $\sqrt{2-\sqrt3}$ and their negatives in reverse order, where
+
+$$
+\sqrt 2 = \sqrt{2+\sqrt3} - \sqrt{2-\sqrt3}
+$$
+
+(square both sides) is printed `sqrt(2)`. The double group of $D_n$ has order
+4n, and the $n/2$ rows of dimension 2 account for its 2n new elements
+($(n/2) \cdot 2^2 = 2n$). In $C_n$ the phases $e^{\pm 2\pi i j m/n}$ are
+complex for every half-integer j, because $2j$ is odd and n even, so every
+double-valued row of 8, -8, 8/m, 12, -12 and 12/m is a pair. An improper
+operation acts on the spin through its proper part, the inversion as the
+identity. The proper part of $S = \sigma_h C_n = i\, C(2\pi/n + \pi)$ is the
+rotation by $(1 + n/2) \cdot 2\pi/n$, and $S \mapsto C_n^{1+n/2}$ is an
+isomorphism of the cyclic part onto $C_n$. A single-valued row $E_k$ of the
+S-type group (named by the powers of S) is therefore, as a representation of
+the rotations, the row $E_{k'}$ with
+
+$$
+k' \equiv (1 + \tfrac{n}{2})\, k \pmod n , \qquad
+k' = k \ (k \text{ even}), \qquad k' \equiv \tfrac{n}{2} - k \ (k \text{ odd, folded}),
+$$
+
+and $E_k \otimes D^{(1/2)} = E_{k' - 1/2} \oplus E_{k' + 1/2}$: E1 of -82m gives
+E5/2 + E7/2 and E3 gives E1/2 + E3/2, while in 822 E1 gives E1/2 + E3/2 and
+E3 gives E5/2 + E7/2. In the same way a J multiplet of parity u, on which the
+odd powers of S act with an extra sign $(-1)^m = e^{-i (n/2)(1 + n/2) 2\pi m/n}$,
+has its $m_J$ shifted by $n/2$: J = 5/2 in -82m gives E1/2 + E3/2 + E5/2,
+J = 5/2u gives E3/2 + E5/2 + E7/2.
+
+#### Basis functions, shells and J multiplets: k mod n and m mod n
+
+The rules of the decagonal point groups hold with 10 replaced by n: a
+function $u^a \bar u^b z^c$ belongs to A for $k = a - b \equiv 0$, to $E_k$ for
+$k \equiv \pm 1, \ldots, \pm(n/2 - 1)$ and to B for $k \equiv n/2 \pmod n$
+($k_S$ of the previous paragraph in -8, -82m, -12, -122m). The first B
+functions are $\mathrm{Re}\,(x+iy)^{n/2}$ and $\mathrm{Im}\,(x+iy)^{n/2}$:
+$x^4 - 6x^2y^2 + y^4$ is B1g of 8/mmm and $x^3y - xy^3$ B2g (4th order), and
+$x^6 - 15x^4y^2 + 15x^2y^4 - y^6$ and $3x^5y - 10x^3y^3 + 3xy^5$ are B1g and
+B2g of 12/mmm (6th order); A2 of 8mm and 12mm needs $\mathrm{Im}\,(x+iy)^n$.
+The component m of the l shell goes to the row with $k = |m| \bmod n$ folded to
+$0, \ldots, n/2$ (in the S-type groups $|m| + (n/2)(l + m)$), with the parity
+$(-1)^l$; the products follow
+
+$$
+E_a \otimes E_b = E_{|a-b|} \oplus E_{a+b}, \qquad
+E_0 \to A_1 \oplus A_2, \quad E_{n/2} \to B_1 \oplus B_2, \quad
+E_k \to E_{n-k}\ (k > n/2) ,
+$$
+
+and a J multiplet splits by $m_J \bmod n$ into the rows $E_j$ with
+$j \equiv \pm m_J$ folded to $\tfrac12, \ldots, \tfrac{n-1}{2}$: J = 15/2
+gives every row twice in 822 and $E_{1/2} + E_{3/2} + E_{5/2} + E_{7/2} +
+2E_{9/2} + 2E_{11/2}$ in 1222. A crystal-field harmonic $B_k^q$ is invariant
+under $C_n$ only for $q \equiv 0 \pmod n$, so up to rank 6 every one of the
+fourteen groups has one parameter of rank 2, 4 and 6 each, the zonal term
+$q = 0$; for the S-type groups see the next paragraph with $\epsilon = (-1)^k$.
+
+#### Tensors up to rank 6
+
+A tensor of rank r decomposes into parts of angular momentum $l \le r$ with
+the inversion sign $\epsilon = (-1)^r$ (polar) or $-(-1)^r$ (axial). The
+component m of such a part acts under a rotation $C(\phi)$ about z as
+$e^{-im\phi}$, under $i$ as $\epsilon$ and under $\sigma_h = i\,C_2$ as
+$\epsilon (-1)^m$. Invariance under $C_n$ requires $m \equiv 0 \pmod n$, and
+for $r \le 6 < n$ only $m = 0$ remains, which is what the group of all
+rotations about z leaves; the twofold axes in the plane and the mirror planes
+act on the $m = 0$ components by signs that do not depend on their azimuths.
+Hence for every KIND and Jahn symbol (ranks up to 6) the invariant tensors of
+8, 8/m, 822, 8mm, 8/mmm and of 12, 12/m, 1222, 12mm, 12/mmm are those of 10,
+10/m, 1022, 10mm, 10/mmm (and of $C_\infty$, $C_{\infty h}$, $D_\infty$,
+$C_{\infty v}$, $D_{\infty h}$). For $S = \sigma_h C_n$,
+
+$$
+S : \ \epsilon\, (-1)^m e^{-2\pi i m/n} = \epsilon\, e^{-i\pi m (n+2)/n}
+\quad\Rightarrow\quad
+m \equiv 0 \pmod n \ (\epsilon = +1), \qquad m \equiv \tfrac{n}{2} \pmod n \ (\epsilon = -1),
+$$
+
+since $(n + 2)/2 = 1 + n/2$ is prime to n. A part with $\epsilon = -1$ thus
+needs $|m| \ge n/2$, so $l \ge 4$ (n = 8) or $l \ge 6$ (n = 12). The polar
+vector, the piezoelectric tensor (polar, rank 3), the gyration tensor (axial,
+rank 2) and [V3] all have $\epsilon = -1$ and $l \le 3$, so -8, -82m, -12 and
+-122m have none of them although they lack the inversion, while the axial
+vector ($\epsilon = +1$, $m = 0$) survives in -8 and -12. They differ from
+8/m, 8/mmm, 12/m and 12/mmm, where the inversion removes every part with
+$\epsilon = -1$, first at rank 4 (n = 8: eV4 with $l = 4$, $m = \pm 4$: 2
+components in -8, 1 in -82m; [V5] and V5 at rank 5) and at rank 6 (n = 12:
+eV6, 2 components in -12 and 1 in -122m). The crystal-field terms of odd rank
+follow the same rule: rank 5 of -8 has the terms $q = 4$
+(`crystal_field_terms("-8", 5)`: `4c`, `4s`).
+
+#### The names of -8, -82m, -12 and -122m
+
+In the Hermann-Mauguin classification -8 and -82m have the eightfold
+rotoinversion axis $\bar 8$ and belong to the octagonal system, with the Laue
+classes 8/m and 8/mmm, and -12 and -122m to the dodecagonal one; the header of
+`--tensor` shows this system (`-82m (D4d), order 16, octagonal, Laue class
+8/mmm`). Their proper rotations are those of $C_4$ and $C_6$ ($D_4$ and
+$D_6$ in -82m and -122m), but unlike -10
+(= 5/m) they are not a smaller axis with $\sigma_h$ or $i$ added (they contain
+neither), so CrystOD names the octagonal point groups 8, -8, 8/m, 822, 8mm,
+-82m, 8/mmm and the dodecagonal point groups 12, -12, 12/m, 1222, 12mm, -122m,
+12/mmm by the order of the rotation or rotoinversion axis that the symbol
+names.
+
+#### How the statements on the n-fold groups were checked
+
+`crystod.pentagonal.self_check()` and `crystod.pentagonal_basis.self_check()`
+cover the fourteen groups with the checks of the pentagonal and decagonal
+point groups (together with them, 26 groups: about 2 s and 8 s for the
+orders 1 to 6 on an Apple M3 Ultra). Testsuite section 02-26 compares whole
+outputs of every mode byte for byte, checks the classes, rows, characters,
+basis functions, products, shells, spinor levels, J multiplets, Jahn-Teller
+modes, multiplets and tensor counts quoted in section 02-26, repeats the
+characters, the products, the shells and the double-valued levels with its
+own float64 matrices built from `math.cos` and `math.sin` (and the closed
+formula of $\chi^{(J)}$), and compares the tensor blocks of the ten groups
+with a proper n-fold axis with those of the decagonal point groups. The
+character tables of D8h, D4d, S8, D12h, D6d and S12 in Gernot Katzer's online
+collection of character tables agree with the output in the class order, the
+axes of C2', C2'', sgv and sgd, the row names, B1 and B2, all 724 characters
+(the decimals 1.4142 and 1.7320 read as $\sqrt2$ and $\sqrt3$) and the 288
+polynomial basis functions up to degree 6 (section 02-26, dropdown
+"Comparison with the published tables"); the tables of C8, C8h, D8, C8v, C12,
+C12h, D12 and C12v were not compared. International Tables for
+Crystallography, Volume A, could not be read, so the Hermann-Mauguin symbols
+follow the general rule; no printed double-group table of these groups was
+found.
+
+### Axial point groups with a principal axis of order 7 to 18
+
+*Command:* `crystod-group --table --point-group PG` for PG = `7`, `-7`, `-14`, `72`, `7m`, `-7m`, `-14m2`, ..., `18`, `-36`, `18/m`, `1822`, `18mm`, `-362m`, `18/mmm` and `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`: [02-27. Axial point groups with a principal axis of order 7 to 18](crystod-group.md#02-27-axial-point-groups-with-a-principal-axis-of-order-7-to-18---table---point-group-7--18mmm)
+
+A finite point group with one principal rotation axis of order n and no
+other axis of order above 2 is one of seven axial groups: $C_n$, $S_{2n}$,
+$C_{nh}$, $D_n$, $C_{nv}$, $D_{nd}$ and $D_{nh}$. CrystOD has had them for
+n = 5, 10, 8 and 12 (the 26 groups of the three previous subsections, without
+$D_{8d}$, $D_{10d}$, $D_{12d}$ and their cyclic parts $S_{16}$, $S_{20}$,
+$S_{24}$). `--table` now prints the character tables of all seven for
+n = 7, 9, 11, 13, 14, 15, 16, 17 and 18 and of the six groups $S_{2n}$ and
+$D_{nd}$ of n = 8, 10 and 12, 69 groups in all, from the closed formulas
+below. The module `crystod/axial_tables.py` (standard library only) holds
+every character exactly, as $\cos 2\pi t$ or $2\cos 2\pi t$ with the
+rational number t stored as a fraction, and its `self_check()` builds each group from exact $3 \times 3$ matrices and checks
+the classes and the orthogonality of the rows in exact arithmetic.
+
+#### The seven groups of an n-fold axis
+
+With the axis along z, $C_n$ the rotation by $2\pi/n$, $C_{2x}$ the twofold
+rotation about x and $\sigma_h$ the xy plane (the matrices of the previous
+subsection with n general), the groups and their generators are
+
+| group | Hermann-Mauguin (n odd) | Hermann-Mauguin (n even) | generators | order |
+|---|---|---|---|---|
+| $C_n$ | `n` | `n` | $C_n$ | n |
+| $S_{2n}$ | `-n` | `-(2n)` | $S = \sigma_h C_{2n}$ | 2n |
+| $C_{nh} = C_n \times \{E, \sigma_h\}$ | `-(2n)` | `n/m` | $C_n$, $\sigma_h$ | 2n |
+| $D_n$ | `n2` | `n22` | $C_n$, $C_{2x}$ | 2n |
+| $C_{nv}$ | `nm` | `nmm` | $C_n$, $\sigma_y$ | 2n |
+| $D_{nd}$ | `-nm` | `-(2n)2m` | $S$, $C_{2x}$ | 4n |
+| $D_{nh} = D_n \times \{E, \sigma_h\}$ | `-(2n)m2` | `n/mmm` | $C_n$, $C_{2x}$, $\sigma_h$ | 4n |
+
+$S_{2n}$ is, for every n, the cyclic group of the rotoreflection
+$S = \sigma_h C_{2n}$, with
+
+$$
+S^m = \begin{cases} C_{2n}^m & m \text{ even} \\ \sigma_h\, C_{2n}^m & m \text{ odd} , \end{cases}
+\qquad S^n = \sigma_h C_2 = i \ \ (n \text{ odd}) .
+$$
+
+For odd n, $S^n$ is the inversion, so $S_{2n} = C_n \times \{E, i\}$ and
+$D_{nd} = D_n \times \{E, i\}$, the groups `-n` and `-nm` with g and u rows
+(`-7` = $C_{7i}$). For even n neither $i$ nor $\sigma_h$ is a power of S, and
+the rows are named by the powers of S. (The rotoinversion $i\,C_{2n}$
+generates $S_{2n}$ only for even n; for odd n it generates $C_{nh}$, as
+`-6` = $C_{3h}$.)
+
+#### Class names
+
+With $i = \sigma_h C_2$,
+
+$$
+i\, C(\varphi) = \sigma_h\, C(\varphi + \pi) ,
+$$
+
+so every improper operation about z is a rotoreflection $\sigma_h C(\varphi)$.
+A rotation by $\varphi = 2\pi p/q$ ($p/q$ in lowest terms,
+$0 < p/q \le 1/2$) is the class `Cq^p`; a rotoreflection $\sigma_h C(\varphi)$
+with $\varphi = 2\pi p/q$ is `Sq^p` for odd p and `Sq^(q-p)` for even p, a
+name that holds for $\varphi$ and $-\varphi$; $\sigma_h C(0)$ is `sgh` and
+$\sigma_h C(\pi)$ is `i`. In $D_n$ the n twofold axes $C_n^m C_{2x}$ in the
+plane form one class C2' for odd n and two classes C2' (the one with x) and
+C2'' for even n; a mirror plane is sgv when it contains a C2' direction and
+sgd otherwise (in $C_{nv}$, sgv is the class of the plane that contains x).
+
+#### Characters
+
+The rotations about z act on $x \pm iy$ with the phases
+$\varepsilon^{\pm m}$, $\varepsilon = e^{2\pi i/n}$, so
+
+$$
+\chi_{A}(C_n^m) = 1, \qquad \chi_{B}(C_n^m) = (-1)^m \ \ (n \text{ even}), \qquad
+\chi_{E_k}(C_n^m) = 2\cos\frac{2\pi k m}{n}, \quad k = 1, \ldots, \left\lceil \tfrac{n}{2} \right\rceil - 1 .
+$$
+
+In $D_n$ and $C_{nv}$ the rows $E_k$ are real irreps of dimension 2, zero on
+the twofold axes and mirror planes, and A and B split into $A_1$, $A_2$
+($B_1$, $B_2$) by the sign on C2' or sgv. In $C_n$ each $E_k$ is the pair of
+complex-conjugate irreps $\varepsilon^{\pm km}$, one row. The groups with
+$\{E, i\}$ or $\{E, \sigma_h\}$ as a direct factor have the rows of $C_n$
+or $D_n$ twice, with
+
+$$
+\chi_{\Gamma_g}(i\, g) = \chi_\Gamma(g), \quad \chi_{\Gamma_u}(i\, g) = -\chi_\Gamma(g); \qquad
+\chi_{\Gamma'}(\sigma_h\, g) = \chi_\Gamma(g), \quad \chi_{\Gamma''}(\sigma_h\, g) = -\chi_\Gamma(g) .
+$$
+
+In $S_{2n}$ and $D_{nd}$ of even n the rows follow the powers of S:
+
+$$
+\chi_{A}(S^m) = 1, \qquad \chi_{B}(S^m) = (-1)^m, \qquad
+\chi_{E_k}(S^m) = 2\cos\frac{\pi k m}{n}, \quad k = 1, \ldots, n - 1 .
+$$
+
+Every printed value is therefore an integer or a value
+$\pm 2\cos(2\pi k/M)$, and it is real: in $C_n$, $S_{2n}$ and $C_{nh}$ a
+column holds a class together with the class of the inverses and a pair row
+the sum $\varepsilon^{km} + \varepsilon^{-km}$ of the two complex-conjugate
+characters.
+
+#### The symbols ck
+
+CrystOD writes a character as an integer, with the spellings it already uses
+for the values that have one,
+
+$$
+2\cos\frac{\pi}{5} = \tau, \quad 2\cos\frac{2\pi}{5} = \tau - 1, \quad
+2\cos\frac{\pi}{4} = \sqrt 2, \quad 2\cos\frac{\pi}{6} = \sqrt 3 , \qquad
+\tau = \frac{1 + \sqrt 5}{2},
+$$
+
+and otherwise as $\pm c_k$ with
+
+$$
+c_k = 2\cos\frac{2\pi k}{M}, \qquad
+1 \le k \le \tfrac{M-1}{2} \ (M \text{ odd}), \qquad 1 \le k < \tfrac{M}{4} \ (M \text{ even}),
+$$
+
+where M is the smallest positive integer for which every value of the table
+that needs a symbol is one of the $\pm c_k$. Because
+$2\cos(\pi - \theta) = -2\cos\theta$, the values $2\cos(2\pi k/n)$ of an even
+n with n/2 odd are $\pm c_k$ of $M = n/2$: the tables of 14 use $c_1, c_2,
+c_3$ of $M = 7$ ($2\cos(\pi/7) = -c_3$) and those of 18 the symbols of
+$M = 9$. The S-type groups of even n need $M = 2n$ (`-16`:
+$c_1 = 2\cos(\pi/8)$, $c_3 = 2\cos(3\pi/8)$, and $c_2 = \sqrt 2$ keeps its
+spelling). The legend under a table lists the symbols that occur with their
+values to five decimals; integers are never written as symbols, so the indices
+may have gaps ($2\cos(2\pi \cdot 3/9) = -1$: 18/mmm has $c_1$, $c_2$, $c_4$).
+
+The exactness has a visible structure. The row $E_k$ on $C_n^m$ is
+$c_{km \bmod n}$ folded into the range of k, so the rows of one group are
+permutations of the same symbols: in 72 the row E2 has $c_2, c_4 = c_3,
+c_6 = c_1$ on $C_7, C_7^2, C_7^3$, and
+
+$$
+c_1 + c_2 + c_3 = 2\sum_{k=1}^{3} \cos\frac{2\pi k}{7} = -1
+$$
+
+is the orthogonality of E1 to A1. The number $2\cos(2\pi/M)$ has the degree
+$\varphi(M)/2$ over the rationals ($\varphi$ is Euler's function), and by
+Gauss's theorem on the regular polygons it can be written with nested square
+roots only when that degree is a power of 2. For M = 7, 9, 11 and 13 (the
+groups of n = 7, 9, 11, 13, 14 and 18) the degrees 3, 3, 5 and 6 are not, so
+these tables cannot be written with square roots at all; for M = 15, 16, 17
+(degrees 4, 4, 8) nested square roots exist but are long. CrystOD prints the
+symbols in every case and keeps the square roots for $\sqrt 2$, $\sqrt 3$
+and $\tau$.
+
+#### Products, shells and double groups
+
+*Command:* `crystod-group --product`, `--jahn-teller`, `--decompose`, `--ligand-field ORB [--spinor]` and `--table --spinor` with the same PG: [02-37](crystod-group.md#02-37-character-modes-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---product---jahn-teller---decompose---ligand-field---table---spinor)
+
+The other character modes use the same numbers. From
+$2\cos a \cdot 2\cos b = 2\cos(a + b) + 2\cos(a - b)$ the product of two
+two-dimensional rows of $D_n$ is
+
+$$
+E_a \otimes E_b = E_{a+b} \oplus E_{|a-b|} ,
+$$
+
+an index k above n/2 read as n - k, $E_0$ as $A_1 \oplus A_2$ and $E_{n/2}$
+(n even) as $B_1 \oplus B_2$; in 72, $E_1 \otimes E_2 = E_1 \oplus E_3$
+and $E_3 \otimes E_3 = A_1 \oplus A_2 \oplus E_1$. A shell l has on a rotation
+by $\theta$ the character
+$\chi_l(\theta) = 1 + 2\cos\theta + \dots + 2\cos l\theta$, a sum of the
+same symbols, and on $\sigma_h C(\varphi) = i\,C(\varphi + \pi)$ the value
+$(-1)^l \chi_l(\varphi + \pi)$. In the double group the spin feels only the
+proper part $\det(g)\,g$ of an operation; a double-valued row $E_j$ (j a
+half-integer) has on the lift of a rotation by $\theta$ about z
+
+$$
+\chi_{E_j} = 2\cos j\theta , \qquad -\pi < \theta \le \pi \ \text{for the column } X,
+\qquad \chi_{E_j}(-X) = -\chi_{E_j}(X) ,
+$$
+
+and 0 where the proper part is a rotation by $\pi$. Its values need the half
+angles and so their own modulus M (M = 28 for the double group of -14m2,
+$c_1 = 2\cos(\pi/14)$). Which rows occur in each of the seven kinds of group
+follows from the rotation group that the proper parts form, $C_n$, $D_n$,
+$C_{2n}$ or $D_{2n}$, with g and u when the group has the inversion; the
+table of the rows and the derivation are in
+[02-37-B](crystod-group.md#02-37-b-double-groups---table---spinor).
+
+#### Subgroups: correlations and cosets
+
+*Command:* `crystod-group --correlate --point-group PG --subgroup H [--spinor]` and `--coset --point-group PG --subgroup H` with the same PG: [02-38](crystod-group.md#02-38-correlations-and-cosets-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---correlate---coset)
+
+A subgroup H whose principal axis has the order n' = n/d holds
+$C_{n'} = C_n^d$, on which the row $E_k$ of G has
+$2\cos(2\pi k d m / n) = 2\cos(2\pi k m / n')$: k is folded modulo n' into
+the row $E_{k'}$ of H, $k' \equiv \pm k \pmod{n'}$, and $k' = 0$ or $n'/2$
+gives two one-dimensional rows (18/mmm to 6/mmm: $E_3 \to B_1 \oplus B_2$,
+$E_6 \to A_1 \oplus A_2$). The double-valued rows $E_j$ fold in the same way.
+Which class of in-plane axes or mirrors of G a subgroup holds decides its
+one-dimensional rows, and a subgroup type can occur in up to four
+inequivalent orientations (mm2 in 16/mmm); the derivations, the orientation labels and the
+rule for the number of orientations are in
+[02-38-A](crystod-group.md#02-38-a-orientation-labels) and
+[02-38-B](crystod-group.md#02-38-b-why-the-rows-split-the-restriction-of-2cos2-pi-k-m--n).
+
+#### Property tensors and terms
+
+*Command:* `crystod-group --tensor KIND --point-group PG` and `--multiplet CONFIG --point-group PG [--orbital s|p|d|f]` with the same PG: [02-39](crystod-group.md#02-39-property-tensors-and-multi-electron-terms-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---tensor---multiplet)
+
+In the circular basis $e_\pm = x \pm i y$, $e_0 = z$ a component of a
+rank-r tensor carries the azimuthal number $m$, the number of $e_+$ minus
+the number of $e_-$ indices, with $|m| \le r$. The rotation $C_n$
+multiplies it by $e^{2\pi i m / n}$, so it survives only if
+$m \equiv 0 \pmod n$; for $r \le 6 < 7 \le n$ only $m = 0$ is left,
+the condition of the full rotation group about z. Every tensor of rank at
+most 6 of one of these groups therefore has the form of its cylindrical
+limit group: $C_\infty$ for $C_n$, $C_{\infty h}$ for $C_{nh}$ and
+$S_{2n}$, $D_\infty$ for $D_n$, $C_{\infty v}$ for $C_{nv}$ and
+$D_{\infty h}$ for $D_{nh}$ and $D_{nd}$ (the generator
+$S = \sigma_h C_{2n}$ of an $S_{2n}$ axis leaves a component with azimuthal
+number $m$ and parity $p = \pm 1$ under $\sigma_h$ invariant if and only if
+$m \equiv 0 \pmod{2n}$ with $p = +1$ or $m \equiv n \pmod{2n}$ with
+$p = -1$; for $|m| \le 6 < n$ this leaves $m = 0$ with $p = +1$, the
+condition of $C_{\infty h}$). The terms of a configuration come from
+the exterior powers of the shell representation R:
+
+$$
+\chi_{\Lambda^2 R}(g) = \tfrac{1}{2}\left[\chi_R(g)^2 - \chi_R(g^2)\right] ,
+$$
+
+and the multiplicity of a spin S in $\Gamma$ is that of $M_S = S$ minus that
+of $M_S = S + 1$; the derivations, the counts and the checks are in
+[02-39-A](crystod-group.md#02-39-a-why-every-form-is-that-of-a-cylindrical-limit-group) and
+[02-39-C](crystod-group.md#02-39-c-terms-from-the-exterior-powers).
+
+#### Basis functions
+
+*Command:* `crystod-group --generate-basis [--order N ...] --point-group PG` and `--basis FUNC [FUNC ...] --point-group PG` with the same PG: [02-40](crystod-group.md#02-40-basis-functions-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---basis---generate-basis)
+
+With $w = x + iy$ the polynomials
+$(x^2+y^2)^b z^c\,\mathrm{Re}\,w^k$ and $(x^2+y^2)^b z^c\,\mathrm{Im}\,w^k$
+have integer coefficients and are a basis of the polynomials of degree
+$k + 2b + c$. Every operation of these groups multiplies $w^k$ by a phase,
+maps $w$ to $\bar w$, or changes the sign of z, so each of them, or each
+pair (Re, Im) of the same k, b and c, lies in one row: the row follows from
+$k \bmod n$ (from $(k + nc) \bmod 2n$ in $S_{2n}$ and $D_{nd}$ of even n),
+the parity of c (and that of $k + c$ in $S_{2n}$ and $D_{nd}$ of odd n,
+which contain the inversion) and the type Re or Im. The last row to appear in a group has
+the degree $n + 1$ at most, 19 for A1u of 18/mmm and A2 of -362m, and the
+character of the polynomials of degree d on an operation with the
+eigenvalues $e^{\pm i\theta}$ and $s$ is
+
+$$
+\chi_d = \sum_{m=0}^{d} s^{\,d-m}\left(\left\lfloor\frac{d-m}{2}\right\rfloor + 1\right) T_m ,
+\qquad T_0 = 1,\quad T_m = 2\cos m\theta ;
+$$
+
+the row rule, the first occurrences, a worked example and the closed
+spaces of `--basis` are in
+[02-40-A](crystod-group.md#02-40-a-the-functions-and-the-row-of-a-function) to
+[02-40-D](crystod-group.md#02-40-d-closed-spaces---basis-and-rational-coefficients).
+
+#### How the statements were checked
+
+`crystod.axial_tables.self_check()` (about 2 s on an Apple M3 Ultra) builds
+every one of the 69 groups and the 26 axial groups of the previous
+subsections from exact $3 \times 3$ matrices with entries in
+$\mathbb{Z}[\tfrac12][x]/(x^{2n} + 1)$, and checks for each printed column
+that it is one conjugacy class (a class with its inverse in a cyclic group)
+with the printed size and the printed name, that the class sizes add up to
+the order, that the rows are orthonormal with the weights of the pair rows,
+that the squared dimensions add up to the order and that the number of rows
+(a pair counted twice) equals the number of classes. From the same rules the
+module regenerates the 26 tables of the engine of the previous subsections,
+and testsuite section 02-27 compares them with `--table` byte for byte. The
+formulas above were checked against the printed tables of the 69 groups in
+float64 (11218 entries of the rotation and rotoreflection columns, no
+difference above $10^{-9}$; every legend value against
+$2\cos(2\pi k/M)$). No printed table of these groups was compared: the
+groups with n = 7, 9, 11, 13 ... appear in few published collections, and
+none was read for this section.
+
+### Isotropy subgroups and invariants of the point groups with a fivefold axis (`crystod-group --isotropy`)
+
+*Command:* `crystod-group --isotropy --point-group PG --irrep IR [--invariants [--degree N]]` for PG = `235`, `m-3-5`, `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2`, `10`, `10/m`, `1022`, `10mm`, `10/mmm`: [02-12. Isotropy subgroups of the point groups with a fivefold axis](crystod-group.md#02-12-isotropy-subgroups-of-the-point-groups-with-a-fivefold-axis---isotropy)
+
+An order parameter of one irrep $\Gamma$ of a point group $G$ is a vector
+$\boldsymbol\eta = \sum_i \eta_i f_i$ on the partner functions $f_1, \dots,
+f_d$ of $\Gamma$, which transform as $P_g f_j = \sum_i f_i D_{ij}(g)$ with
+$(P_g f)(\mathbf r) = f(g^{-1}\mathbf r)$; the components transform as
+$\boldsymbol\eta \mapsto D(g)\boldsymbol\eta$.
+
+#### Fixed spaces and the isotropy condition
+
+The **fixed space** of a subgroup $H \subseteq G$ is
+
+$$
+\mathrm{Fix}(H) = \{\boldsymbol\eta : D(h)\boldsymbol\eta = \boldsymbol\eta
+\ \text{for all}\ h \in H\} = \bigcap_{h \in H} \ker\bigl(D(h) - 1\bigr),
+$$
+
+and its dimension is the multiplicity of the identity irrep of $H$ in the
+restriction of $\Gamma$:
+
+$$
+\dim \mathrm{Fix}(H) = \frac{1}{|H|} \sum_{h \in H} \chi_\Gamma(h) .
+$$
+
+The stabiliser $G_{\boldsymbol\eta} = \{g : D(g)\boldsymbol\eta =
+\boldsymbol\eta\}$ of a direction is its **isotropy subgroup**. $H$ is the
+isotropy subgroup of the general vector of its fixed space exactly when
+
+$$
+\mathrm{Fix}(H) \neq 0 \quad\text{and}\quad
+\dim \mathrm{Fix}(K) < \dim \mathrm{Fix}(H)\ \text{for every subgroup}\ K \supsetneq H ,
+$$
+
+since a larger group with the same fixed space would fix the same vectors.
+The directions of one conjugacy class of isotropy subgroups are equivalent
+under $G$: the orbit of a general vector of $\mathrm{Fix}(H)$ has $|G|/|H|$
+members, the number of domains (the `index` column). The isotropy subgroup of
+a general vector of the whole space is the kernel $\{g : D(g) = 1\}$, the last
+row of every table.
+
+`--isotropy` runs over every subgroup of $G$ (found from the elements and
+grouped into conjugacy classes, as for `--correlate`), computes the fixed
+spaces exactly in $\mathbb Q(\sqrt 5)$ (in $\mathbb Q(\sqrt 5,
+\sqrt{2+\tau})$ for the matrices of the pentagonal and decagonal point groups), keeps the
+subgroups that satisfy the condition above and checks the dimension
+formula and that the stabiliser of the printed direction, with generic values
+of the parameters, is exactly the printed subgroup.
+
+#### The chain of the Hg row of I_h
+
+For $\Gamma = H_g$ of $I_h$ (the quadrupoles, $d = 5$) the characters on the
+classes E, C5, C5^2, C3, C2 are $5, 0, 0, -1, 1$, and $H_g$ is even under the
+inversion, so a subgroup $R \times \{E, i\}$ has the fixed space of its
+rotation part $R$. With the elements of $R$:
+
+$$
+\dim\mathrm{Fix}(D_{5d}) = \tfrac{1}{10}\,(5 + 4\cdot 0 + 5\cdot 1) = 1, \qquad
+\dim\mathrm{Fix}(D_{3d}) = \tfrac{1}{6}\,(5 + 2\cdot(-1) + 3\cdot 1) = 1 ,
+$$
+
+$\dim\mathrm{Fix}(D_{2h}) = \tfrac14(5 + 3) = 2$, $\dim
+\mathrm{Fix}(C_{2h}) = \tfrac12(5 + 1) = 3$ and $\dim\mathrm{Fix}(C_i) = 5$,
+and the isotropy subgroups are
+
+$$
+\bar 5 m\ (6) \;,\quad \bar 3 m\ (10) \;,\quad mmm\ (15) \;,\quad 2/m\ (30) \;,\quad \bar 1\ (60)
+$$
+
+(the index in parentheses). The two one-parameter directions are the
+quadrupoles along a fivefold and along a threefold axis: the minima of the
+$H \otimes h$ Jahn-Teller surface of C60 have one of these two symmetries,
+and they are also two of the phases of the frozen phason strain of an
+icosahedral quasicrystal, whose $G_g$ part gives $m\bar 3$ (5), $\bar 3 m$
+(10), $\bar 3$ (20), $2/m$ (30) and $\bar 1$ (60).
+
+#### The Molien function and the invariants
+
+The free energy is a polynomial $F(\boldsymbol\eta)$ with
+$F(D(g)\boldsymbol\eta) = F(\boldsymbol\eta)$ for every $g$. The number of
+independent invariants of degree $n$ is the coefficient $c_n$ of the
+**Molien function**
+
+$$
+M(t) = \frac{1}{|G|} \sum_{g \in G} \frac{1}{\det\bigl(1 - t\,D(g)\bigr)}
+     = \sum_{n \ge 0} c_n t^n ,
+$$
+
+which `--isotropy` evaluates exactly from the characters of the powers of
+every element: with $p_k(g) = \chi_\Gamma(g^k)$ the complete homogeneous
+symmetric functions of the eigenvalues follow from Newton's identities,
+
+$$
+h_0 = 1, \qquad h_n(g) = \frac{1}{n} \sum_{k=1}^{n} p_k(g)\, h_{n-k}(g), \qquad
+c_n = \frac{1}{|G|} \sum_g h_n(g) .
+$$
+
+The invariants themselves are the exact null space of $P_s - 1$ on the
+monomials of degree $n$ for the generators $s$ of $G$ (first restricted to
+the monomials fixed by the elements with a diagonal $D(g)$); its dimension
+must be $c_n$. For $T_{1u}$ of $I_h$, $M(t) = 1/[(1-t^2)(1-t^6)(1-t^{10})]$,
+so $c_2 = 1$, $c_4 = 1$ (the square of $Q_1^2 + Q_2^2 + Q_3^2$) and $c_6 = 2$:
+one new invariant at degree 6, the first anisotropic term. A cubic invariant
+($c_3 > 0$, e.g. two of them for $H_g$) forbids a continuous transition
+(the **Landau condition**); a point group has no lattice, so there is no
+Lifshitz condition.
+
+#### Isotropy subgroups of the 32 crystallographic point groups
+
+*Command:* `crystod-group --isotropy --point-group PG --irrep IR` for the 32 crystallographic point groups: [02-11. Isotropy subgroups of the crystallographic point groups](crystod-group.md#02-11-isotropy-subgroups-of-the-crystallographic-point-groups---isotropy)
+
+For a crystallographic point group $P$ the command does not enumerate the
+subgroups itself. It takes the rows of the space-group mode (`--parent`,
+section 02-03) for the reference space group of the Bethe notation, the
+symmorphic group $G = T \rtimes P$ with a primitive lattice $T$ and the
+setting of `--table` (Pm-3m for m-3m), and the Gamma-point irrep with the
+Bethe label of the row. A Gamma-point irrep is trivial on the translations,
+
+$$
+D(\{R|\mathbf t\}) = D(R) \qquad (R \in P,\ \mathbf t \in T),
+$$
+
+so an operation $\{R|\mathbf t\}$ fixes $\boldsymbol\eta$ exactly when $R$
+does, and the isotropy subgroup of a direction is
+
+$$
+G_{\boldsymbol\eta} = T \rtimes P_{\boldsymbol\eta}, \qquad
+P_{\boldsymbol\eta} = \{R \in P : D(R)\,\boldsymbol\eta = \boldsymbol\eta\} .
+$$
+
+The fixed spaces of $T \rtimes H$ and of $H$ are the same, so the condition
+for an isotropy subgroup above holds for one exactly when it holds for the
+other. Conjugation by $\{S|\mathbf u\} \in G$ sends $T \rtimes H$ to
+$T \rtimes SHS^{-1}$, so the conjugacy classes of isotropy subgroups of $G$
+and of $P$ correspond one to one, with
+
+$$
+[G : G_{\boldsymbol\eta}] = [P : P_{\boldsymbol\eta}] = \frac{|P|}{|P_{\boldsymbol\eta}|} ,
+$$
+
+and $G_{\boldsymbol\eta}$ keeps every translation of $T$, so its size (the
+ratio of the primitive cells) is 1. The `subgroup` column of the table is
+the point group $P_{\boldsymbol\eta}$; the space-group type of
+$G_{\boldsymbol\eta}$ in the last column adds how $P_{\boldsymbol\eta}$ lies
+with respect to the lattice: the mirror of a coordinate plane and a diagonal
+mirror of m-3m are both of type $m$, but give Pm and Cm.
+
+### Isotropy subgroups and invariants of the axial point groups with a principal axis of order 7 to 18 (`crystod-group --isotropy`)
+
+*Command:* `crystod-group --isotropy --point-group PG --irrep IR [--invariants [--degree N]]` for the octagonal and dodecagonal point groups `8`, ..., `12/mmm` and the 69 axial point groups `7`, ..., `18/mmm`, `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`: [02-29. Isotropy subgroups of the axial point groups with a principal axis of order 7 to 18](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
+
+The fixed spaces, the condition for an isotropy subgroup and the Molien
+function of the previous subsection hold unchanged. For an axial group
+everything reduces to the action of the group on one plane by angles that
+are rational multiples of $\pi$, so the module `crystod/axial_isotropy.py`
+needs no enumeration of subgroups: it works with the elements of the model
+of the character tables of the axial point groups (previous subsections),
+with integers and fractions only.
+
+#### The plane of $w^j z^p$
+
+An element is the triple $g = (a, f, e)$ with $a$ modulo $N = 2n$,
+$f \in \{0, 1\}$ and $e = \pm 1$,
+
+$$
+g = \begin{pmatrix} R(\alpha)\,F^f & 0 \\ 0 & e \end{pmatrix}, \qquad
+\alpha = \frac{2\pi a}{N}, \qquad
+R(\alpha) = \begin{pmatrix} \cos\alpha & -\sin\alpha \\ \sin\alpha & \cos\alpha \end{pmatrix},
+\qquad F = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix} :
+$$
+
+$(a, 0, 1)$ is the rotation by $\alpha$ about z, $(a, 0, -1)$ the
+rotoreflection $\sigma_h C(\alpha)$, $(a, 1, -1)$ the twofold axis in the xy
+plane at the azimuth $\alpha/2$ and $(a, 1, 1)$ the vertical mirror that
+contains this direction. With $w = x + iy$ the monomials
+
+$$
+u = w^j z^p \qquad (j \ge 0,\ p \in \{0, 1\})
+$$
+
+span real planes $\{\mathrm{Re}\,u, \mathrm{Im}\,u\}$. A function of such a
+plane is
+
+$$
+h = c_1\,\mathrm{Re}\,u + c_2\,\mathrm{Im}\,u = \mathrm{Re}\,(\bar c\,u),
+\qquad c = c_1 + i c_2 .
+$$
+
+For $f = 0$ the inverse $g^{-1}$ sends $w \mapsto e^{-i\alpha} w$ and
+$z \mapsto e z$, so $u(g^{-1}\mathbf r) = e^p e^{-ij\alpha}\, u(\mathbf r)$;
+for $f = 1$, $g^{-1} = F R(-\alpha)$ sends $w \mapsto e^{i\alpha}\bar w$, so
+$u(g^{-1}\mathbf r) = e^p e^{ij\alpha}\, \overline{u(\mathbf r)}$. With
+$(P_g h)(\mathbf r) = h(g^{-1}\mathbf r)$ and $\mathrm{Re}\,(c\,\bar u) =
+\mathrm{Re}\,(\bar c\, u)$ the coefficient $c$ transforms as
+
+$$
+f = 0:\ \ c \mapsto e^{i\theta(g)}\, c , \qquad
+f = 1:\ \ c \mapsto e^{i\theta(g)}\, \bar c , \qquad
+\theta(g) = j\alpha + \pi\,[\,p = 1 \text{ and } e = -1\,] ,
+$$
+
+a rotation of the plane by $\theta(g)$ for $f = 0$, and for $f = 1$ the
+reflection in the line at the angle
+
+$$
+\varphi(g) = \tfrac12\,\theta(g) \pmod \pi .
+$$
+
+Every angle is a rational multiple of $\pi$ and is held exactly as a
+fraction of a turn. When some element with $f = 0$ (a rotation or a
+rotoreflection) has $e^{i\theta} \neq \pm 1$, the plane is a real
+two-dimensional irrep with the character $2\cos\theta(g)$ for $f = 0$ and 0
+for $f = 1$. Otherwise $\mathrm{Re}\,u$ and $\mathrm{Im}\,u$ carry two
+one-dimensional representations, with the characters $\cos\theta(g)$ and
+$(-1)^f\cos\theta(g)$.
+
+#### The order parameter
+
+The order parameter of an irrep is the pair $(j, p)$ of the lowest degree
+$j + p$ whose character is the row of the table (factors $x^2 + y^2$ and
+$z^2$ are invariant and only raise the degree), within one degree the
+smaller $j$ first and $\mathrm{Re}\,u$ before $\mathrm{Im}\,u$, as
+`--generate-basis` lists them. The functions are divided by their contents,
+
+$$
+f_1 = \frac{\mathrm{Re}\,u}{k_1}, \qquad f_2 = \frac{\mathrm{Im}\,u}{k_2},
+\qquad k_1 = 1, \qquad k_2 = 2^{v_2(j)} ,
+$$
+
+since $\mathrm{Re}\,w^j$ contains $x^j$ with the coefficient 1, and the
+coefficients of $\mathrm{Im}\,w^j$ ($j \ge 1$), the binomial coefficients
+$\binom{j}{1}, \binom{j}{3}, \dots$ with odd lower index (up to sign), have
+the greatest common divisor $2^{v_2(j)}$ ($v_2$ = the exponent of 2 in $j$).
+Proof: $\binom{j}{1} = j$ and $\sum_{k\ \text{odd}} \binom{j}{k} = 2^{j-1}$,
+so the divisor divides $\gcd(j, 2^{j-1}) = 2^{v_2(j)}$; and for odd $k$ the
+identity $k\binom{j}{k} = j\binom{j-1}{k-1}$ shows that $2^{v_2(j)}$ divides
+$\binom{j}{k}$. With $\boldsymbol\eta = Q_1 f_1 + Q_2 f_2$ the
+printed components give
+
+$$
+\zeta = \frac{Q_1}{k_1} + i\,\frac{Q_2}{k_2}
+$$
+
+as the coefficient $c$ above. Two candidates of the same lowest degree occur
+in 32 rows of the 95 axial groups: $\mathrm{Re}$ and $\mathrm{Im}$ of
+$w^{n/2}$ (or $w^{n/2}z$) for the B rows of $C_n$ and $C_{nh}$ of even n,
+and $(j, p) = (k, 1)$ against $(k + 1, 0)$ for the row $E_k$ of $S_{2n}$ and
+$D_{nd}$ of odd n with $k = (n - 1)/2$ (E3g of -7: $z\,w^3$ and $w^4$).
+
+#### Kernel, image and the isotropy subgroups
+
+Let $K$ be the kernel of the irrep and $Z$ the elements with $f = 0$. A
+one-dimensional irrep has the single isotropy subgroup $K$ (index 1 for the
+identity irrep, 2 otherwise). For a two-dimensional irrep the image of $Z$
+is the group $C_{m'}$ of the rotations of the plane by multiples of
+$2\pi/m'$, with
+
+$$
+m' = \frac{|Z|}{|K|} \ \ge 3
+$$
+
+($K \subseteq Z$, since an element with $f = 1$ acts as a reflection; $m' \le
+2$ would mean that every element with $f = 0$ acts by $e^{i\theta} = \pm 1$,
+and then (see "The plane of $w^j z^p$" above) $\mathrm{Re}\,u$ and $\mathrm{Im}\,u$
+carry two one-dimensional representations instead of a two-dimensional
+irrep). The image of $G$
+is $C_{m'}$ for $C_n$, $S_{2n}$, $C_{nh}$ and the dihedral group $D_{m'}$
+for $D_n$, $C_{nv}$, $D_{nd}$, $D_{nh}$.
+
+- **Cyclic image.** A rotation other than the identity fixes no vector of the
+  plane, so every direction has the isotropy subgroup $K$: one row
+  `(a,b)` with the index $|G|/|K| = m'$.
+- **Dihedral image.** Every element with $f = 1$ fixes the line at
+  $\varphi(g)$. Each of the kinds $D_n$, $D_{nd}$, $D_{nh}$ contains the
+  twofold axis along x, $(0, 1, -1)$, and $C_{nv}$ the mirror
+  $y \to -y$, $(0, 1, 1)$; their line is at $\varphi_0 = 0$ or $\pi/2$
+  ($\theta = \pi$ exactly when $p = 1$ and $e = -1$). Composing with the
+  rotations by $2\pi l/m'$ gives all the lines,
+
+  $$
+  \varphi_l = \varphi_0 + \frac{l\pi}{m'} \pmod \pi, \qquad l = 0, \dots, m' - 1 .
+  $$
+
+  A rotation by $2\pi/m'$ sends $\varphi_l$ to $\varphi_{l+2}$ and the
+  reflection in $\varphi_q$ sends $\varphi_l$ to $\varphi_{2q-l}$, so the
+  lines form one class under the image when $m'$ is odd and two classes,
+  $l$ even and $l$ odd, when $m'$ is even. A vector on the line $\varphi_l$
+  is fixed by $K$ and by the coset $gK$ of the elements whose line it is, and by nothing
+  else (a rotation of the image fixes no vector); a general vector is fixed
+  by $K$ only:
+
+  $$
+  H_l = K \cup gK, \quad |H_l| = 2|K|, \quad [G : H_l] = m' , \qquad
+  [G : K] = 2m' ,
+  $$
+
+  $$
+  \dim \mathrm{Fix}(H_l) = \frac{1}{2|K|}\Bigl(\,|K|\cdot 2 + |K|\cdot 0\Bigr) = 1 ,
+  \qquad \dim \mathrm{Fix}(K) = 2 .
+  $$
+
+  Both satisfy the condition for an isotropy subgroup, and they are all:
+  one or two rows of index $m'$ and the general row `(a,b)` of index $2m'$.
+
+#### Which directions are rational
+
+The line at the angle $\varphi$ has the components
+$(k_1\cos\varphi,\ k_2\sin\varphi)$ on the printed basis, so its direction is
+rational exactly when $\varphi = \pi/2$ or $\tan\varphi$ is rational. For an
+angle that is a rational multiple of $\pi$ the only rational values of
+$\tan\varphi$ are 0 and $\pm 1$ (a theorem of the Niven type), so the
+rational lines are those at $0$, $\pi/4$, $\pi/2$ and $3\pi/4$. When $m'$ is
+odd the single class holds $\varphi_0$ and prints `(a,0)` or `(0,a)`. When
+$m'$ is even, $\varphi_0 \in \{0, \pi/2\}$ is itself a multiple of $\pi/m'$,
+so the lines are the absolute angles $\varphi = k\pi/m'$,
+$k = 0, \dots, m' - 1$, counted from x, and the two classes are $k$ even and
+$k$ odd. In the table $k$ has this meaning: the class of $\varphi_0$ is that
+of $k$ even, except for $\varphi_0 = \pi/2$ with $m' \equiv 2 \pmod 4$
+($k = m'/2$ odd). $k\pi/m' = \pi/2$, $\pi/4$, $3\pi/4$ requires
+$k = m'/2$, $m'/4$, $3m'/4$:
+
+| $m'$ | class of $k$ even | class of $k$ odd |
+|---|---|---|
+| $\equiv 2 \pmod 4$ | $0$ | $\pi/2$ |
+| $\equiv 4 \pmod 8$ | $0$, $\pi/2$ | $\pi/4$, $3\pi/4$ |
+| $\equiv 0 \pmod 8$ | $0$, $\pi/4$, $\pi/2$, $3\pi/4$ | none |
+
+The printed direction of a class is its simplest member, by the key of the
+fivefold groups (fewest nonzero components, then the smallest integers, the
+fewest negative signs, then the order of the strings): a class that holds
+both axes ($m' \equiv 0 \pmod 4$) prints `(0,a)`, and a class with the lines
+at $\pi/4$ and $3\pi/4$ prints $(1, k_2/k_1)$, as `(a,a)` or `(a,2a)`. A
+class without a rational line (the odd class for $m' \equiv 0 \pmod 8$) is
+printed by its member at the smallest positive angle, $\varphi = \pi/m'$:
+
+$$
+(k_1\cos\tfrac{\pi}{m'},\ k_2\sin\tfrac{\pi}{m'}) \ \propto\
+\Bigl(1,\ r\tan\frac{\pi}{m'}\Bigr), \qquad r = \frac{k_2}{k_1} ,
+$$
+
+written `(a,<r>tan(pi/<m'>) a)` with `<r>` left out when $r = 1$. In the
+groups of CrystOD this happens for $m' = 8, 16, 24, 32$, with
+
+$$
+\tan\frac{\pi}{8} = \sqrt 2 - 1 = 0.41421, \quad
+\tan\frac{\pi}{16} = \sqrt{4 + 2\sqrt 2} - \sqrt 2 - 1 = 0.19891, \quad
+\tan\frac{\pi}{24} = \sqrt 6 - \sqrt 3 + \sqrt 2 - 2 = 0.13165 ,
+$$
+
+and $\tan(\pi/32) = 0.09849$. E1 of 8mm ($k_1 = k_2 = 1$, $m' = 8$): the
+class of the planes sgv holds the lines at 0, 45, 90 and 135 degrees and
+prints `E1(0,a)`, the class of the planes sgd holds 22.5, 67.5, 112.5 and
+157.5 degrees and prints `E1(a,tan(pi/8) a)`.
+
+When $m'$ is even, the two rows of index $m'$ are ordered by the subgroup
+that contains twofold axes in the xy plane, $(a, 1, -1)$, first, and when
+both or neither do, by the class of $\varphi_0$ (the line of the axis along x,
+or of the mirror $y \to -y$ in $C_{nv}$) first. The subgroup of a row is
+named from its triples: $r$ = the number of rotations $(a, 0, 1)$ in it
+gives $C_r$; with rotoreflections $(a, 0, -1)$ it is $C_{rh}$ when it
+contains $\sigma_h = (0, 0, -1)$ and $S_{2r}$ otherwise; with twofold axes
+$(a, 1, -1)$ only it is $D_r$, with vertical mirrors $(a, 1, 1)$ only
+$C_{rv}$; with all four kinds of elements $D_{rh}$ when it contains
+$\sigma_h$ and $D_{rd}$ otherwise. The symbols are `1`, `-1`, `m`, `2`, `m`,
+`2/m`, `mm2` ($C_1$, $S_2$, $C_{1h}$, $D_1$, $C_{1v}$, $D_{1d}$, $D_{1h}$)
+for $r = 1$, `2`, `-4`, `2/m`, `222`, `mm2`, `-42m`, `mmm` for $r = 2$ and
+the Hermann-Mauguin symbols of the axial groups for $r \ge 3$. So `2` and
+`m` name subgroups of different orientations ($C_2$ about z or $D_1$, a
+twofold axis in the plane; $C_{1h} = \{E, \sigma_h\}$ or $C_{1v}$, a vertical
+mirror), which the printed direction tells apart.
+
+#### Invariants and the Landau condition
+
+A rotation of the image multiplies $\zeta^s\bar\zeta^t$ by $e^{i(s-t)\theta}$,
+and a reflection $\zeta \mapsto e^{2i\varphi}\bar\zeta$ sends it to
+$e^{2i(s-t)\varphi}\,\bar\zeta^s\zeta^t$. So the invariants of degree $d$ are
+spanned by the real and imaginary parts of $\zeta^s\bar\zeta^t$ with
+$s + t = d$, $s \ge t$ and $s - t$ a multiple of $m'$, restricted by the
+reflections in the dihedral case. Since
+$\zeta^s\bar\zeta^t = |\zeta|^{2t}\zeta^{s-t}$, the invariant polynomials are
+the polynomials in
+
+$$
+|\zeta|^2 = \frac{Q_1^2}{k_1^2} + \frac{Q_2^2}{k_2^2}, \qquad
+\mathrm{Re}\,\zeta^{m'}, \qquad \mathrm{Im}\,\zeta^{m'} ,
+$$
+
+all three for a cyclic image, and for a dihedral image $|\zeta|^2$ and the
+one of $\mathrm{Re}\,\zeta^{m'}$, $\mathrm{Im}\,\zeta^{m'}$ that the
+reflection in $\varphi_0$ keeps ($\mathrm{Re}\,\zeta^{m'}$ unless $m'$ is odd
+and $\varphi_0 = \pi/2$). The Molien functions are
+
+$$
+M_{C_{m'}}(t) = \frac{1 + t^{m'}}{(1 - t^2)(1 - t^{m'})}, \qquad
+M_{D_{m'}}(t) = \frac{1}{(1 - t^2)(1 - t^{m'})} ,
+$$
+
+so the first invariant that feels the axis has the degree $m'$ (for E1 of
+72, $m' = 7$, beyond the largest `--degree` 6). A one-dimensional irrep has
+$Q_1^d$ for every even $d$, and for every $d$ when it is the identity irrep.
+The command does not use these formulas: it counts the invariants from the
+Molien series summed exactly over the eigenvalue angles of all elements, and
+checks every printed polynomial against the generators in exact arithmetic.
+
+A cubic invariant needs $s - t \in \{1, 3\}$ divisible by $m' \ge 3$, so the
+**Landau condition** is violated exactly when $m' = 3$ (and for the identity
+irrep). In 12mm, the rotation by 30 degrees turns $w^4$ by 120 degrees:
+E4 has $m' = 3$, $k_2 = 4$, $\zeta = Q_1 + iQ_2/4$ and
+
+$$
+|\zeta|^2 = Q_1^2 + \tfrac{1}{16}Q_2^2, \qquad
+\mathrm{Re}\,\zeta^3 = Q_1^3 - \tfrac{3}{16}\,Q_1 Q_2^2 ,
+$$
+
+the two invariants `I2_1` and `I3_1` that `--invariants` prints. A cyclic
+image $C_3$ (E4 of 12) has the two cubic invariants $\mathrm{Re}\,\zeta^3$
+and $\mathrm{Im}\,\zeta^3$. For $m' = 4$ (E2 of 8mm, $\zeta = Q_1 + iQ_2/2$)
+the new quartic invariant is
+$|\zeta|^4 - \mathrm{Re}\,\zeta^4 = 2\,Q_1^2 Q_2^2$, printed as
+`I4_1 = Q1^2*Q2^2`.
+
+The formulas of this subsection were checked against the command on all 776
+two-dimensional rows of the 95 axial groups (the number of line classes,
+the rows with a tangent and its angle $\pi/m'$, the Molien coefficients up
+to degree 6, the cubic invariants), and the action on $c$ against the
+$3 \times 3$ matrices in float64.
+
+### Double-group character tables of the point groups (`crystod-group --table --spinor`)
+
+*Command:* `crystod-group --table --point-group PG --spinor` for the 32 crystallographic point groups (and `235`, `m-3-5`, the seven pentagonal, the five decagonal, the seven octagonal and the seven dodecagonal point groups) — [02-14. Double-group tables of the point groups](crystod-group.md#02-14-double-group-tables-of-the-point-groups---table---spinor)
+
+What the columns, the rows and the names of `* Double-group Character Table *` are,
+and how time reversal enters. The same conventions give the double-group tables
+of the icosahedral groups and of the pentagonal point groups (previous two
+subsections), which `--table --spinor` prints as well.
+
+#### The SU(2) lift and the double group
+
+A proper rotation R by the angle $\theta$ ($0 \le \theta \le \pi$) about the unit
+axis $\mathbf n$ acts on a spin 1/2 with the two matrices $\pm U(R)$,
+
+$$
+U(R) = \exp\!\left(-\frac{i}{2}\,\theta\,\mathbf n\cdot\boldsymbol\sigma\right)
+= \cos\frac{\theta}{2} - i \sin\frac{\theta}{2}\;\mathbf n\cdot\boldsymbol\sigma,
+\qquad \operatorname{tr} U(R) = 2\cos\frac{\theta}{2} .
+$$
+
+The double group $G^*$ of a point group G has the $2|G|$ elements $(g, \pm U)$.
+An improper operation $g = i\,p$ (inversion times its proper part
+$p = \det(g)\, g$) gets the matrices of $p$: the inversion acts on the spin as
+the identity (the Pauli gauge), so $U(g) = U(p)$. This is a convention, not
+a property of the group alone: had the inversion acted as $-1$ on the spin, the
+improper columns of a group without the inversion would change sign on the
+double-valued rows, and the names E1/2 and E3/2 of -4 and -42m, and E1/2 and
+E5/2 of -6, -6m2 and -43m, would be exchanged. In the Pauli gauge the E1/2 row
+of these five groups is the restriction of the E1/2g row of the
+centrosymmetric group that contains them (4/m, 4/mmm, 6/m, 6/mmm, m-3m):
+$\chi_{\mathrm{E1/2}}(S_4) = +\sqrt2$ in -4, -42m and -43m, and
+$\chi_{\mathrm{E1/2}}(S_3) = +\sqrt3$ in -6 and -6m2. The element
+$\bar E = (E, -1)$ is the rotation by $2\pi$; it commutes with everything and
+$\bar E^2 = E$.
+
+For every class X of the single-valued table, the table names the two lifts
+of its operations
+
+$$
+X = \bigl(g, +U(p)\bigr), \qquad -X = \bar E\, X = \bigl(g, -U(p)\bigr),
+$$
+
+so that the character of the spin 1/2 itself is $2\cos(\theta/2) \ge 0$ on X.
+A double-valued irrep has $\chi(-X) = -\chi(X)$, a single-valued one
+$\chi(-X) = \chi(X)$.
+
+#### Columns: when X and -X are one column
+
+- $\theta = 0$ (E and i): $X$ and $-X$ are different central elements, two
+  columns `E(1)`, `-E(1)` and `i(1)`, `-i(1)`.
+- $0 < \theta < \pi$: $\operatorname{tr} U = \pm 2\cos(\theta/2) \ne 0$ differs
+  between X and $-X$, so they are never conjugate: two columns `X(n)` and
+  `-X(n)`, each with the size n of the class.
+- $\theta = \pi$ (twofold rotations and mirrors): $U^2 = -1$, so
+  $X^{-1} = -X$. A real character has $\chi(X) = \chi(X^{-1}) = \chi(-X)$, and a
+  double-valued one $\chi(-X) = -\chi(X)$; hence every row of the table is 0 there,
+
+$$
+\chi(X) = 0 \qquad (\theta = \pi),
+$$
+
+  and X and $-X$ are written as one column `X(2n)`.
+
+Whether X and $-X$ are one conjugacy class of $G^*$ when $\theta = \pi$ is the
+rule of Opechowski: they are when G has an operation whose proper part is a
+twofold rotation about an axis perpendicular to the axis of X (every twofold
+axis and mirror of 222, mm2, mmm, the tetragonal groups 422 to 4/mmm, the
+hexagonal groups 622 to 6/mmm and the cubic groups), and they are two classes
+otherwise (C2 of 2, 4, -4, 6, 2/m, 4/m and 6/m, the mirror `sgh` of m, 2/m,
+4/m, -6 and 6/m, `C2'` of 32 and -3m, the mirrors of 3m and -3m). The table writes them as one
+column either way, since the characters agree; each column is a union of
+classes of $G^*$ closed under $h \mapsto h^{-1}$, and the columns cover the
+$2|G|$ elements once. The rule was checked against the class structure of the
+double group built from these lifts for the 69 classes with $\theta = \pi$ of
+the 32 groups.
+
+#### Rows: real characters and complex-conjugate pairs
+
+The rows are the double-valued irreps of $G^*$ with a real character, and for
+every pair of complex-conjugate double-valued irreps $D$, $D^*$ one row with
+the character of $D \oplus D^*$, $2\,\mathrm{Re}\,\chi_D$, as the single-valued
+tables write the E of point group 4. With the column sizes $n_c$ (summing to
+$2|G|$) the rows satisfy
+
+$$
+\frac{1}{2|G|}\sum_c n_c\,\chi_a(c)\,\chi_b(c) = m_a\,\delta_{ab}, \qquad
+\sum_a \frac{\chi_a(E)^2}{m_a} = |G|,
+$$
+
+with $m_a = 1$ for a real character and $m_a = 2$ for a pair, and the number of
+single-valued rows plus the number of double-valued rows equals the number of
+columns: the two tables together are square. Point group 4, for example, has
+the four one-dimensional double-valued irreps with
+$\chi(C_4) = e^{\mp i\pi/4}, e^{\mp 3i\pi/4}$, which form the two rows E1/2
+($2\cos(\pi/4) = \sqrt2$ at C4) and E3/2 ($2\cos(3\pi/4) = -\sqrt2$).
+A row's letter gives the dimension of the row, which for a pair is twice the
+dimension of each member. The pair rows are every row of 2, m, 2/m, 4, -4,
+4/m, 3 (except A3/2), -3 (except A3/2g, A3/2u), 6, -6 and 6/m, the E3/2 rows
+of 32, 3m and -3m (pairs of one-dimensional irreps), and the G3/2 rows of 23
+and m-3 (pairs of complex-conjugate two-dimensional irreps). Time reversal makes the two members one degenerate
+level (below), but each member alone is an irrep of half the dimension.
+
+#### Names: the smallest spin j
+
+The spin-j representation $D^{(j)}$ of SU(2) restricted to $G^*$ has on the
+lift X with rotation angle $\theta$ the character
+
+$$
+\chi^{(j)}(\theta) = \frac{\sin\bigl((j+\tfrac12)\theta\bigr)}{\sin(\theta/2)},
+\qquad \chi^{(j)}(0) = 2j+1, \qquad \chi^{(j)}(-X) = (-1)^{2j}\,\chi^{(j)}(X),
+$$
+
+and on an improper column the parity $p = \pm1$ multiplies it,
+$\chi^{(j,p)}(i X) = p\,\chi^{(j)}(X)$. A row $\Gamma$ is named
+`<letter><j><parity>`:
+
+- the letter by its dimension $\chi_\Gamma(E)$: A = 1, E = 2, G = 4 (and I = 6
+  in the icosahedral groups);
+- $j$ the smallest of $\tfrac12, \tfrac32, \tfrac52, \ldots$ with a positive
+  multiplicity
+
+$$
+m_j(\Gamma) = \frac{1}{2|G|}\sum_c n_c\,\chi_\Gamma(c)\,\chi^{(j,p)}(c) > 0 ,
+$$
+
+  where $p = +1$ for a g row and $-1$ for a u row;
+- `g` or `u` when G contains the inversion ($\chi(i) = \pm\chi(E)$), nothing
+  otherwise.
+
+The rows are printed g first, then u, each block by dimension and then by $j$.
+In m-3m: $D^{(1/2)}$ is E1/2g, $D^{(3/2)}$ is G3/2g, and
+$D^{(5/2)} = \mathrm{E5/2g} + \mathrm{G3/2g}$, so the second two-dimensional
+row appears first at $j = 5/2$:
+
+$$
+\chi^{(5/2)}(C_4) = \frac{\sin(3\pi/2)}{\sin(\pi/4)} = -\sqrt2
+= \chi_{\mathrm{E5/2}}(C_4) + \chi_{\mathrm{G3/2}}(C_4) = -\sqrt2 + 0 .
+$$
+
+In the hexagonal groups the three rows E1/2, E3/2 and E5/2 carry the values
+$2\cos(m\theta)$ of the pairs $m = \pm\tfrac12, \pm\tfrac32, \pm\tfrac52$ at C6
+($\theta = \pi/3$: $\sqrt3$, $0$, $-\sqrt3$). The same rule gives E1/2, E7/2, G3/2 and I5/2 for
+the icosahedral group I (E7/2 needs $j = 7/2$). The names are unique in each of
+the 32 groups. They are not the Koster numbers $\Gamma_6, \Gamma_7, \ldots$ and
+not the Bethe notation of `crystod --spinor` (`-GM6+`); the dictionary to the
+latter is a dropdown of section 02-14.
+
+#### Time reversal
+
+The table is that of $G^*$ alone: time reversal $\Theta$ ($\Theta^2 = -1$ for
+an odd number of electrons) is not applied, so a level is not yet doubled. With
+$\Theta$ the extra degeneracy of an irrep D follows from its Frobenius-Schur
+indicator
+
+$$
+\nu_D = \frac{1}{2|G|}\sum_{h \in G^*} \chi_D(h^2) \in \{1, 0, -1\}
+$$
+
+(Herring's test, with the signs of $\Theta^2 = -1$):
+
+- $\nu = -1$ (pseudoreal): D is already Kramers degenerate; the level is D.
+- $\nu = 0$ (complex): $\Theta$ joins D and $D^*$ into one level, which is the
+  pair row of the table.
+- $\nu = +1$ (real): $\Theta$ doubles D; the level is $2D$.
+
+Over the 32 groups the only rows with $\nu = +1$ are A1/2 (point groups 1 and
+-1) and A3/2 (3 and -3); the pair rows have $\nu = 0$ and all other rows
+$\nu = -1$. So with time reversal every level is at least twofold (Kramers),
+and the dimension of the level is that of the row, except for A1/2 and A3/2,
+whose levels are twofold. These indicators were computed from spgrep's
+double-valued Gamma irreps of the reference space groups.
+
+#### Engine and checks
+
+The double-valued irreps are computed at run time with spgrep
+(`get_crystallographic_pointgroup_spinor_irreps_from_symmetry`) on the stored
+matrices of the point group (`crystod/point_group_tables.py`, the matrices of
+`--table`); nothing is stored. CrystOD attaches the lifts, the columns, the
+pairs and the names (`crystod/point_group_double.py`), and checks at run time
+that the columns partition $G^*$ into unions of classes, that the characters
+are constant on each column and real after pairing, that $\chi(-E) = -\chi(E)$,
+the relations above and the squareness, and that every entry is an integer or
+$\pm\sqrt2$, $\pm\sqrt3$; a failed check is an internal error that names the
+point group. Testsuite section 02-14 compares every table with an independent
+construction that does not use spgrep's irreps (the SU(2) lifts built from the
+matrices, the double group and its classes), with the tables of O_h, D_4h, D_6h
+and T_d typed by hand, and the rows with the labels of `crystod --spinor` at
+Gamma.
 
 ## crystod-bz: Brillouin zones and special k points
 
@@ -1619,7 +5424,7 @@ unit-cell basis.
 
 ## crystod-phonon: lattice vibrations
 
-Background for the [crystod-phonon](crystod-phonon.md) page (sections 04-02 to 04-12). How `--subgroup --modulate` matches the order-parameter directions is described in [Order parameters and isotropy subgroups](theory-isotropy-subgroups.md).
+Background for the [crystod-phonon](crystod-phonon.md) page (sections 04-02 to 04-14). How `--subgroup --modulate` matches the order-parameter directions is described in [Order parameters and isotropy subgroups](theory-isotropy-subgroups.md).
 
 ### Phonon irrep labels on the dispersion (`crystod-phonon --irreps`)
 
@@ -1685,11 +5490,14 @@ set GM4- + GM5-, and the summary is still
 #### Mulliken symbols of the phonon irreps
 
 The Mulliken symbols in brackets (and the `mulliken:` lines of
-`phonon_irreps.yaml`, `A1 + E` for a set holding two irreps) come from
-phonopy's point-group character tables, matched to the characters of the
-ISO-IR irreps after the rotations are carried to the conventional standard
-setting as phonopy does it, so they are the symbols phonopy itself prints.
-B1/B2 (and B1/B2/B3) therefore follow phonopy's axis convention, which can
+`phonon_irreps.yaml`, `A1 + E` for a set holding two irreps) come from the
+point-group character tables of CrystOD (computed with spgrep; class names,
+matrices and irrep names in phonopy's convention, see
+[Character tables of the 32 crystallographic point groups](#character-tables-of-the-32-crystallographic-point-groups-in-bethe-notation)),
+matched to the characters of the ISO-IR irreps after the rotations are carried
+to the conventional standard setting as phonopy does it, so they are the
+symbols phonopy itself prints. B1/B2 (and B1/B2/B3) therefore follow phonopy's
+axis convention, which can
 differ from other tables: the Bilbao POINT/SAM and ISOTROPY tables swap B1 and
 B2 of 622 and 6/mmm (the silent mode of MgB2 is B1g here and B2g there), and in
 the P-4m2 settings (space groups 115-120) B1 is the irrep that transforms as
@@ -2378,7 +6186,7 @@ ferroelectrics) gives the block minimum divided by the $Z_\mathrm{cell}$ of
 that cell, times 1000 for $k$ in eV/Å²: $1000\,k / Z_\mathrm{cell}$.
 
 The amplitude $A$ of a symmetry-mode decomposition
-([`crystod-group --supergroup-cif`](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif),
+([`crystod-group --supergroup-cif`](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif),
 AMPLIMODES normalization) is the length of the displacement pattern over the
 cell in which it is measured. For a distortion $A\,\hat u$ along one mode
 pattern, measured over the same cell, the harmonic energy per that cell is
@@ -2395,6 +6203,243 @@ the uniform translation removed (the origin at the minimum of the total
 distortion, [Symmetry-mode conventions that differ from AMPLIMODES and
 ISODISTORT](theory-isotropy-subgroups.md#symmetry-mode-conventions-that-differ-from-amplimodes-and-isodistort)),
 so it pairs with $k_{-T}$ and with the translation-free blocks.
+
+### Phonon angular momentum as fat bands (`crystod-phonon --fatband-chiral`)
+
+*Command:* `crystod-phonon --fatband-chiral` — [04-13. Phonon angular momentum as fat bands](crystod-phonon.md#04-13-phonon-angular-momentum-as-fat-bands---fatband-chiral)
+
+What the phonon angular momentum of a level is, which sign it has, what
+time reversal and inversion do to it, how a degenerate level is treated, and
+which irreps can carry it. The magnetic point groups that allow it near Γ are
+the subject of [Phonon angular momentum near Gamma](#phonon-angular-momentum-near-gamma-crystod-mag---phonon-angular-momentum).
+
+#### Definition and sign
+
+For a phonon at q with the eigenvector $\mathbf{e}$ of the dynamical matrix
+(3n components $e_{\kappa\beta}$, normalized to 1 over the primitive cell),
+the phonon angular momentum (L. Zhang and Q. Niu, Phys. Rev. Lett. 112, 085503
+(2014)) is
+
+$$
+l_\alpha = \mathbf{e}^\dagger M_\alpha\,\mathbf{e}
+= -i \sum_\kappa \varepsilon_{\alpha\beta\gamma}\, e^*_{\kappa\beta}\, e_{\kappa\gamma}
+\quad (\text{units of } \hbar), \qquad
+l_z = 2 \sum_\kappa \mathrm{Im}\left(e^*_{\kappa x} e_{\kappa y}\right).
+$$
+
+$M_\alpha$ is Hermitian, so $l_\alpha$ is real, and $|\mathbf{l}| \le 1$. The
+sign is fixed by the classical wave: atom $\kappa$ moves as
+$\mathbf{u}_\kappa(t) = \mathrm{Re}[\mathbf{e}_\kappa\, e^{i(\mathbf{q}\cdot\mathbf{r}_\kappa - \omega t)}]/\sqrt{m_\kappa}$,
+and the time average of $\sum_\kappa m_\kappa\, \mathbf{u}_\kappa \times \dot{\mathbf{u}}_\kappa$
+is $(\omega/2)\,\mathbf{l}$ (the phase $e^{i\mathbf{q}\cdot\mathbf{r}_\kappa}$
+drops out of the product of one atom). For $\mathbf{e} = (1, i, 0)/\sqrt{2}$ on
+one atom the atom runs counter-clockwise from x to y, and $l_z = +1$; this is
+$|e_R|^2 - |e_L|^2$ of Zhang and Niu with $e_R = (1, i)/\sqrt{2}$. A real
+eigenvector (a linear vibration, or a frozen displacement pattern) has
+$\mathbf{l} = 0$.
+
+#### Time reversal and inversion
+
+Time reversal maps the phonon at q onto the one at $-\mathbf{q}$ with
+$\mathbf{e}(-\mathbf{q}) = \mathbf{e}(\mathbf{q})^*$, and $M_\alpha^* = -M_\alpha$, so
+
+$$
+T:\ \mathbf{l}(-\mathbf{q}) = -\mathbf{l}(\mathbf{q}), \qquad
+P:\ \mathbf{l}(-\mathbf{q}) = +\mathbf{l}(\mathbf{q}),
+$$
+
+the second because $\mathbf{l}$ is an axial vector, unchanged by the inversion.
+With both, $PT$ maps every q onto itself and gives
+$\mathbf{l}(\mathbf{q}) = -\mathbf{l}(\mathbf{q})$: in a centrosymmetric crystal
+(with force constants that are time-reversal even) every non-degenerate band
+has $\mathbf{l} = 0$ at every q. Without inversion the non-degenerate bands
+can carry $\mathbf{l}$, opposite at q and $-\mathbf{q}$: the valleys K and
+K' = $-$K of monolayer MoS2 (L. Zhang and Q. Niu, Phys. Rev. Lett. 115,
+115502 (2015)).
+
+#### The projected operator of a degenerate level
+
+In a level of degeneracy d with the orthonormal eigenvectors $V$ (3n x d), any
+$VU$ with a unitary $U$ is as good, and $\mathbf{e}^\dagger M_\alpha \mathbf{e}$
+of one column depends on that choice. The quantity that does not is the
+operator projected onto the level,
+
+$$
+L_\alpha = V^\dagger M_\alpha V \quad (d \times d,\ \text{Hermitian}),
+$$
+
+whose eigenvalues $\lambda_{\alpha,1} \le \dots \le \lambda_{\alpha,d}$ are what
+the command prints and draws for the axis $\alpha$; they are the values of
+$l_\alpha$ that the states of the level can have (in the eigenbasis of
+$L_\alpha$), and they are the limit of $l_\alpha$ of the eigenvectors of
+$D + \eta\, \hat{\mathbf{n}}\cdot\mathbf{M}$ for $\eta \to 0$ with
+$\hat{\mathbf{n}}$ along $\alpha$. The size is
+$|\mathbf{l}| = \max_{\hat{\mathbf{n}}} \lambda_\mathrm{max}(\hat{\mathbf{n}}\cdot\mathbf{L})$,
+the largest value along any direction. Under $PT$, $L_\alpha$ goes into
+$-L_\alpha^*$ in a suitable basis: its eigenvalues come in pairs $+\lambda$,
+$-\lambda$ (with one 0 when d is odd), drawn in one colour (purple) because
+they coincide in the figure.
+
+Which states form a level is decided by symmetry, not by the frequencies: the
+dynamical matrix is averaged over the little group of q (its unitary
+operations and the antiunitary ones, time reversal combined with an
+operation that maps q onto $-\mathbf{q}$) and split into the irreducible
+subspaces of that group. Two non-degenerate bands that come close (a near
+crossing) stay two levels, each with its own (zero, in a centrosymmetric
+crystal) value; a pair taken from the frequencies would get a spurious
+$\pm\lambda$ from $L_\alpha$ of the pair. With the non-analytical term at Γ the
+group is that of the direction of approach (the operations $R$ with
+$R\hat{\mathbf{q}} = \pm\hat{\mathbf{q}}$).
+
+#### Which levels can carry an angular momentum
+
+The matrices $L_\alpha$ transform as the axial vector $(R_x, R_y, R_z)$ under
+the unitary operations of the little group. When time reversal itself keeps q
+($\mathbf{q} \equiv -\mathbf{q}$: Γ and the other time-reversal invariant
+points), or $PT$ does (every q of a centrosymmetric crystal), and the level is
+real, its basis can be chosen real, and $L_\alpha = V^T M_\alpha V$ is then
+imaginary and antisymmetric: it lies in the antisymmetric square of the irrep
+of the level. A level of irrep $\Gamma$ can then carry $l_\alpha$ only if
+$\{\Gamma \times \Gamma\}$ contains the irrep that $R_\alpha$ transforms as:
+
+```text
+crystod-group --product T1u T1u --pg m-3m --antisymmetric      {T1u x T1u} = T1g       (Rx, Ry, Rz)
+crystod-group --product R4+ R4+ --sg Pm-3m --antisymmetric     {R4+ x R4+} = GM4+      (Rx, Ry, Rz)
+crystod-group --product E E --pg 4mm --antisymmetric           {E x E} = A2            Rz
+crystod-group --product Eg Eg --pg 4/mmm --antisymmetric       {Eg x Eg} = A2g         Rz
+```
+
+The acoustic triplet (T1u) at Γ of ScF3 and SrTiO3 carries $-1, 0, +1$ along
+every axis, and the R4+ triplet of the octahedral rotation $-0.5, 0, +0.5$; the E
+pairs at Γ of BaTiO3 (P4mm) and the Eg and Eu pairs at Γ of Sr3Ti2O7 (I4/mmm)
+carry $l_z$ only. A one-dimensional irrep has an empty antisymmetric square, so a
+non-degenerate level carries nothing at a time-reversal invariant point, and
+nowhere in a centrosymmetric crystal ($PT$ above). At any other q of a crystal
+without inversion, a non-degenerate level can carry the components of
+$\mathbf{l}$ that are invariant under the operations $g$ that keep q
+($\mathbf{l} \to \det(R)\,R\,\mathbf{l}$) and change sign under those that map
+q onto $-\mathbf{q}$ (time reversal times such a $g$ keeps q and reverses
+$\mathbf{l}$ once more), as in the rules of the magnetic point groups of
+[The symmetry constraint on l(q)](#the-symmetry-constraint-on-lq). At K of MoS2 the
+operations of $\bar 6$ keep K and $l_z$, and the vertical mirrors and twofold
+axes of $\bar 6 m2$ map K onto $-$K and reverse $l_z$: $l_z$ is allowed. Along
+Γ-Z of BaTiO3 (P4mm) every operation keeps q, and no component of an axial
+vector is invariant under 4mm ($R_z$ transforms as A2): the non-degenerate
+bands carry nothing, only the E pairs ($l_z$). Along Γ-X (q along y) $m_x$
+keeps q and $l_x$, while $m_y$ and $2_z$ reverse q and $l_x$: only $l_x$.
+
+For a k point whose star has several arms, the square to read is that of the
+small irrep (the irrep of the little co-group): the full space-group square
+of `--sg` also holds the products of different arms
+($\{M5^+ \times M5^+\} = \Gamma_4^+ + M2^+ + M3^+ + M5^+$ in Pm-3m). M5+ and M5-
+at M are Eg and Eu of 4/mmm, both with $\{\Gamma \times \Gamma\} = A_{2g}$, so both
+can carry $l_z$. The criterion says what symmetry allows, not what a given
+crystal does: in ScF3 the M5- pairs carry $\pm 1$, while the M5+ pair
+(5.07 THz) moves each of its two F atoms along z only, and an atom that moves
+along one line has no angular momentum: $l_z = 0$.
+
+#### Phonon angular momentum and ferroaxial order
+
+A ferroaxial order (J. Hlinka, J. Privratska, P. Ondrejkovic and V. Janovec,
+Phys. Rev. Lett. 116, 177602 (2016); T. Nagai, Y. Mochizuki, S. Yoshida and
+T. Kimura, J. Am. Chem. Soc. 145, 8090 (2023)) is a static axial vector that
+is even under time reversal: a rotation pattern frozen into the structure.
+The phonon angular momentum is dynamic and odd under time reversal: it needs a
+complex eigenvector, a circular motion. A frozen mode is a real displacement
+pattern and carries none. In a proper ferroaxial transition the primary order
+parameter, the mode that freezes, transforms as $R_\alpha$ at Γ (GM4+ in Pm-3m,
+A2g in 4/mmm), as the axial vector it creates; in an improper one the primary
+order parameter is another mode (at Γ or at a zone-boundary point), and the
+mode that transforms as $R_\alpha$ follows it as a secondary one. The two are related only through the symmetry the
+order leaves: a ferroaxial phase whose point group keeps the inversion (4/m,
+$\bar 3$, 6/m) still has $\mathbf{l} = 0$ on every non-degenerate band, while
+its degenerate levels can carry $\pm l$ along the axis.
+
+### Rotation weight of the coordination shells (`crystod-phonon --fatband-rotation`)
+
+*Command:* `crystod-phonon --fatband-rotation` — [04-14. Rotation weight as fat bands](crystod-phonon.md#04-14-rotation-weight-as-fat-bands---fatband-rotation)
+
+How much of a phonon is a rigid rotation of the coordination polyhedra, how the
+weight is defined on a crystal whose polyhedra share atoms, and which levels
+can carry it.
+
+#### Definition
+
+A centre c (an atom) has a shell of ligand atoms $j$ at the positions
+$\mathbf{r}_j$ (its nearest ligands up to the largest ratio gap $d_{k+1}/d_k$
+among the ligands within 1.6 times its shortest distance, see
+[04-14](crystod-phonon.md#centres-and-ligands)); an atom of the sublattice $\kappa$ belongs to $n_\kappa$
+shells. For the eigenvector $\mathbf{e}$ of the dynamical matrix at q
+(normalized to 1 over the primitive cell; in phonopy's convention the
+mass-weighted displacement of atom $\kappa$ in the cell $\mathbf{L}$ is
+$\mathbf{e}_\kappa e^{2\pi i \mathbf{q}\cdot(\mathbf{r}_\kappa+\mathbf{L})}$ up to one
+global phase) the shell amplitude is the vector $A_c$ with the entries
+
+$$
+a_j = n_{\kappa_j}^{-1/2}\, \mathbf{e}_{\kappa_j}\, e^{2\pi i\,\mathbf{q}\cdot\mathbf{r}_j},
+\qquad
+\sum_c |A_c|^2 = \sum_{\kappa \in \text{shells}} |\mathbf{e}_\kappa|^2 \le 1 ,
+$$
+
+so an atom shared by $n$ shells gives $1/n$ of its share to each. In the same
+metric (weights $\mu_j = m_j/n_j$) the rigid motions of the shell are the
+translations $\tau_\beta = (\sqrt{\mu_j}\,\hat\beta)_j$ and the rotations
+$\rho_\alpha = (\sqrt{\mu_j}\,\hat\alpha \times (\mathbf{r}_j - \mathbf{R}_c))_j$
+about the centroid $\mathbf{R}_c = \sum_j \mu_j \mathbf{r}_j / \sum_j \mu_j$
+(the centre atom is not part of its shell), orthogonal to the translations.
+With $L_\alpha = \langle \rho_\alpha | A_c \rangle$, the inertia matrix
+$I_{\alpha\beta} = \langle\rho_\alpha|\rho_\beta\rangle$ and the best-fit
+rotation $\boldsymbol\theta = I^{+}\mathbf{L}$,
+
+$$
+w_c = \mathbf{L}^\dagger I^{+}\mathbf{L} = |P_{\mathrm{rot},c} A_c|^2, \qquad
+w_{c,\alpha} = \mathrm{Re}(\theta_\alpha^* L_\alpha), \qquad
+w = \sum_c w_c = \mathbf{e}^\dagger W(\mathbf{q})\, \mathbf{e} .
+$$
+
+$w$ is the share of the mode (of its kinetic energy) that is a rigid rotation
+of the shells, $0 \le w \le 1$, and $w_x + w_y + w_z = w$. With the translation
+form $T(\mathbf{q})$ and the shell form $S$ (1 on the atoms in shells),
+$S - T - W \ge 0$ is the deformation of the shells. $w = 1$ needs every shell
+to rotate rigidly and every atom outside the shells to be at rest. The weight
+depends on the set of centres: when the shells of different centres overlap
+(Sr and Ti together in SrTiO3, every O in two TiO6 and four SrO12 shells), a
+rotation of one kind of polyhedron deforms the other shells and cannot reach 1
+(the R5- rotation of the TiO6 octahedra: 1 with Ti alone, 0.333 with Sr and Ti),
+so weights from runs with different sets of centres are not comparable. The
+axis parts $w_{c,\alpha}$ add up to $w_c$ exactly but are not each a squared
+norm: one of them can be slightly negative when $I$ is anisotropic. Where shells share atoms, as the
+corner-sharing octahedra of a perovskite, a rotation of one octahedron that its
+neighbours do not follow deforms them: the M3+ and R4+ rotations of ScF3 and the
+whole rigid-unit branch M-R have $w = 1$, while X5+ and M5+, in which only one
+of the two F pairs of a rotation moves, have $w = 1/2$. A collinear shell (two
+ligands) has an inertia matrix of rank 2 and no rotation about its own axis
+($I^{+}$ is the pseudo-inverse).
+
+A degenerate level (found by symmetry as for the angular momentum, see
+[The projected operator of a degenerate level](#the-projected-operator-of-a-degenerate-level))
+gets $\mathrm{Tr}(V^\dagger W V)/d$, the same for every member and independent
+of the basis inside the level. The definition is not the projection of the mode
+onto the span of the Bloch sums of single-shell rotations: that projection gives
+1 to a half rotation such as X5+ of ScF3, which deforms the octahedra.
+
+#### Which levels can carry a rotation weight
+
+$W(\mathbf{q})$ commutes with the operations of the little group of q (the
+selection of the centres is symmetric: equal distances are never split), so its
+range, the Bloch sums of the shell rotations, is an invariant subspace. It
+transforms as the representation induced from the axial vector
+$(R_x, R_y, R_z)$ on the sites of the centres, restricted to q. A level whose
+irrep does not occur in it has $w = 0$ exactly. In ScF3 (Sc on 1a of Pm-3m) the
+shell rotations transform as GM4+ at Γ and as R4+ at R: no phonon of ScF3 at Γ
+is GM4+, so every level at Γ has weight 0, while the R4+ triplet is the rigid
+rotation. In Ca3Ti2O7 (I4/mmm, Ti on 4e, site symmetry 4mm, where $R_z$
+transforms as A2 and $(R_x, R_y)$ as E) only the GM5+ and GM5- pairs (Eg and
+Eu) have a weight at Γ, about x and y. The weight says how much of a mode is a
+rigid rotation of the shells; it does not say that a transition driven by that
+mode is ferroaxial: the frozen pattern of an R4+ rotation transforms as R4+,
+not as an axial vector at Γ
+(see [Phonon angular momentum and ferroaxial order](#phonon-angular-momentum-and-ferroaxial-order)).
 
 ## crystod-mag: magnetic structures
 
@@ -2612,7 +6657,7 @@ so `-1'` forbids it; marked `(induced by the spin order)` when the crystal
 without spins is not polar), and the numbers of independent components of the
 linear magnetoelectric tensor (`aeV2`, `P_i = alpha_ij H_j`) and of the
 piezomagnetic tensor (`aeV[V2]`, `M_i = Lambda_ijk sigma_jk`), computed as
-in section 02-06 of [crystod-group](crystod-group.md) with the time-reversal
+in section 02-21 of [crystod-group](crystod-group.md) with the time-reversal
 flag of every operation. Symmetry decides what is allowed, not how large
 it is: an allowed response can be small. An AFM basis vector that shares
 its irrep with the FM dipole (the GM4+ octupoles of AlNi3) allows a net
@@ -3278,7 +7323,7 @@ the pooled values are steadier.
 
 ## crystod-mol: molecules
 
-Background for the [crystod-mol](crystod-mol.md) page (sections 07-01 and 07-02). The molecular-orbital diagram engine is described in [How the orbital diagrams are computed](theory-orbital-diagrams.md).
+Background for the [crystod-mol](crystod-mol.md) page (sections 07-01, 07-02, 07-04, 07-05, 07-06, 07-07, 07-08 and 07-09). The molecular-orbital diagram engine is described in [How the orbital diagrams are computed](theory-orbital-diagrams.md).
 
 ### Molecular SALCs and their point-group labels (crystod-mol)
 
@@ -3306,6 +7351,591 @@ analyses share one labeling convention; matching the detected operations onto
 the exact character-table matrices also removes the numerical noise of the
 input geometry from the SALC coefficients.
 
+### Fivefold point groups and spins on a cluster (crystod-mol)
+
+*Command:* `crystod-mol --xyz FILE.xyz --element EL --orbital L` and `--axial` — [07-04. Molecules with a fivefold axis](crystod-mol.md#07-04-molecules-and-clusters-with-a-fivefold-axis) and [07-05. Spin configurations on a cluster](crystod-mol.md#07-05-spin-configurations-on-a-cluster---axial)
+
+For a molecule of one of the nine point groups with a fivefold axis (C5,
+S10, D5, C5v, D5d, C5h, D5h, I, Ih) the construction above runs on the
+tables of `crystod-group` for `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2`,
+`235` and `m-3-5`. Their characters are real numbers in
+$\mathbb{Q}(\sqrt 5)$, written with $\tau = (1+\sqrt 5)/2$; on a shell of
+angular momentum $l$ the character of a rotation by $\phi$ is
+$\chi_l(\phi) = \sin\!\big((2l+1)\phi/2\big)/\sin(\phi/2)$, so the p shell
+gives $\chi_1(2\pi/5) = 1 + 2\cos(2\pi/5) = \tau$ and
+$\chi_1(4\pi/5) = 1 - \tau$, the values in the row `chi(p)`.
+
+**Projector with pair rows.** The program projects every row of the table
+with
+
+$$
+P^{(\Gamma)} = \frac{\chi_\Gamma(E)}{\sum_{g} \chi_\Gamma(g)^2}
+\sum_{g \in G} \chi_\Gamma(g)\, O(g) .
+$$
+
+For an irrep $\sum_g |\chi_\Gamma(g)|^2 = |G|$ and this is the projector
+$P^{(\Gamma)} = (d_\Gamma/|G|) \sum_g \chi_\Gamma(g)^* O(g)$ of
+[From irreps to basis functions](#from-irreps-to-basis-functions-the-projection-operator).
+The groups 5, -5 and -10 (like 3, 4, -4, 6, ...) have complex
+one-dimensional irreps; a table row there is the pair
+$\Gamma \oplus \Gamma^*$, with the real character
+$\chi = \chi_\Gamma + \chi_\Gamma^*$, $\chi(E) = 2$ and
+$\sum_g \chi(g)^2 = 2|G|$. The factor is then $1/|G|$ and
+$P = P^{(\Gamma)} + P^{(\Gamma^*)}$, the projector onto the real space that
+the pair spans. In every case the projectors satisfy $P^2 = P$ and
+$\sum_\Gamma P^{(\Gamma)} = 1$, and the multiplicities
+$n_\Gamma = \sum_g \chi_\Gamma(g)\, \chi(g) / \sum_g \chi_\Gamma(g)^2$ are
+non-negative integers; the program stops with an internal error when one
+deviates from an integer by more than $10^{-6}$.
+
+**Axial vectors on the sites.** With `--axial` every site carries an axial
+vector $\mathbf{S}_j$ (a spin). An operation $g = \{R\}$ takes the site $j$ to
+$g(j)$ and the vector to $\det(R)\, R\, \mathbf{S}_j$, so
+
+$$
+O(g)_{(g(j),\alpha),(j,\beta)} = \det(R)\, R_{\alpha\beta}, \qquad
+\chi_{\mathrm{total}}(g) = \chi_{\mathrm{perm}}(g)\, \det(R)\, \mathrm{tr}\, R ,
+$$
+
+the rows `chi(perm)`, `chi(axial)` and `chi(total)` of the output. For a
+proper rotation $\chi_{\mathrm{axial}} = \chi_{\mathrm{p}}$; for an improper
+one the sign is reversed (the inversion keeps a spin: $\chi_{\mathrm{axial}}(i)
+= 3$, $\chi_{\mathrm{p}}(i) = -3$). The Gd12 icosahedron illustrates the two
+extreme configurations. The uniform one, $\mathbf{S}_j = \mathbf{S}$, is
+invariant under the permutations and rotates as an axial vector, so it lies
+in the irrep of $(R_x, R_y, R_z)$, T1g. The radial one, $\mathbf{S}_j =
+\mathbf{r}_j$, is unchanged by every rotation and changes sign under every
+improper operation (a polar vector field read as an axial one), so it lies in
+the pseudoscalar irrep Au. This is the axial-vector representation of
+[crystod --axial](#spin-configurations-and-the-axial-vector-representation-crystod---axial)
+for a finite cluster: no k point, no time-reversal merging of complex pairs
+beyond the pair rows of the table.
+
+### Molecules with a tenfold axis: ring levels and the names B1 and B2 (crystod-mol)
+
+*Command:* `crystod-mol --xyz FILE.xyz --element EL --orbital L`, `--axial` and `--diagram` — [07-06. Molecules and clusters with a tenfold axis](crystod-mol.md#07-06-molecules-and-clusters-with-a-tenfold-axis)
+
+A molecule of one of the five decagonal point groups (C10, C10h, D10, C10v,
+D10h) is analyzed with the tables of `crystod-group` for `10`, `10/m`,
+`1022`, `10mm` and `10/mmm` ([Decagonal point groups](#decagonal-point-groups)),
+with the projector of the previous subsection: the rows E1 ... E4 of 10 and
+10/m are pairs $\Gamma \oplus \Gamma^*$. The characters again lie in
+$\mathbb{Q}(\sqrt 5)$: with $2\cos(\pi/5) = \tau$ and $2\cos(2\pi/5) = \tau - 1$
+the p shell gives $\chi_1(2\pi/10) = 1 + \tau$, $\chi_1(2\pi/5) = \tau$,
+$\chi_1(3\cdot 2\pi/10) = 2 - \tau$ and $\chi_1(4\pi/5) = 1 - \tau$, the row
+`chi(p)` of the output.
+
+**The levels of a ten-membered ring.** Let $|j\rangle$, $j = 0, \dots, 9$, be
+one orbital on each atom of a regular decagon (the ring pz orbitals, or the
+1s orbitals of an H10 ring) with the Hückel matrix
+$H_{jj} = \alpha$, $H_{j,j\pm 1} = \beta$ (indices modulo 10). The rotation
+$C_{10}$ shifts $j \to j + 1$, so its eigenvectors
+
+$$
+|k\rangle = \frac{1}{\sqrt{10}} \sum_{j=0}^{9} e^{2\pi i jk/10} |j\rangle ,
+\qquad
+E_k = \alpha + 2\beta \cos\frac{2\pi k}{10}, \qquad k = 0, \pm 1, \dots, \pm 4, 5,
+$$
+
+diagonalize $H$. $C_{10}$ multiplies $|k\rangle$ by $e^{-2\pi i k/10}$, so
+$|k\rangle$ and $|-k\rangle$ form the pair row $E_k$ of the group 10 (degenerate,
+$E_k = E_{-k}$), and $k = 0$ and $k = 5$ are one-dimensional (A and B of the group 10, the uniform and
+the alternating combinations). In D10h the parity under $\sigma_h$
+and $i$ completes the labels. For the pz orbitals ($\sigma_h$ odd)
+
+$$
+k = 0, 1, 2, 3, 4, 5 \;\longrightarrow\;
+a_{2u},\ e_{1g},\ e_{2u},\ e_{3g},\ e_{4u},\ b_{1g},
+\qquad
+\Gamma_\pi = A_{2u} + E_{1g} + E_{2u} + E_{3g} + E_{4u} + B_{1g},
+$$
+
+with $2\cos(2\pi k/10) = 2, \tau, \tau - 1, 1 - \tau, -\tau, -2$. With
+$\beta < 0$ the order is $a_{2u} < e_{1g} < e_{2u} < e_{3g} < e_{4u} < b_{1g}$,
+and ten pi electrons fill $a_{2u}$, $e_{1g}$ and $e_{2u}$ (the Hückel
+$4n+2$ count with $n = 2$). For s orbitals ($\sigma_h$ even) the same $k$ give
+$a_{1g}, e_{1u}, e_{2g}, e_{3u}, e_{4g}$ and $b_{2u}$. The site of $k = 0$ and
+$k = 5$ follows from the characters. The alternating combination of s
+orbitals changes sign under $C_{10}$ and under a twofold axis that passes
+between two atoms, but not under one that passes through atoms (the pz
+combination takes one more sign from every twofold axis, which reverses
+pz). The names $b_{1g}$ and $b_{2u}$ above hold
+when the atoms lie on the C2'' axes, as in NbB10, C10H10 and Gd10 of the
+example directory.
+
+**B1 and B2: an outer automorphism.** The table fixes C2' along x
+(azimuth $36^\circ k$) and C2'' at $18^\circ + 36^\circ k$. Let $R$ be the
+rotation by $\pi/10 = 18^\circ$ about z. It is not an element of D10h, but it
+normalizes it ($R\, D_{10h} R^{-1} = D_{10h}$, since $R \in D_{20h}$), and
+
+$$
+R\, C_2'\, R^{-1} = C_2'', \qquad R\, \sigma_v\, R^{-1} = \sigma_d ,
+$$
+
+while every rotation about z, $i$, $\sigma_h$ and every $S_n$ commute with
+$R$. Conjugation by $R$ is therefore an automorphism of D10h that is not
+inner: it exchanges the classes $5C_2'$ and $5C_2''$ and the classes
+$5\sigma_v$ and $5\sigma_d$. An irrep $\Gamma$ goes to $\Gamma'$ with
+$\chi_{\Gamma'}(g) = \chi_\Gamma(R g R^{-1})$. A1, A2 and E1 ... E4 have equal
+characters on the two exchanged classes (for $E_k$ both are 0) and are mapped
+to themselves; B1 ($\chi(C_2') = +1$, $\chi(C_2'') = -1$) and B2 are exchanged,
+in each parity. The same holds for 1022 ($C_2' \leftrightarrow C_2''$) and 10mm
+($\sigma_v \leftrightarrow \sigma_d$). A molecule does not say which of its two
+sets of twofold axes is "primed": the two assignments of its operations onto
+the table differ by $R$, and the names B1 and B2 of its levels and SALCs
+differ accordingly. `crystod-mol` takes the first assignment that matches
+completely, and the row `chi(perm)` shows which set holds the atoms (the
+class with $\chi_{\mathrm{perm}} = 2$ for a single decagon). This is the
+textbook ambiguity of $b_{1g}$ / $b_{2g}$ for the top pi level of benzene in
+D6h.
+
+### Molecules with a 7- to 18-fold axis: exact characters and ring levels (crystod-mol)
+
+*Command:* `crystod-mol --xyz FILE.xyz --element EL --orbital L`, `--axial` and `--diagram` — [07-07. Molecules and clusters with a 7- to 18-fold axis](crystod-mol.md#07-07-molecules-and-clusters-with-a-7--to-18-fold-axis)
+
+A molecule of one of the other 83 axial point groups (C_n, S_2n, C_nh, D_n,
+C_nv, D_nd, D_nh with n = 7, 8, 9, 11 to 18, and D4d, D6d, S8, S12, D8d, S16,
+D10d, S20, D12d, S24) is analyzed with the tables of `crystod-group` for
+these groups ([Octagonal and dodecagonal point groups](#octagonal-and-dodecagonal-point-groups)
+and [Axial point groups with a principal axis of order 7 to 18](#axial-point-groups-with-a-principal-axis-of-order-7-to-18))
+and with the projector of the
+subsection on the fivefold groups; the rows of C_n, C_nh and S_2n are again
+pairs $\Gamma \oplus \Gamma^*$.
+
+**Characters on an l shell.** Let $\theta$ be the rotation angle of an
+operation about its axis. A rotation $C(\theta)$ acts on the $2l+1$ functions
+of the shell with the eigenvalues $e^{im\theta}$, $m = -l, \dots, l$, so
+
+$$
+\chi_l\big(C(\theta)\big) = 1 + \sum_{m=1}^{l} 2\cos m\theta
+= \frac{\sin\big((2l+1)\theta/2\big)}{\sin(\theta/2)} .
+$$
+
+An improper operation is $\sigma_h C(\theta)$ with $\sigma_h$ the mirror
+perpendicular to its axis. Since $\sigma_h = i\,C(\pi)$ and the inversion
+multiplies the shell by $(-1)^l$,
+
+$$
+\chi_l\big(\sigma_h C(\theta)\big) = (-1)^l \chi_l\big(C(\theta + \pi)\big)
+= (-1)^l \Big[ 1 + \sum_{m=1}^{l} (-1)^m\, 2\cos m\theta \Big] .
+$$
+
+A twofold axis perpendicular to the principal axis is $C(\pi)$ about its own
+direction, $\chi_l = (-1)^l$; a vertical mirror is $\sigma C(0)$ about its
+normal, $\chi_l = 1$; the inversion is $\sigma_h C(\pi)$, $\chi_l = (-1)^l
+(2l+1)$; and the axial vector of `--axial` has $\det(R)\,\chi_1(R)$. For
+p on C7 ($\theta = 2\pi/7$) the formulas give $1 + 2\cos(2\pi/7)$, and for
+p on S7 $= \sigma_h C_7$ they give $2\cos(2\pi/7) - 1$.
+
+**The symbols $c_k$.** Every term $2\cos m\theta$ above is $2\cos(2\pi t)$
+for a rational $t$. The Character Table of `crystod-group` writes these
+numbers as integers, $\tau$, $\sqrt 2$, $\sqrt 3$ or as the symbols
+
+$$
+c_k = 2\cos\frac{2\pi k}{M} ,
+$$
+
+with the modulus $M$ of the group's table (`c1 = 2cos(2pi/7)` for D7h, M = 9
+for D9h, M = 17 for D17h), and `crystod-mol` replaces every term by the text
+of that table, collects the terms and prints a sum whose value is an integer
+as that integer. The values that are integers drop out of the legend:
+$c_3 = 2\cos(6\pi/9) = -1$ for M = 9. Sums of $c_k$ can be integers too,
+because $\sum_{k=0}^{M-1} \cos(2\pi k/M) = 0$; for M = 7
+
+$$
+1 + c_1 + c_2 + c_3 = 1 + 2\cos\tfrac{2\pi}{7} + 2\cos\tfrac{4\pi}{7}
++ 2\cos\tfrac{6\pi}{7} = 0 ,
+$$
+
+the character of the f shell on C7 (the $e^{im\theta}$ with $m = -3, \dots, 3$
+are the seven seventh roots of unity). $\chi_{\mathrm{perm}}$, the number of
+sites that an operation leaves in place, is always an integer.
+$\chi_{\mathrm{total}} = \chi_{\mathrm{perm}}\chi_l$ is collected in the same
+way and is an integer only when $\chi_l$ is one or $\chi_{\mathrm{perm}} = 0$;
+otherwise it is printed as a sum (d on the metal of staggered Cr(C6H6)2, D6d:
+$\chi_{\mathrm{perm}}(S_{12}) = 1$ and $\chi_{\mathrm{total}}(S_{12}) =
+\chi_2(S_{12}) =$ `2-sqrt(3)`).
+
+**The levels of an n-membered ring.** For one orbital $|j\rangle$ on each
+atom of a regular n-gon with the Hückel matrix $H_{jj} = \alpha$,
+$H_{j,j\pm1} = \beta$ (indices modulo n), the rotation $C_n$ shifts
+$j \to j+1$, and its eigenvectors
+
+$$
+|k\rangle = \frac{1}{\sqrt n} \sum_{j=0}^{n-1} e^{2\pi i jk/n} |j\rangle ,
+\qquad
+E_k = \alpha + 2\beta \cos\frac{2\pi k}{n} ,
+\qquad k = 0, \pm 1, \pm 2, \dots
+$$
+
+diagonalize $H$. $|k\rangle$ and $|-k\rangle$ form the two-dimensional irrep
+$E_k$ (the pair row of $C_n$), $k = 0$ is the uniform combination and, for
+even n, $k = n/2$ the alternating one. The planar ring is $D_{nh}$:
+
+- n odd (7, 9, ...): no inversion; the s orbitals are even and the pz
+  orbitals odd under $\sigma_h$, so
+  $\Gamma_s = A_1' + E_1' + \dots + E_{(n-1)/2}'$ and
+  $\Gamma_\pi = A_2'' + E_1'' + \dots + E_{(n-1)/2}''$
+  (C7H7(+): $a_2'' < e_1'' < e_2'' < e_3''$ for $\beta < 0$).
+- n even (8, 10, ...): the inversion takes $j$ to $j + n/2$ and multiplies
+  $|k\rangle$ by $(-1)^k$ (by $(-1)^{k+1}$ for pz, which it reverses), so
+  $\Gamma_s = A_{1g} + E_{1u} + E_{2g} + E_{3u} + \dots + B$ with B gerade for
+  even n/2 and ungerade for odd n/2, and $\Gamma_\pi = A_{2u} + E_{1g} +
+  E_{2u} + E_{3g} + \dots + B$ with the opposite parities
+  (C8H8(2-): $a_{2u} < e_{1g} < e_{2u} < e_{3g} < b_{2u}$).
+
+Whether the one-dimensional B is $B_1$ or $B_2$ depends on which twofold
+axes hold the atoms (the outer automorphism of the previous subsection). The
+Hückel count $4N + 2$ fills the levels $k = 0, \dots, N$: six pi electrons
+for C7H7(+) ($N = 1$), ten for C8H8(2-) and C9H9(-) ($N = 2$), the levels
+that the MO diagrams of section 07-07 label $1a_2''$, $1e_1''$; $1a_{2u}$,
+$1e_{1g}$, $1e_{2u}$; and $1a_2''$, $1e_1''$, $1e_2''$.
+
+### Molecular vibrations: selection rules and symmetry coordinates (crystod-mol)
+
+*Command:* `crystod-mol --vibration --xyz FILE.xyz` — [07-08. Molecular vibrations: irreps and IR / Raman activity](crystod-mol.md#07-08-molecular-vibrations-irreps-and-ir--raman-activity)
+
+**The displacement representation.** Give each of the N atoms a small
+displacement $\mathbf d_i$; the 3N numbers $(d_{1x}, d_{1y}, d_{1z}, \dots)$
+carry a representation of the point group G. An operation R, a 3x3
+orthogonal matrix, moves atom $i$ to the site of atom $\pi_R(i)$ and turns its
+displacement, $\mathbf d'_{\pi_R(i)} = R\,\mathbf d_i$, so the representation
+matrix is the permutation matrix of the sites times R,
+$D(R) = P(R) \otimes R$, and its character is
+
+$$
+\chi_{\mathrm{total}}(R) = N_R\, \chi_{\mathrm{polar}}(R) ,
+\qquad
+\chi_{\mathrm{polar}}(R) = \operatorname{tr} R ,
+$$
+
+with $N_R = \chi_{\mathrm{perm}}(R)$ the number of atoms that R leaves in
+place (only they contribute diagonal blocks). For a rotation $C(\theta)$ and
+an improper operation $\sigma_h C(\theta)$ (the rotoreflection; a mirror is
+$\theta = 0$, the inversion $\theta = \pi$)
+
+$$
+\chi_{\mathrm{polar}}\big(C(\theta)\big) = 1 + 2\cos\theta ,
+\qquad
+\chi_{\mathrm{polar}}\big(\sigma_h C(\theta)\big) = -1 + 2\cos\theta ,
+$$
+
+the l = 1 case of the shell characters of the previous subsection: 3 for E,
+$-1$ for $C_2$, 0 for $C_3$, 1 for a mirror and $-3$ for the inversion.
+
+**Translations, rotations, vibrations.** The three rigid translations
+$\mathbf d_i = \mathbf t$ transform as the polar vector and the three
+infinitesimal rotations $\mathbf d_i = \boldsymbol\omega \times \mathbf r_i$
+as the axial vector $\boldsymbol\omega$, which an improper operation does
+not reverse:
+
+$$
+\chi_{\mathrm{trans}}(R) = \chi_{\mathrm{polar}}(R) ,
+\qquad
+\chi_{\mathrm{rot}}(R) = \det(R)\, \chi_{\mathrm{polar}}(R) ,
+\qquad
+\chi_{\mathrm{vib}} = \chi_{\mathrm{total}} - \chi_{\mathrm{trans}}
+- \chi_{\mathrm{rot}} .
+$$
+
+For a non-linear molecule the six are independent, so $\Gamma_{\mathrm{vib}}$
+has dimension $3N - 6$ (a linear molecule has two rotations and $3N - 5$
+vibrations, next subsection). Each row is reduced with the character table,
+
+$$
+n_\Gamma = \frac{1}{|G|} \sum_{R \in G} \chi_\Gamma(R)^*\, \chi(R) ,
+$$
+
+and every $n_\Gamma$ is a non-negative integer. For NH3 (C3v; classes E,
+$2C_3$, $3\sigma_v$): $N_R = 4, 1, 2$ and $\chi_{\mathrm{polar}} = 3, 0, 1$
+give $\chi_{\mathrm{total}} = 12, 0, 2$, $\chi_{\mathrm{rot}} = 3, 0, -1$ and
+$\chi_{\mathrm{vib}} = 6, 0, 2$, that is
+$\Gamma_{\mathrm{vib}} = 2A_1 + 2E$.
+
+**Selection rules.** A fundamental $|0\rangle \to |1_\Gamma\rangle$ (one
+quantum in a mode of irrep $\Gamma$, from the totally symmetric ground state)
+absorbs in the infrared when the transition dipole
+$\langle 0|\boldsymbol\mu|1_\Gamma\rangle$ is not zero by symmetry. The dipole
+$\boldsymbol\mu$ is a polar vector, so the mode is **IR active** when
+
+$$
+\Gamma \subset \Gamma_{\mathrm{polar}} .
+$$
+
+Raman scattering goes through the polarizability $\alpha_{ij}$, a symmetric
+second-rank tensor; it transforms as the symmetric square of the polar
+vector, and the mode is **Raman active** when
+
+$$
+\Gamma \subset [\Gamma_{\mathrm{polar}} \otimes \Gamma_{\mathrm{polar}}]_{\mathrm{sym}} ,
+\qquad
+\chi_{\mathrm{sym}}(R) = \tfrac{1}{2}\big[\chi_{\mathrm{polar}}(R)^2
++ \chi_{\mathrm{polar}}(R^2)\big] .
+$$
+
+`crystod-mol` takes $\chi_{\mathrm{polar}}(R^2) = \operatorname{tr}(R^2)$ from
+the 3x3 matrix of one representative of each class, not from a
+class-multiplication table. An irrep in neither is **silent**. If G contains
+the inversion, the polar vector is odd (u) and its symmetric square even (g),
+so no irrep is both IR and Raman active (the rule of mutual exclusion: SF6,
+C6H6, C60, staggered ferrocene). These are the rules of
+`crystod-phonon` ([Spectroscopic activity of the Gamma phonons](#spectroscopic-activity-of-the-gamma-phonons-crystod-phonon)).
+
+**Orbits.** The atoms split into orbits of symmetry-equivalent atoms, and
+$D(R)$ is block diagonal over the orbits, so $\Gamma_{\mathrm{total}}$ is the
+sum over the orbits of $N_R^{(\mathrm{orbit})}\,\chi_{\mathrm{polar}}(R)$.
+An atom on every symmetry element (the central atom) contributes exactly
+$\Gamma_{\mathrm{polar}}$.
+
+**The Eckart conditions and the symmetry coordinates.** A displacement
+pattern $\mathbf d = (\mathbf d_1, \dots, \mathbf d_N)$ belongs to the
+vibrations when it moves neither the centre of mass nor, to first order, the
+orientation of the molecule:
+
+$$
+\sum_{i=1}^{N} m_i\, \mathbf d_i = \mathbf 0 ,
+\qquad
+\sum_{i=1}^{N} m_i\, \mathbf r_i \times \mathbf d_i = \mathbf 0 ,
+$$
+
+with the atomic masses $m_i$ and the equilibrium positions $\mathbf r_i$
+(centre of mass at the origin). These are six linear conditions of rank 6;
+their solutions are exactly the patterns orthogonal, in the mass-weighted
+scalar product, to the translations and rotations above, and they form a
+space of dimension $3N - 6$ that the group leaves invariant (equivalent atoms
+have equal masses and G permutes their positions). The isotypic projector
+
+$$
+P_\Gamma = \frac{d_\Gamma}{|G|} \sum_{R \in G} \chi_\Gamma(R)^*\, D(R)
+$$
+
+maps this space onto its part of irrep $\Gamma$, of dimension
+$n_\Gamma^{\mathrm{vib}} d_\Gamma$; `crystod-mol` restricts $P_\Gamma$ to the
+null space of the six conditions and prints a basis of its image: the
+symmetry coordinates. The positions used are the input coordinates averaged
+over the group (the symmetrized geometry of the SALC mode), so that the
+conditions and the projectors are exactly invariant.
+
+**Occurrences of a repeated irrep.** When $n_\Gamma^{\mathrm{vib}} > 1$ the
+part of irrep $\Gamma$ is a sum of $n_\Gamma^{\mathrm{vib}}$ copies of
+$\Gamma$, and symmetry alone does not fix which copies: any invertible mixing
+of the copies (the same for all partners) gives another decomposition. The
+true normal modes are fixed by the force constants. `crystod-mol` makes a
+reproducible choice with a model force-constant matrix K of springs between
+all pairs of atoms $i, j$, a central term
+$(l/r_{ij})^2\, \mathbf u_{ij}\mathbf u_{ij}^{\mathsf T}$ plus an isotropic
+term $0.3\,(l/r_{ij})^3\, \mathbb 1$ ($\mathbf u_{ij}$ the unit vector along
+the pair, $l$ the mean nearest-neighbour distance). K commutes with every
+$D(R)$, so the generalized eigenvectors of
+
+$$
+K \mathbf u = \lambda M \mathbf u ,
+\qquad
+M = \operatorname{diag}(m_1, m_1, m_1, m_2, \dots),
+$$
+
+restricted to the part of irrep $\Gamma$, come in groups of $d_\Gamma$
+degenerate partners, one group per copy; the copies are listed in ascending
+$\lambda$, each written in the echelon basis of the SALC mode (the partners).
+The eigenvalues are those of the model, not frequencies, and the
+decomposition, the activities and the space spanned by all copies do not
+depend on the model. When two copies have (nearly) the same $\lambda$
+(relative gap below $10^{-5}$: weakly coupled equivalent fragments, or a
+nearly symmetric molecule analysed in a lower group), three more spring
+models (exponents $(3,4)$, $(1,2)$, $(4,6)$) are tried, each of which must
+separate all copies; if none does, the four models are applied in turn, each
+only inside the groups of copies that the earlier ones left degenerate (the
+order of the earlier $\lambda$ kept), and last the group average
+
+$$
+\bar K = \frac{1}{|G|} \sum_{R \in G} D(R)\, A\, D(R)^{\mathsf T}
+$$
+
+of a fixed generic symmetric matrix $A$, which commutes with every
+$D(R)$ and generically separates all copies. $A$ is built from the geometry
+alone: its $3 \times 3$ block of the atoms $i, j$ is
+$c_0 \mathbb 1 + \sum_{p,q} c_{pq}\, \mathbf e_p \mathbf e_q^{\mathsf T}$
+with $(\mathbf e_1, \mathbf e_2, \mathbf e_3) = (\mathbf r_i, \mathbf r_j,
+\mathbf r_i \times \mathbf r_j)/l$ and coefficients $c = \cos(W s + \varphi)$
+of the pair invariants $s = (|\mathbf r_i|, |\mathbf r_j|,
+\mathbf r_i \cdot \mathbf r_j, r_{ij}, 1)$ (lengths in units of $l$; $W$ and
+$\varphi$ fixed numbers), symmetrized as $(B_{ij} + B_{ji}^{\mathsf T})/2$.
+Like the springs, $A$ follows a relabelling of the atoms, so the space of
+every copy does not depend on the order of the atoms in the file.
+
+**Relation to `crystod-phonon --vibration`.** For a crystal at Γ the same
+construction runs over the atoms of the primitive cell with $N_R$ the number
+of atoms that R leaves in place modulo a lattice translation, and the same
+IR, Raman and silent rules apply. The differences are the rigid motions: a
+crystal has the three translations (the acoustic modes, reported as
+`acoustic`) but no free rotation, so only $\Gamma_{\mathrm{polar}}$ is
+removed and $3N - 3$ optical modes remain, while a molecule loses the six
+rigid motions of $\Gamma_{\mathrm{trans}} + \Gamma_{\mathrm{rot}}$. The
+`* Orbit breakdown *` of `crystod-mol` is the analogue of the
+`* Wyckoff-orbit breakdown (Gamma) *` of `crystod-phonon`
+([Symmetry-only vibration patterns](#symmetry-only-vibration-patterns-crystod-phonon---vibration)).
+
+### Linear molecules: characters of C-infinity-v and D-infinity-h (crystod-mol)
+
+*Command:* `crystod-mol --symmetry`, `--xyz FILE.xyz --element EL --orbital L`, `--axial`, `--vibration` and `--diagram` on a linear molecule — [07-09. Linear molecules (C\*v and D\*h)](crystod-mol.md#07-09-linear-molecules-cv-and-dh); the Character Table: `crystod-group --table --pg D_infh` — [02-34. Point groups of linear molecules (C\*v, D\*h)](crystod-group.md#02-34-point-groups-of-linear-molecules-cv-dh)
+
+**The groups.** Let the atoms lie on the z axis. Every rotation $C(\varphi)$
+about z and every mirror $\sigma_v$ through z maps the molecule onto itself:
+the group is $C_{\infty v}$ (printed `C*v`). If the molecule also has a
+centre of inversion $i$, the group is
+$D_{\infty h} = C_{\infty v} \times \{E, i\}$ (printed `D*h`), which adds
+the rotoreflections $S(\varphi) = \sigma_h C(\varphi) = i\,C(\varphi + \pi)$
+and the twofold axes $C_2' = i\,\sigma_v$ perpendicular to z. A rotation
+$C(\varphi)$ is conjugate to $C(-\varphi)$ through a mirror, so the classes
+are $E$, $2C(\varphi)$ for every $0 < \varphi < \pi$ and all mirrors
+$\infty\sigma_v$, and in $D_{\infty h}$ also $i$, $2S(\varphi)$ and
+$\infty C_2'$; the output writes them `E`, `2C(phi)`, `(inf)sgv`, `i`,
+`2S(phi)`, `(inf)C2'`.
+
+**The irreps and the link to |m_l|.** A function with the angular factor
+$e^{\pm i\Lambda\phi}$ ($\phi$ the azimuth about z) is multiplied by
+$e^{\mp i\Lambda\varphi}$ under $C(\varphi)$, and a mirror $\sigma_v$
+exchanges $+\Lambda$ and $-\Lambda$. For $\Lambda \ge 1$ the pair is a
+two-dimensional irrep, and for $\Lambda = 0$ there are two one-dimensional
+ones, even and odd under $\sigma_v$:
+
+$$
+\begin{array}{c|ccc}
+C_{\infty v} & E & 2C(\varphi) & \infty\sigma_v \\ \hline
+\Sigma^+ & 1 & 1 & 1 \\
+\Sigma^- & 1 & 1 & -1 \\
+\Lambda \ge 1 & 2 & 2\cos\Lambda\varphi & 0
+\end{array}
+$$
+
+The irreps with $\Lambda = 1, 2, 3$ are $\Pi$, $\Delta$, $\Phi$ (printed
+`Pi`, `Delta`, `Phi`; `Lambda4`, `Lambda5`, ... above). $\Lambda$ is the
+absolute value of the magnetic quantum number about the axis, $|m_l|$ for an
+atomic orbital on the axis. In $D_{\infty h}$ every irrep $\Gamma$ of
+$C_{\infty v}$ gives $\Gamma_g$ and $\Gamma_u$ with
+$\chi(i\,R) = \pm\chi(R)$:
+
+$$
+\chi_{\Gamma_{g/u}}(i) = \pm\chi_\Gamma(E), \qquad
+\chi_{\Gamma_{g/u}}\big(S(\varphi)\big) = \pm\chi_\Gamma\big(C(\varphi + \pi)\big), \qquad
+\chi_{\Gamma_{g/u}}(C_2') = \pm\chi_\Gamma(\sigma_v) ,
+$$
+
+so $\chi(S(\varphi)) = \pm(-1)^\Lambda\, 2\cos\Lambda\varphi$ for
+$\Lambda \ge 1$. The coordinates fall into $z \in \Sigma^+$
+($\Sigma_u^+$), $(x, y) \in \Pi$ ($\Pi_u$), $R_z \in \Sigma^-$
+($\Sigma_g^-$) and $(R_x, R_y) \in \Pi$ ($\Pi_g$); the quadratic forms
+$x^2 + y^2$ and $z^2$ belong to $\Sigma^+$ ($\Sigma_g^+$), $(xz, yz)$ to
+$\Pi$ ($\Pi_g$) and $(x^2 - y^2, xy)$ to $\Delta$ ($\Delta_g$).
+
+**Two parities.** A name such as $\Sigma_u^+$ carries two independent
+parities: the subscript g / u is the parity under the inversion $i$, the
+superscript $\pm$ the parity under a mirror $\sigma_v$ through the axis.
+Only $\Sigma$ has the second one, because for $\Lambda \ge 1$ the mirror
+exchanges the components $+\Lambda$ and $-\Lambda$ and its character is 0.
+The four one-dimensional rows of $D_{\infty h}$ are $\Sigma_g^+$
+($x^2 + y^2$, $z^2$), $\Sigma_g^-$ ($R_z$), $\Sigma_u^+$ ($z$) and
+$\Sigma_u^-$ ($z R_z$), with $\chi(C_2') = \chi(i)\,\chi(\sigma_v)$. The
+printed Character Table, the reduction formula of a continuous group and a
+hand check of the vibrations of CO2 are in
+[section 02-34](crystod-group.md#02-34-point-groups-of-linear-molecules-cv-dh).
+
+**Characters in the output.** The output writes
+$c_k = 2\cos k\varphi$ (`ck = 2cos(k phi)`, the legend line under the
+table). An $l$ shell has the characters of the subsection on the 7- to
+18-fold axes with $\theta = \varphi$:
+
+$$
+\chi_l\big(C(\varphi)\big) = 1 + c_1 + \dots + c_l , \qquad
+\chi_l(\sigma_v) = 1 , \qquad
+\chi_l(i) = (-1)^l (2l + 1) ,
+$$
+
+$$
+\chi_l\big(S(\varphi)\big) = (-1)^l \big[ 1 - c_1 + c_2 - \dots + (-1)^l c_l \big] ,
+\qquad
+\chi_l(C_2') = (-1)^l
+$$
+
+(p: `1+c1` and `c1-1`; d: `1+c1+c2` and `1+c2-c1`). A character over
+$C(\varphi)$ is a polynomial in the $c_k$, and the multiplicities are read
+from it directly:
+
+$$
+\chi\big(C(\varphi)\big) = n_{\Sigma^+} + n_{\Sigma^-} + \sum_{\Lambda \ge 1} n_\Lambda\, c_\Lambda ,
+\qquad
+\chi(\sigma_v) = n_{\Sigma^+} - n_{\Sigma^-} ,
+$$
+
+and in $D_{\infty h}$ the same with the $g$ and $u$ parts separated by
+$\chi(i\,R)$. An $l$ shell on the axis therefore contains every $\Lambda$
+from 0 to $l$ once, $\Sigma^+$ for $\Lambda = 0$, with the parity $(-1)^l$
+at a centre of inversion: the f shell of the C atom of CO2 is
+$\Sigma_u^+ + \Pi_u + \Delta_u + \Phi_u$. A set of atoms on the axis has
+$\chi_{\mathrm{perm}} = N$ on $C(\varphi)$ and $\sigma_v$ (no operation of
+$C_{\infty v}$ moves an atom) and the number of atoms at the centre on $i$,
+$S(\varphi)$ and $C_2'$.
+
+**The faithful finite subgroup.** The rotations by $\varphi = 2\pi k/n$ and
+$n$ of the mirrors form $C_{nv} \subset C_{\infty v}$ (with the inversion,
+$D_{nh} \subset D_{\infty h}$ for even $n$). On $C_{nv}$ the irrep $\Lambda$
+has the characters $2\cos(2\pi k\Lambda/n)$, those of $E_\Lambda$, and
+$E_\Lambda = E_{n-\Lambda}$: the restriction tells $\Lambda$ apart only for
+$\Lambda < n/2$. `crystod-mol` computes in $C_{18v}$ and $D_{18h}$, where
+$\Lambda = 0, 1, \dots, 8$ are all distinct and every function of an s, p,
+d or f shell, of the axial vector and of the displacements ($\Lambda \le 3$)
+is classified exactly; the names are mapped back as $A_1 \to \Sigma^+$,
+$A_2 \to \Sigma^-$, $E_k \to \Lambda = k$, and in $D_{18h}$
+$A_{1g} \to \Sigma_g^+$, $A_{2g} \to \Sigma_g^-$, $A_{2u} \to \Sigma_u^+$,
+$A_{1u} \to \Sigma_u^-$, $E_{kg} \to \Lambda_g$, $E_{ku} \to \Lambda_u$.
+$\Lambda = 9$ would appear as $B_1 + B_2$, so a $B$ irrep or a function with
+$\Lambda > 8$ stops the run with an error message instead of a wrong label.
+The class $2C(\varphi)$ is printed with the symbols $c_k$, which hold for
+every angle, not only for the angles of $C_{18v}$.
+
+**Two rotations and 3N - 5 vibrations.** The infinitesimal rotation about
+the molecular axis, $\mathbf d_i = \omega\,\hat{\mathbf z} \times \mathbf r_i$,
+vanishes for atoms on the axis. A linear molecule therefore has only the two
+rotations $(R_x, R_y)$, and the characters of the previous subsection become
+
+$$
+\chi_{\mathrm{rot}}(R) = \det(R)\,\chi_{\mathrm{polar}}(R) - \chi_{\Sigma^-}(R) ,
+\qquad
+\Gamma_{\mathrm{rot}} = \Pi \ (C_{\infty v}), \quad \Pi_g \ (D_{\infty h}) ,
+$$
+
+($\chi_{\mathrm{rot}} = 2, c_1, 0$ and in $D_{\infty h}$ $2, -c_1, 0$ on
+$i$, $S(\varphi)$, $C_2'$), so that $\Gamma_{\mathrm{vib}}$ has dimension
+$3N - 5$. The Eckart conditions are the three of the translation,
+$\sum_i m_i \mathbf d_i = 0$, and the two of the rotation,
+$\sum_i m_i (\mathbf r_i \times \mathbf d_i)_{x,y} = 0$; the z component
+of $\mathbf r_i \times \mathbf d_i$ vanishes identically. IR active are the
+irreps of $(x, y, z)$, $\Sigma^+$ and $\Pi$ ($\Sigma_u^+$ and $\Pi_u$);
+Raman active those of the quadratic forms, $\Sigma^+$, $\Pi$, $\Delta$
+($\Sigma_g^+$, $\Pi_g$, $\Delta_g$). For CO2,
+$\chi_{\mathrm{perm}} = 3, 3, 3, 1, 1, 1$ and
+
+$$
+\chi_{\mathrm{vib}} = 4,\ 2 + c_1,\ 2,\ -2,\ c_1,\ 0
+\quad\Rightarrow\quad
+\Gamma_{\mathrm{vib}} = \Sigma_g^+ + \Sigma_u^+ + \Pi_u ,
+$$
+
+the symmetric stretch (Raman), the antisymmetric stretch and the doubly
+degenerate bend (IR): four vibrations at three frequencies.
+
+**Level names of the MO diagrams.** A molecular orbital of a linear molecule
+transforms as one of the irreps $\Sigma^+$, $\Pi$, $\Delta$, ... It is
+never $\Sigma^-$ when it is built from atomic orbitals on the axis: its
+$\Lambda = 0$ part is a combination of $m_l = 0$ functions, which no mirror
+through the axis changes. The
+diagrams name it with the lower-case letter $\sigma$, $\pi$, $\delta$,
+$\varphi$, the parity in $D_{\infty h}$ and a running number counted from
+the lowest level of that irrep, core levels included: the 16 valence
+electrons of CO2 fill
+$(3\sigma_g)^2 (2\sigma_u)^2 (4\sigma_g)^2 (1\pi_u)^4 (3\sigma_u)^2 (1\pi_g)^4$
+after the cores $1\sigma_g$, $1\sigma_u$ (O 1s) and $2\sigma_g$ (C 1s).
+
 ## crystod-xrd: diffraction patterns
 
 Background for the [crystod-xrd](crystod-xrd.md) page (sections 08-01 and 08-02).
@@ -3322,7 +7952,7 @@ which parent irrep makes them appear.
 
 The two structures (CIF or POSCAR, ordered) are paired by the symmetry-mode
 analysis of `crystod-group --supergroup-cif`
-([02-16. Symmetry-mode analysis](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif)),
+([02-07. Symmetry-mode analysis](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif)),
 which also supplies the k stars that fold onto the child cell and the
 displacement field of every irrep. Every reflection family of the child is
 indexed on the parent lattice: integer parent indices make a **fundamental**

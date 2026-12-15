@@ -12,7 +12,7 @@ API objects can be handed to CrystOD directly from Python.
 |---|---|
 | unit cell (`POSCAR`) | `-c POSCAR` |
 | `FORCE_SETS` | read by default from the current directory, as phonopy does (`--modulation` also looks next to the `-c` file, and `--unfold` reads the child's and the parent's next to their POSCARs; the other modes stop with a one-line error when it is missing) |
-| `FORCE_CONSTANTS` | `--readfc` |
+| `FORCE_CONSTANTS` | read only with `--readfc`; without it the force constants come from `FORCE_SETS`, also when a `FORCE_CONSTANTS` lies next to it (phonopy 2.28 and later, by itself, would take that file) |
 | the supercell (`DIM`) | `--dim "4 4 4"` (or `--dim 4 4 4`; a nine-value diagonal matrix works too) |
 | `phonopy_disp.yaml` | supplies the supercell to `--modulation` when `--dim` is omitted |
 | `phonopy_params.yaml` | `--yaml phonopy_params.yaml`, in place of `-c` + `--dim` in `--modulation` and `--subgroup` |
@@ -403,7 +403,7 @@ crystod-phonon --fatband --dim 4 4 4 -c 221_PPOSCAR_SrTiO3
   Space group: Pm-3m (#221)
 
 * Band path *
-  k-path (seekpath): $\Gamma$-X-M-$\Gamma$-R-X  R-M
+  k-path (seekpath): GM-X-M-GM-R-X  R-M
   Computing phonon band structure with eigenvectors (306 q-points)...
 
 * Output files *
@@ -625,5 +625,5 @@ Documentation: [Phonon modes and their irreps](python-api.md#phonon-modes-and-th
   subgroup search, including the experiment that shows what freezing one
   eigenvector at a time misses).
 - [crystod-phonon](crystod-phonon.md): the reference of every mode flag, and
-  [02-10. Isotropy subgroups](crystod-group.md#02-10-isotropy-subgroups---parent)
+  [02-03. Isotropy subgroups](crystod-group.md#02-03-isotropy-subgroups---parent)
   for the same tables from `crystod-group --parent Pm-3m --irrep R5-`.

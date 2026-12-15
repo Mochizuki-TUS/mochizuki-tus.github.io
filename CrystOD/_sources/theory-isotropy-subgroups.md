@@ -2,10 +2,10 @@
 
 Background for the symmetry-lowering tools of `crystod-group`: how a complex or
 pseudoreal irrep is turned into the physically irreducible real form that an
-order parameter actually lives in (`--parent`, section 02-10), how the reverse
-lookup (`--child`, section 02-12) and the group-subgroup graph (`--graph`,
-section 02-13) are built, how the symmetry-mode decomposition of a distorted
-structure is constructed (`--supergroup-cif`, section 02-16), and how all of them
+order parameter actually lives in (`--parent`, section 02-03), how the reverse
+lookup (`--child`, section 02-05) and the group-subgroup graph (`--graph`,
+section 02-06) are built, how the symmetry-mode decomposition of a distorted
+structure is constructed (`--supergroup-cif`, section 02-07), and how all of them
 are validated against the ISOTROPY and Bilbao reference implementations. The
 same machinery serves the daughter structures of `crystod-phonon --subgroup
 --modulate` (section 04-11) and the magnetic isotropy subgroups of
@@ -13,7 +13,7 @@ same machinery serves the daughter structures of `crystod-phonon --subgroup
 
 ## Isotropy subgroup of an order-parameter direction (`crystod-group --parent`)
 
-*Command:* `crystod-group --parent` — [02-10. Isotropy subgroups](crystod-group.md#02-10-isotropy-subgroups---parent)
+*Command:* `crystod-group --parent` — [02-03. Isotropy subgroups](crystod-group.md#02-03-isotropy-subgroups---parent)
 
 What the subgroup that `--parent` prints for an order-parameter direction is,
 and which pair labels the partner rule gives.
@@ -71,7 +71,7 @@ through the antilinear real structure of the group-averaged intertwiner.
 
 ## Reverse lookup of isotropy subgroups: coupled pairs and enantiomorphs (`crystod-group --child`)
 
-*Command:* `crystod-group --parent SG --child H` — [02-12. Reverse lookup](crystod-group.md#02-12-reverse-lookup---child)
+*Command:* `crystod-group --parent SG --child H` — [02-05. Reverse lookup](crystod-group.md#02-05-reverse-lookup---child)
 
 How `--child --coupled` searches the pairs of irreps, and why an
 enantiomorphic partner type counts as a match in some parents and not in
@@ -94,7 +94,7 @@ size match.
 In a parent with improper operations, the two members of an enantiomorphic
 pair (P4_122/P4_322, P4_132/P4_332, ...) are stabilizers of order parameters
 of one stratum related by an improper operation of the parent, so either may
-be listed (section 02-10 of `crystod-group`). A stratum whose listed type is the
+be listed (section 02-03 of `crystod-group`). A stratum whose listed type is the
 partner of H then counts as a match, and a `note:` names those rows.
 
 A Sohncke parent (no improper operation, e.g. P4_222 or P3_1) is different:
@@ -105,7 +105,7 @@ printed (`--parent P4_222 --child P4_122` gives `Z1` and `Z3`, while `Z2` and
 
 ## Group-subgroup graphs of isotropy subgroups (`crystod-group --graph`)
 
-*Command:* `crystod-group --parent SG --irrep IR [IR2 ...] --graph` — [02-13. Group-subgroup graph](crystod-group.md#02-13-group-subgroup-graph---graph)
+*Command:* `crystod-group --parent SG --irrep IR [IR2 ...] --graph` — [02-06. Group-subgroup graph](crystod-group.md#02-06-group-subgroup-graph---graph)
 
 When `--graph` joins two isotropy subgroups, and how the graph of the two
 perovskite tilts R4+ and M3+ of Pm-3m compares with the tilt systems of
@@ -129,7 +129,7 @@ P-1 with cell size 8 is the kernel.
 ## Symmetry-mode analysis: algorithm internals and AMPLIMODES validation
 
 In the symmetry-mode analysis of `crystod-group --supergroup-cif`
-(section 02-16 of the `crystod-group` page), the direction and
+(section 02-07 of the `crystod-group` page), the direction and
 isotropy-subgroup columns are computed with the same induced-irrep
 machinery as `crystod-group --parent` (the isotropy-subgroup
 construction described on this page),
@@ -258,7 +258,7 @@ squared total distortion.
 
 ## Symmetry-mode analysis: settings, domains and comparison with AMPLIMODES (`crystod-group --supergroup-cif`)
 
-*Command:* `crystod-group --supergroup-cif` — [02-16. Symmetry-mode analysis](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif)
+*Command:* `crystod-group --supergroup-cif` — [02-07. Symmetry-mode analysis](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif)
 
 Which of the equivalent settings and order-parameter directions the mode
 table of `--supergroup-cif` reports, how modes at non-special k points and
@@ -309,7 +309,7 @@ depend on the setting, and neither does the direction column (next section).
 The irreps of `--supergroup-cif` are labelled with the ISO-IR tables of
 ISOTROPY, and the direction column follows ISOTROPY as well: it names each
 order parameter by the ISOTROPY representative of its stratum, the row that
-`crystod-group --parent SG --irrep IR` (section 02-10) and ISOSUBGROUP list for
+`crystod-group --parent SG --irrep IR` (section 02-03) and ISOSUBGROUP list for
 that isotropy subgroup (for an irrep at a non-special k point, which these
 tables do not list, the simplest direction of the stratum), whichever of the
 domain-equivalent orientations the child file describes. When the child as
@@ -319,7 +319,7 @@ it; the note is saved in `sym_mode_<formula>` with the table. The SrTiO3
 child of the command page sits on `R5-(a,0,0)`, and the table prints
 `R5-(0,0,a)`, the I4/mcm row of `--parent Pm-3m --irrep R5-`. V2O3 R-3c ->
 C2/c is the same case for a two-dimensional irrep (its structures are in
-`debug9_V2O3/` of the example directory `example/02-16_symmetry_mode`, which is
+`debug9_V2O3/` of the example directory `example/02-07_symmetry_mode`, which is
 not in the pip package):
 
 ```bash
@@ -362,7 +362,7 @@ mode, in order of decreasing amplitude, on the simplest direction left to it
 in that domain. A secondary mode can therefore read differently from its own
 `--parent` row; the note then names the deciding mode and the
 representatives of the other strata on their own. The Pbnm perovskite
-(`POSCAR_ScF3_Pbnm` and the CaTiO3 pair of `example/02-16_symmetry_mode`)
+(`POSCAR_ScF3_Pbnm` and the CaTiO3 pair of `example/02-07_symmetry_mode`)
 prints `R4+(0,a,a)`, the Imma row of `--parent Pm-3m --irrep R4+`, with
 `M3+(a;0;0)`, as in the coupled row `R4+(0,a,a) M3+(d;0;0)` (Pnma) of
 `--parent Pm-3m --irrep R4+ M3+`, although M3+ on its own is tabulated as
@@ -385,7 +385,7 @@ the Bilbao AMPLIMODES reference — the dominant
 antipolar Pb mode `SM2` (1.2871 Å) and the octahedral tilt `R4+`
 (1.5232 Å), with the secondary `S4`, `R5+`, `X3-` and `M5-` — including
 each mode's isotropy subgroup. The command does not re-measure the
-subgroups: testsuite section 02-16 freezes each single-mode displacement field
+subgroups: testsuite section 02-07 freezes each single-mode displacement field
 of this example into the parent structure and checks with spglib that it
 measures as the isotropy subgroup in the table. The `(direction: ...)` note
 is the one of *Which order-parameter direction the symmetry-mode table
@@ -463,7 +463,7 @@ the distortion.
 Analyses whose least-distortion mapping already is a group-subgroup setting
 are not affected by the remapping (the NOTE line of the cell relation): on
 2938 structure pairs of a materials survey and on the earlier inputs of
-testsuite section 02-16 the cell relation, the displacements, the mode table and
+testsuite section 02-07 the cell relation, the displacements, the mode table and
 the total are the same as without this step.
 
 ## Matching the order-parameter directions of imaginary phonon modes (`crystod-phonon --subgroup --modulate`)
@@ -857,3 +857,107 @@ R1+ + R3+ + R4+ + R5+; with Sr at the origin
 and the patterns of `--irrep R5-` and `--irrep R5- M2+` there are, row by
 row, the structures of `--irrep R4+` and `--irrep R4+ M3+` on the Ti-origin
 cell (testsuite section 04-01).
+
+## Bilinear order parameters of a double-valued irrep (`crystod-group --parent SG --irrep -GM8+`)
+
+*Command:* `crystod-group --parent SG --irrep -GM8+` — [02-30. Isotropy subgroups of the bilinears of a double-valued irrep](crystod-group.md#02-30-isotropy-subgroups-of-the-bilinears-of-a-double-valued-irrep---parent)
+
+Why a double-valued irrep has no isotropy subgroup of its own, what plays the
+order parameter instead, and how the two tables of `--parent` and
+`crystod-mag --parent` answer for it.
+
+### Bilinears instead of a spinor order parameter
+
+A spinor field is fermionic: its expectation value vanishes, ⟨ψ⟩ = 0, so a
+double-valued irrep cannot condense the way a displacement or a moment does.
+What a level of spinor states can order is its density matrix, the bilinears
+ρ_ab = ⟨ψ_a^† ψ_b⟩, the Hermitian n × n matrices on the space V of the level
+(n = dim V). They transform as V ⊗ V*, a single-valued representation: the
+sign −1 of the rotation by 2π cancels between ψ^† and ψ, and at a k point the
+Bloch phases cancel as well, so the bilinears of a level at k are at Γ.
+Their isotropy subgroups are those of the single-valued irreps in V ⊗ V*,
+which the existing tables already list.
+
+### The time-reversal-closed multiplet
+
+The paramagnetic parent is the grey group G1' with θ² = −1 on spinors, so the
+level is the time-reversal-closed multiplet V of the double-valued small irrep
+d, decided by its Frobenius-Schur indicator over the coset representatives g
+of G modulo the translations (P the point group; Herring's test with θ² = −1):
+
+$$
+\iota = \frac{1}{|P|}\sum_{g} \operatorname{tr}\,D(g)\,D(g),\qquad
+V = \begin{cases} d & \iota = -1,\\ d \oplus d^{*} & \iota = 0,\\ d \oplus d & \iota = +1. \end{cases}
+$$
+
+ι = −1 puts the Kramers degeneracy inside d (all six double-valued irreps of
+Pm-3m at Γ); ι = 0 pairs d with its complex conjugate, an irrep of its own
+(-GM4+ with -GM5+ in R-3m); ι = +1 doubles d (the one-dimensional -GM2 of P1
+and -GM2+ of P-1, the two-dimensional -S3 of Pnma, which becomes the fourfold
+level at S). Which case occurs is decided by the sum alone, not by the
+presence of the inversion: P-1 at Γ has ι = +1 and P2/m at Γ ι = 0.
+
+### Time-reversal parity: antisymmetric and symmetric squares
+
+θ acts on V antiunitarily with θ² = −1, which gives V an invariant
+antisymmetric form; through it V* ≅ V, and the Hermitian matrices split by
+their behaviour under θ: the time-reversal-even bilinears are the
+antisymmetric square of V (they contain the identity, the total density) and
+the time-reversal-odd ones the symmetric square. With χ_V(g) = tr_V D(g) and
+s_V(g) = tr_V D(g)²,
+
+$$
+\begin{aligned}
+\chi_{\mathrm{even}}(g) &= \tfrac{1}{2}\left[\,|\chi_V(g)|^{2} - s_V(g)\,\right], &\quad \dim &= \tfrac{1}{2}\,n(n-1),\\
+\chi_{\mathrm{odd}}(g)  &= \tfrac{1}{2}\left[\,|\chi_V(g)|^{2} + s_V(g)\,\right], &\quad \dim &= \tfrac{1}{2}\,n(n+1).
+\end{aligned}
+$$
+
+s_V(g) is taken from the matrices, the trace of the product D(g)D(g), and not
+from a character looked up at "g²": it holds the translation part of g² (the
+Bloch phase of a screw or glide at the zone boundary) and the sign of the
+SU(2) lift, and it does not depend on which of the two lifts ±U_g of g the
+matrices use (both D(g) and −D(g) give the same square). Both characters are
+decomposed into the single-valued Γ irreps of the ISO-IR tables; a
+complex-conjugate pair appears with equal multiplicities and is counted once,
+under the pair label of `--parent` (`GM2GM3` of P3). The multiplicities must be
+non-negative integers and the dimensions must add up to n(n−1)/2 and
+n(n+1)/2: the command checks both and stops otherwise.
+
+The even part contains the identity exactly once (the antisymmetric form is
+unique), so a Kramers doublet (n = 2, even part of dimension 1) has the
+identity alone: a Kramers doublet cannot drive a structural lowering, only a
+magnetic one through its three time-odd bilinears. A quartet can: -GM8+ of
+Pm-3m (j = 3/2 at an O_h site) has the even part GM1+ + GM3+ + GM5+, the
+monopole and the five quadrupoles, and the odd part mGM2+ + 2 mGM4+ + mGM5+,
+the dipole and the seven octupoles (A_2g + T_1g + T_2g). For a spinor level
+the antisymmetric square is also the list of the distortions that may couple
+to the level to first order: the Jahn-Teller rule for a level of half-integer
+spin takes the antisymmetrized square {V²}, where `--jahn-teller` for a
+single-valued irrep takes the symmetrized square [V²]; such a coupling is
+allowed by symmetry, which is a necessary condition only.
+
+### The rows of the two engines
+
+Every time-reversal-even constituent other than the identity is an irrep of
+the grey group that keeps θ, so its isotropy subgroups are H1' with H from
+`crystod-group --parent SG --irrep IR`, and the index [G1' : H1'] = [G : H].
+Every time-reversal-odd constituent is the magnetic irrep mIR of G1', whose
+isotropy subgroups are those of `crystod-mag --parent SG --irrep mIR`. The
+command prints both sets of rows unchanged in one table; a constituent that
+occurs several times is listed once, since the strata of m copies of one
+irrep are not new types, and the subgroup of several coupled bilinears is the
+intersection of the subgroups of the rows.
+
+### Scope: Γ and the one-arm k points with k = −k
+
+At Γ of every space group and at a special point whose star is the single arm
+{k} with k equivalent to −k, every operation of G keeps k, θ keeps k, and the
+bilinears of the level are at Γ. A star of several arms {k_i} also gives
+bilinears ψ_{k_i}^† ψ_{k_j} at k_j − k_i (an X level of Pm-3m holds
+order parameters at M), and a k point not equivalent to −k pairs with −k under
+time reversal (bilinears at 2k); these need the induced multiplet and are
+refused. Over the 230 space groups the scope holds 2328 double-valued irreps
+at 837 k points (230 of them Γ); testsuite section 02-30 checks the
+dimensions, the integrality, the identity once in the even part and the
+Kramers rule on all of them.

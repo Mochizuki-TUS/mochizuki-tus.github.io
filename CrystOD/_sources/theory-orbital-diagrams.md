@@ -85,6 +85,23 @@ shell are spread evenly over it, so every degenerate orbital of the shell takes
 the same fractional occupation. Without this, a partially filled shell (C 2p²,
 the t2² of an H4 cage) would break the point-group symmetry of the fragment,
 whereas the pre-bonding reference is supposed to preserve it.
+An odd-electron fragment (an H3 cage, a halogen atom) is run as ROHF first.
+PySCF's ROHF does not honour fractional occupations (it fills the α orbitals
+with $n_i > 0$ and the β orbitals with $n_i = 2$), so a result counts only if
+it has converged with the right electron count,
+$\operatorname{Tr}(\mathbf D\mathbf S) = N$, and only if it keeps the symmetry
+of the fragment: $\max|\mathbf G\mathbf D\mathbf G^{\mathsf T} - \mathbf D|
+\le 0.01$ for every operation $\mathbf G$ (on the AO basis) of the point group
+that maps the fragment onto itself, which excludes, for example, the ROHF
+state of an F5 cage with its hole on one F atom (a *valid* fragment state
+meets all three conditions). Otherwise the fragment is
+recomputed spin-averaged: one density $\mathbf D = \sum_i n_i\,\mathbf c_i
+\mathbf c_i^{\mathsf T}$ with the fractional $n_i$, and the closed-shell-type
+Fock operator $\mathbf F = \mathbf h + \mathbf J[\mathbf D] - \tfrac12
+\mathbf K[\mathbf D]$ of that total density, which is also the operator whose
+eigenvalues ROHF reports as its level energies. The interaction energy is
+then measured from these spin-averaged references, not from the ground
+states of the fragments.
 
 **The ghost-population filter.** A fragment level may end up living mostly on
 the ghost centres — a variational tail of the fragment density toward the atoms
@@ -128,8 +145,10 @@ pre-bonding fragment MOs — benzene's H6 column shows the
 are projected onto them through the shared overlap matrix. Benzene fills
 `(2a1g)^2 (2e1u)^4 (2e2g)^4 (2b2u)^2 (3a1g)^2 (3e1u)^4 (1a2u)^2 (1b1u)^2
 (3e2g)^4 (1e1g)^4`, i.e. the Hückel π ladder 1a2u < 1e1g (HOMO) < 1e2u (LUMO) <
-1b1g. Irrep labels are omitted when a fragment admits no consistent assignment
-(and for linear molecules, which have no crystallographic character table).
+1b1g. Irrep labels are omitted when a fragment admits no consistent assignment.
+The levels of a linear molecule are labelled with the irreps of C∞v / D∞h,
+in the names of the `--pyscf` form (`3σg`, `1πu`; computed in the faithful
+subgroup C18v / D18h, see [Linear molecules](theory-representations.md#linear-molecules-characters-of-c-infinity-v-and-d-infinity-h-crystod-mol)).
 
 ## MO numbering with core shells in molecular diagrams (`crystod-mol --diagram`)
 

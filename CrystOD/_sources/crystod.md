@@ -3,27 +3,69 @@
 The main command performs the SALC (symmetry-adapted linear combination)
 analysis of crystal orbitals — no mode flag is needed. It also hosts the
 crystal-orbital diagram (`--diagram`, with the band structure and DOS of the
-same calculation), the interactive SALC viewer (`--visualize`), the
-star-of-k display (`--star-of-k`), the band irreps of a finished VASP run
+same calculation), the band irreps of a finished VASP run
 (`--extract-irrep`), the unfolding of the bands of a low-symmetry VASP run
-onto the Brillouin zone of its high-symmetry parent run (`--unfold`) and the
-check of the response tensors of a VASP run against the symmetry of its
-structure (`--check-symmetry`).
+onto the Brillouin zone of its high-symmetry parent run (`--unfold`), the
+star-of-k display (`--star-of-k`), the interactive SALC viewer
+(`--visualize`) and the check of the response tensors of a VASP run against
+the symmetry of its structure (`--check-symmetry`).
 
-| I want to ... | command |
-|---|---|
-| know which irreps an orbital spans at every k point | `crystod -c POSCAR --element Ti --orbital d` |
-| ... with spin-orbit coupling (double-valued irreps) | `crystod -c POSCAR --element Ti --orbital d --spinor` (see [Double-valued irreps](#double-valued-irreps---spinor)) |
-| know which irreps the spin (magnetic) configurations of a site span at every k point | `crystod -c POSCAR --element Ti --axial` (see [Spin configurations](#spin-configurations---axial)) |
-| know which orbitals may hybridize at one k point | `crystod -c POSCAR --atomic-orbital Sc-d F-p --kpoint R` |
-| draw the crystal-orbital diagram | `crystod --diagram -c POSCAR --co-left Sc --co-right F3` |
-| know whether the band-edge optical transition is dipole-allowed | `crystod --diagram -c POSCAR --co-left SrTi --co-right O3` (see section 01-04) |
-| see the SALCs in 3D | `crystod --visualize -c POSCAR --element Sc --orbital d` |
-| see the crystal eigen-levels and their wave functions in 3D | `crystod --visualize -c POSCAR` (`--pyscf` for PySCF levels) |
-| list the arms of a star of k | `crystod --star-of-k -c POSCAR --kpoint M` |
-| label the bands of a finished VASP run with irreps, straight from its WAVECAR | `crystod --extract-irrep BAND` (see [Band irreps of a VASP run](#band-irreps-of-a-vasp-run---extract-irrep)) |
-| see the bands of a distorted phase in the Brillouin zone of its parent, from two ordinary VASP band runs | `crystod --unfold --parent-wavecar Pm-3m/BAND --child-wavecar I4mcm/BAND` (see [Electronic band unfolding of two VASP runs](#electronic-band-unfolding-of-two-vasp-runs---unfold)) |
-| check the Born charges, dielectric, piezoelectric, elastic and internal-strain tensors of a VASP run against the symmetry of the structure | `crystod --check-symmetry DFPT/vasprun.xml --outcar DFPT/OUTCAR` (see section 01-07) |
+The k point (`--kpoint`; `--qpoint` is the same option) is read by one rule in
+every mode: three coordinates in the primitive basis (`0.5 0.5 0`, `1/2 1/2 0`,
+also `1/2,1/2,0`) or the label of a special point as
+`crystod-bz --show-kpoint` prints it (any case; `G` and `Gamma` for `GM`), the
+ISO-IR list that `crystod-phonon --vibration` also reads (`crystod-mag -c`
+keeps the seekpath names of its cell, as in 0.5.0); `--diagram` and `--visualize`
+without `--element`, which write one page per special point, also take the
+three coordinates of a special point: `crystod --diagram -c POSCAR --co-left Sc
+--co-right F3 --kpoint 1/2,1/2,1/2`.
+
+% Task table: one group of rows per mode flag (the bold rows); the form
+% without a mode flag first, then the modes in the order of the sections that
+% document them (the mode list in the first paragraph follows it; `--band` and
+% `--dos` stand next to `--diagram`, whose calculation they reuse). Inside a
+% group: the basic form, then another kind of input, another engine (`--pyscf`,
+% `--vasp`), `--spinor`; one command per row. A new variant of a mode goes into
+% the group of that mode and a new mode gets its own group. Do not add rows by
+% feature or by date.
+
+The table lists the form without a mode flag first and then the modes in the
+order of the sections below. Under each mode the basic form comes first, then
+the other kinds of input and the other engines (`--pyscf`, `--vasp`).
+
+| I want to ... | command | section |
+|---|---|---|
+| **no mode flag: irreps of the crystal orbitals (SALC)** | | |
+| know which irreps an orbital spans at every k point | `crystod -c POSCAR --element Ti --orbital d` | [01-02](#01-02-irreps-of-salc) |
+| ... with spin-orbit coupling (double-valued irreps) | `crystod -c POSCAR --element Ti --orbital d --spinor` | [01-02](#double-valued-irreps---spinor) |
+| know which irreps the spin (magnetic) configurations of a site span at every k point | `crystod -c POSCAR --element Ti --axial` | [01-02](#spin-configurations---axial) |
+| know which orbitals may hybridize at one k point | `crystod -c POSCAR --atomic-orbital Sc-d F-p --kpoint R` | [01-03](#01-03-crystal-orbital-diagrams) |
+| the same with spin-orbit coupling (the orbitals that may hybridize in each double-valued irrep) | `crystod -c POSCAR --atomic-orbital Ti_d O_p --spinor --kpoint 0.5 0.5 0.5` | [01-02](#double-valued-irreps---spinor) |
+| **`--diagram`: crystal-orbital diagram** | | |
+| draw the crystal-orbital diagram | `crystod --diagram -c POSCAR --co-left Sc --co-right F3` | [01-03](#quantitative-crystal-orbital-diagrams-using-extended-hückel-engine---diagram) |
+| draw it from three periodic PySCF calculations | `crystod --diagram -c POSCAR --pyscf --co-left Sc --co-right F3` | [01-03](#quantitative-crystal-orbital-diagrams-using-pyscf---diagram---pyscf) |
+| write the inputs of the two sublattice VASP runs that a diagram from VASP needs | `crystod --diagram -c POSCAR --co-left SrTi --co-right O3 --vasp-setup ROOT` | [01-03](#quantitative-crystal-orbital-diagrams-from-vasp---diagram---vasp) |
+| draw it from three finished VASP runs (the crystal and the two sublattices) | `crystod --diagram --co-left SrTi --co-right O3 --vasp ROOT` | [01-03](#quantitative-crystal-orbital-diagrams-from-vasp---diagram---vasp) |
+| the same from the WAVECARs of the three runs (overlap engine, no energy alignment) | `crystod --diagram --co-left SrTi --co-right O3 --vasp ROOT --vasp-engine overlap` | [01-03](#wavecar-overlap-engine---diagram---vasp---vasp-engine-overlap) |
+| know whether the band-edge optical transition is dipole-allowed | `crystod --diagram -c POSCAR --co-left SrTi --co-right O3` | [01-04](#01-04-dipole-selection-rules---diagram) |
+| **`--band`, `--dos`: band structure and DOS of the PySCF calculation** | | |
+| draw the band structure and the element-projected fatbands | `crystod --band --fatband --pyscf -c POSCAR --co-left Sc --co-right F3` | [01-03](#band-structure-fatbands-and-dos---band---dos) |
+| draw the total and partial DOS and get the Löwdin and Mulliken charges | `crystod --dos --pyscf -c POSCAR --co-left Sc --co-right F3` | [01-03](#band-structure-fatbands-and-dos---band---dos) |
+| **`--extract-irrep`: band irreps of a VASP run** | | |
+| label the bands of a finished VASP run with irreps, straight from its WAVECAR | `crystod --extract-irrep BAND` | [01-03](#band-irreps-of-a-vasp-run---extract-irrep) |
+| **`--unfold`, `--unfold-kpoints`: band unfolding of two VASP runs** | | |
+| see the bands of a distorted phase in the Brillouin zone of its parent, from two ordinary VASP band runs | `crystod --unfold --parent-wavecar Pm-3m/BAND --child-wavecar I4mcm/BAND` | [01-03](#electronic-band-unfolding-of-two-vasp-runs---unfold) |
+| the same from the child run and the parent structure only (no parent levels) | `crystod --unfold --child-wavecar I4mcm/BAND --parent-poscar Pm-3m/POSCAR` | [01-03](#electronic-band-unfolding-of-two-vasp-runs---unfold) |
+| write a child KPOINTS whose band run covers the whole parent path | `crystod --unfold-kpoints --parent-wavecar Pm-3m/BAND --child-wavecar I4mcm/BAND` | [01-03](#electronic-band-unfolding-of-two-vasp-runs---unfold) |
+| **`--star-of-k`: star of a k point** | | |
+| list the arms of a star of k | `crystod --star-of-k -c POSCAR --kpoint M` | [01-05](#01-05-star-of-k) |
+| **`--visualize`: 3D viewers** | | |
+| see the SALCs in 3D | `crystod --visualize -c POSCAR --element Sc --orbital d` | [01-06](#01-06-salc-basis-visualization---visualize) |
+| see the extended-Hückel eigen-levels of the crystal and their wave functions in 3D | `crystod --visualize -c POSCAR` | [01-06](#extended-hückel-eigen-levels-in-the-viewer-bare---visualize) |
+| the same with the PySCF eigenstates (of the crystal, or of one sublattice with `--sublattice`) | `crystod --visualize --pyscf -c POSCAR` | [01-06](#pyscf-eigen-levels-in-the-viewer---visualize---pyscf) |
+| **`--check-symmetry`: symmetry of the response tensors of a VASP run** | | |
+| check the Born charges, dielectric, piezoelectric, elastic and internal-strain tensors of a VASP run against the symmetry of the structure | `crystod --check-symmetry DFPT/vasprun.xml --outcar DFPT/OUTCAR` | [01-07](#01-07-symmetry-of-the-response-tensors-of-a-vasp-run---check-symmetry) |
+| the same from the `OUTCAR` alone | `crystod --check-symmetry DFPT/OUTCAR` | [01-07](#01-07-symmetry-of-the-response-tensors-of-a-vasp-run---check-symmetry) |
 
 ## 01-01. Theoretical background
 
@@ -63,7 +105,6 @@ the reduction formula behind the decomposition.
 |---|---|---|
 | POSCAR, element, orbital shell | `crystod -c POSCAR --element Ti --orbital d` | terminal: the irreps of the Ti d crystal orbitals at every special k point; the same report saved as `salc_<formula>_Ti_d` (`salc_SrTiO3_Ti_d`) |
 | the same, one k point | add `--kpoint X` (a label or coordinates) | the decomposition at that k point only, saved as `salc_SrTiO3_Ti_d_X` (a k point off the special points: its coordinates, `salc_ScF3_F_s_0.25_0_0`) |
-| the same, with the character table | add `--kpoint X --show-irrep-table` | also the little-group character table, written to `irrep_table.xlsx` |
 | POSCAR, element | `crystod -c POSCAR --element Ti --axial` | the irreps of the spin configurations of the sites ([below](#spin-configurations---axial)), saved as `salc_<formula>_Ti_axial[_<k>]` |
 | POSCAR, element, orbital shell | add `--spinor` | the double-valued irreps of a spin-orbit calculation ([below](#double-valued-irreps---spinor)), saved with the suffix `_spinor` |
 | any of these, print only | add `--no-files` | the same terminal report, no file (`CRYSTOD_NO_REPORT=1` too) |
@@ -131,15 +172,10 @@ crystod -c example/test_POSCARs/221_PPOSCAR_SrTiO3 --element Ti --orbital d
   `--kpoint` is resolved in the frame of the labels, and given coordinates are
   named by the same labeller, so a printed name has the letters of the labels
   below it, also for an input outside the ISO-IR setting.
-- `--show-irrep-table` additionally prints the little-group character table at
-  the selected k point (with `--kpoint`; the survey over all special points
-  prints no table). It also writes that table to `irrep_table.xlsx` in the
-  working directory, without a message and overwriting an existing file; with
-  `--atomic-orbital` and no `--kpoint` it prints one table per special k point
-  and the file keeps the last one. The export goes through pandas and needs
-  `openpyxl` (or `XlsxWriter`), which is not a dependency of CrystOD: without
-  either the run stops after the table header with `ModuleNotFoundError: No
-  module named 'openpyxl'` (`pip install openpyxl`).
+- The character table of the little group of a k point, with the same ISO-IR
+  labels in the ISO-IR setting of the space group, is printed by
+  `crystod-group --table --sg SG --kpoint K`
+  ([Character tables for space groups](crystod-group.md#02-01-d-character-tables-for-space-groups---table---space-group)).
 :::
 
 ### Spin configurations (`--axial`)
@@ -223,9 +259,9 @@ crystod -c POSCAR_SrTiO3 --element Ti --axial
 
 **Options and limits.**
 
-- `--kpoint` (a label or coordinates) and `--show-irrep-table` work as for
-  `--orbital`; with `--kpoint` the header reads
-  `* Element (number of atoms) *` and `* Basis *`.
+- `--kpoint` (a label or coordinates) works as for `--orbital`; with
+  `--kpoint` the header reads `* Element (number of atoms) *` and
+  `* Basis *`.
 - `--axial` does not take `--spinor`, since a magnetic moment is
   single-valued, and it is refused with `--atomic-orbital`, `--visualize`,
   `--diagram` and the other modes.
@@ -254,7 +290,6 @@ comparison with other tables.
 |---|---|---|
 | POSCAR, element, orbital shell | `crystod -c POSCAR --element Ti --orbital d --spinor` | terminal: the double-valued irreps at every special k point; saved as `salc_<formula>_Ti_d_spinor` |
 | POSCAR, orbital pairs, one k point | `crystod -c POSCAR --atomic-orbital Ti_d O_p --spinor --kpoint 0.5 0.5 0.5` | terminal: the orbitals that may hybridize in each double-valued irrep at R; saved as `hybrid_<formula>_Ti_d-O_p_R_spinor` |
-| the same, with the character table | add `--show-irrep-table` (with `--kpoint`) | the double-valued character table, with the names |
 
 ```bash
 crystod -c example/test_POSCARs/221_PPOSCAR_SrTiO3 --element Ti --orbital d --spinor
@@ -297,8 +332,16 @@ representation D(1/2):
   parity partners share n. At Γ of Pm-3m the single-valued irreps are GM1± to
   GM5±, so the double-valued ones are `-GM6` to `-GM8`.
 - The numbering is that of Bradley & Cracknell (1972), Table 6.5 (Koster's Γ
-  numbers), apart from two exceptions (32, 3m, -3m and 4, -4, 4/m). One rule
-  serves `--spinor`, `--atomic-orbital --spinor`,
+  numbers), with two exceptions. Where the proper parts of the little co-group
+  form the point group 32 (32, 3m and -3m), the two-dimensional irrep comes
+  last, after the one-dimensional pair, in the order of Miller & Love. In the
+  cyclic co-groups (3, -3, 4, -4, 4/m, 6, -6 and 6/m) the complex-conjugate
+  pairs follow the order of the single-valued ISO-IR labels. At Gamma the names
+  therefore differ from Table 6.5 in 32, 3m, -3m and in 4, -4, 4/m
+  ([Double-valued irreps at the Gamma point](theory-representations.md#double-valued-irreps-at-the-gamma-point-and-bradley-and-cracknell-table-65));
+  the output does not restate this convention, and the `NOTE:` lines below
+  mark the k points where an exception applies. One rule serves `--spinor`,
+  `--atomic-orbital --spinor`,
   [`--extract-irrep`](#band-irreps-of-a-vasp-run---extract-irrep) and the
   [WAVECAR-overlap engine](#wavecar-overlap-engine---diagram---vasp---vasp-engine-overlap)
   (`crystod.wavecar_irreps.double_valued_names` in Python), so the four name
@@ -329,10 +372,6 @@ crystod -c example/test_POSCARs/166_PPOSCAR_Bi --element Bi --orbital p --spinor
   `NOTE: the complex-conjugate pairs are ordered after the single-valued
   ISO-IR labels; Bradley & Cracknell (1972) Tables 6.5 and 6.14 number them
   inconsistently`.
-- The three-line remark under `* Atomic Orbital *` (survey) or `* Spinor *`
-  (`--kpoint`, `--atomic-orbital`) states the convention once per run (its
-  text changed in v0.4.7: it used to call the names CrystOD's own convention
-  and now gives the Bradley & Cracknell numbering and its exceptions).
 - A double-valued irrep that cannot be named keeps the generic key
   `irrep_i(dim)`, and a `NOTE:` line under the irreps gives the reason; on the
   special points of the structures in `example/test_POSCARs` every irrep is
@@ -372,8 +411,14 @@ crystod -c example/test_POSCARs/221_PPOSCAR_SrTiO3 --atomic-orbital Ti_d O_p --s
   `-GM6`, `-GM8`, `-GM10` and `-GM11`. The overlap engine can put IrRep's
   Bilbao names on its levels (`--vasp-irrep-json`).
 - Where the numbering differs from Table 6.5, and anywhere away from Γ,
-  compare a name with another table through the characters
-  (`--show-irrep-table`) or the fingerprint, not through the number.
+  compare a name with another table through the characters or the
+  fingerprint, not through the number. At Gamma the double-valued irreps are those
+  of the double group of the point group, whose character table
+  `crystod-group --table --pg PG --spinor` prints with the names of the
+  reference space group of the point group in brackets
+  ([section 02-14](crystod-group.md#02-14-double-group-tables-of-the-point-groups---table---spinor));
+  no command prints the double-valued character table of the little group at
+  another k point.
 - The two irreps of a tied complex-conjugate pair (little co-groups 2, m, 2/m,
   32, 3m and -3m) can swap between frames related by an element of the
   Euclidean normalizer (an origin shift, an equivalent basis such as
@@ -1079,7 +1124,7 @@ What is read:
 
 The two structures fix the transformation between the cells, found as in
 `crystod-phonon --unfold`: it is the setting of
-[`crystod-group --supergroup-cif PARENT --subgroup-cif CHILD`](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif).
+[`crystod-group --supergroup-cif PARENT --subgroup-cif CHILD`](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif).
 Of the child WAVECAR, the plane-wave coefficients are read only at the k
 points that are unfolded, one k point at a time.
 :::
@@ -1450,7 +1495,7 @@ crystod --unfold --parent-wavecar SrTiO3/parent --child-wavecar SrTiO3/child
 | `--child-wavecar PATH` | the low-symmetry run: its WAVECAR, or the run directory holding it (required) |
 | `--parent-wavecar PATH` | the high-symmetry run: WAVECAR or run directory; its eigenvalues are overlaid and its path is page 2 |
 | `--child-poscar FILE`, `--parent-poscar FILE` | another structure file in place of a run's POSCAR (the same cell as the WAVECAR); `--parent-poscar` alone stands in for a parent run |
-| `--trans-mat T` | another of the equivalent settings: nine integers, row-wise, `A_child = T A_parent` (default: the setting of crystod-group) |
+| `--trans-mat T` (`--trans-matrix`) | another of the equivalent settings: nine integers, row-wise, `A_child = T A_parent` (default: the setting of crystod-group) |
 | `--zero vbm\|efermi\|raw\|EV` | the energy zero, taken from the child run and applied to both (default `vbm`; `fermi` and `none` mean `efermi` and `raw`; `EV` an energy in eV) |
 | `--separate-zero` | each run at its own reference (with `--zero vbm` or `efermi`) |
 | `--spin up\|down\|both` | the spin channel of an `ISPIN = 2` child (default `both`) |
@@ -2055,6 +2100,9 @@ Summary written to DOS_221_PPOSCAR_ScF3.txt
   in its header line), not an SCF smearing, and `--xrange XMIN XMAX` sets the
   energy range of the plot in eV on the `--align` scale (default: the whole
   spectrum); `--xrange` is refused in every other mode.
+- With `--band`, `--band-points N` sets the number of k points per leg of the
+  path (default 41, the `41 per leg` of the `k path` line); it is refused
+  without `--band`.
 - `--band` takes no `--sigma`: its SCF smearing is not on the `crystod`
   command line, and neither is that of `--dos`, so both run their SCFs with
   integer occupations, apart from the automatic smearing of an odd-electron

@@ -4,21 +4,31 @@ Copy the worked examples that ship with the package into a working directory.
 
 Every feature of CrystOD has an example directory in the source tree,
 `example/CC-NN_name/`: a README with the commands to run and their captured
-output, and the input files those commands read. 52 of the 54 example
-directories ship inside the package, without their large or unpublished data
-(`01-07_check_symmetry` reads a DFPT run that is not distributed, and
-`01-09_band_unfold` is not distributed at all), so
-`pip install CrystOD` is enough to have them, and
+output, and the input files those commands read. 52 of the 85 example
+directories of the repository are in the pip package, without their large or unpublished data;
+the others are in the repository (see [What ships and what is left out](#what-ships-and-what-is-left-out)). For
+the 52, `pip install CrystOD` is enough to have them, and
 `crystod-example` copies them out of the installed package into a directory
 of your own, where their commands can run and write their outputs.
 
-| I want to ... | command |
-|---|---|
-| see which example directories ship | `crystod-example` (or `crystod-example --list`) |
-| copy one into `./example` | `crystod-example 02-10` |
-| copy several | `crystod-example 02-10 04-02` (numbers or names: `02-10_isotropy_subgroup`) |
-| copy into another directory | `crystod-example 02-10 -o work` |
-| copy every packaged example | `crystod-example --all -o DIR` |
+% Task table: one group of rows per mode (the bold rows), in the order of the
+% subsections of 11-01: `--list` (or no argument), example numbers or names,
+% `--all`. Inside a group: the basic form, then its variants; one command per
+% row. A new option goes into the group of its mode. Do not add rows by
+% feature or by date.
+
+| I want to ... | command | section |
+|---|---|---|
+| **`--list`: packaged examples** | | |
+| see which example directories ship | `crystod-example` | [11-01](#listing-the-examples) |
+| the same, with the option written out | `crystod-example --list` | [11-01](#listing-the-examples) |
+| **example numbers or names: copy examples** | | |
+| copy one into `./example` | `crystod-example 02-03` | [11-01](#copying-an-example) |
+| copy several | `crystod-example 02-03 04-02` | [11-01](#copying-an-example) |
+| copy one by its directory name instead of its number | `crystod-example 02-03_isotropy_subgroup` | [11-01](#copying-an-example) |
+| copy into another directory | `crystod-example 02-03 -o work` | [11-01](#copying-an-example) |
+| **`--all`: every packaged example** | | |
+| copy every packaged example | `crystod-example --all -o DIR` | [11-01](#copying-an-example) |
 
 ```{note}
 `crystod-example` copies whole example directories, each with its README.
@@ -53,21 +63,21 @@ crystod-example
   01-11_python_api                  5 kB  the library API (crystod.phonon etc.) on the SrTiO3 data
   02-01_direct_product              8 kB  crystod-group --product / --table (point- and space-group irreps)
   02-02_symmetric_square            5 kB  crystod-group --product --symmetric / --antisymmetric, --jahn-teller
-  02-03_decompose_irrep             1 kB  crystod-group --decompose
-  02-04_ligand_field_split          1 kB  crystod-group --ligand-field
-  02-05_basis_function              2 kB  crystod-group --basis
-  02-06_tensor_form                10 kB  crystod-group --tensor (property-tensor forms)
-  02-07_generate_basis_function     3 kB  crystod-group --generate-basis
-  02-08_show_coset                  2 kB  crystod-group --coset
-  02-09_correlate                  41 kB  crystod-group --correlate (correlation and compatibility of irreps)
-  02-10_isotropy_subgroup          14 kB  crystod-group --parent (isotropy subgroups)
-  02-11_invariants                 12 kB  crystod-group --parent --irrep --invariants (invariant polynomials)
-  02-12_child_lookup               20 kB  crystod-group --parent G --child H (reverse lookup)
-  02-13_subgroup_graph             10 kB  crystod-group --parent --irrep --graph (group-subgroup graph)
-  02-14_multiplet                  11 kB  crystod-group --multiplet (spin multiplicities of irrep-shell configurations)
-  02-15_poscar2cif                 15 kB  crystod-group --poscar2cif / --cif2poscar (POSCAR <-> Bilbao-style CIF)
-  02-16_symmetry_mode              69 kB  crystod-group --supergroup-cif (AMPLIMODES-style symmetry-mode analysis)
-  02-17_correlate_double_group      5 kB  crystod-group --correlate-double-group (single- to double-valued irreps, spin-orbit coupling)
+  02-03_isotropy_subgroup          14 kB  crystod-group --parent (isotropy subgroups)
+  02-04_invariants                 12 kB  crystod-group --parent --irrep --invariants (invariant polynomials)
+  02-05_child_lookup               20 kB  crystod-group --parent G --child H (reverse lookup)
+  02-06_subgroup_graph             10 kB  crystod-group --parent --irrep --graph (group-subgroup graph)
+  02-07_symmetry_mode              69 kB  crystod-group --supergroup-cif (AMPLIMODES-style symmetry-mode analysis)
+  02-08_poscar2cif                 15 kB  crystod-group --poscar2cif / --cif2poscar (POSCAR <-> Bilbao-style CIF)
+  02-09_correlate                  40 kB  crystod-group --correlate (correlation and compatibility of irreps)
+  02-10_correlate_double_group      5 kB  crystod-group --correlate-double-group (single- to double-valued irreps, spin-orbit coupling)
+  02-15_basis_function              2 kB  crystod-group --basis
+  02-16_generate_basis_function     3 kB  crystod-group --generate-basis
+  02-17_ligand_field_split          5 kB  crystod-group --ligand-field
+  02-18_multiplet                  11 kB  crystod-group --multiplet (spin multiplicities of irrep-shell configurations)
+  02-19_show_coset                  2 kB  crystod-group --coset
+  02-20_decompose_irrep             1 kB  crystod-group --decompose
+  02-21_tensor_form                10 kB  crystod-group --tensor (property-tensor forms)
   03-01_brillouin_zone             392 B  crystod-bz
   03-02_bz_supercell               426 B  crystod-bz --trans-mat
   04-01_phonon_irrep               46 kB  crystod-phonon -c POSCAR --element EL --irrep IR [IR2] (displacement pattern of every isotropy subgroup on the atoms of EL, group re-identified from the displaced structure; README transcripts of La3Ni2O7, ScF3 and SrTiO3)
@@ -101,7 +111,7 @@ crystod-example
   01-11_python_api               -> 04-02_phonon_bandirrep
   04-03_phonon_activity          -> 04-02_phonon_bandirrep, 04-04_phonon_fatband
   06-03_md_projection            -> 04-07_modulation, 06-01_xdatcar2adp
-  08-02_xrd_superlattice         -> 02-16_symmetry_mode
+  08-02_xrd_superlattice         -> 02-07_symmetry_mode
 
 * Shared inputs (copied with every example) *
   test_POSCARs  18 files  14 kB
@@ -115,9 +125,9 @@ Copy all:  crystod-example --all -o DIR
 The number in front of a directory name is the section number CC-NN of the
 feature (CC the command group, NN the index inside it), the same in this
 manual, in `example/` of the source tree and in `testsuite.py`
-(`02-10_isotropy_subgroup` is section 02-10 of
+(`02-03_isotropy_subgroup` is section 02-03 of
 [crystod-group](crystod-group.md)). Sizes are those of the packaged files.
-The missing numbers are the command-line regression sections (01-10, 02-18,
+The missing numbers are the command-line regression sections (01-10, 02-28,
 03-03, 05-05, 06-02, 07-03), which have no example directory (06-02 also holds the
 `crystod-md --summary` checks, whose input is in `06-01_xdatcar2adp`); section 04-11, the `--subgroup`
 section of
@@ -127,7 +137,33 @@ whose examples are in `04-07_modulation` (the section also holds the
 whose directory `01-07_check_symmetry` reads a DFPT run that is not
 distributed; section 01-08 (`crystod --extract-irrep`), whose inputs are part of
 `01-03_hybridization`; section 01-09 (`crystod --unfold`), whose directory
-`01-09_band_unfold` is not in the pip package (see below); section 05-04
+`01-09_band_unfold` is not in the pip package (see below); sections 02-11 to
+02-14, 02-22 to 02-27, 02-29 (the isotropy subgroups of the crystallographic point
+groups, the isotropy subgroups of the point groups with a fivefold or tenfold
+axis, the Bethe notation, the double-group tables of the point groups, the
+icosahedral point groups, the pentagonal point groups, the tensors and cosets
+of the point groups with a fivefold or tenfold axis, the decagonal point
+groups, the octagonal and dodecagonal point groups, the axial point groups
+with a principal axis of order 7 to 18, and their isotropy subgroups), 02-30 (`--parent`
+with a double-valued irrep), 02-31 (`--product` with double-valued irreps), 02-32 (`--table --sg --kpoint
+--spinor`), 02-33 (`--correlate` and `--correlate-kpath` with `--spinor`), 02-34 (the Character Tables
+of the point groups of linear molecules), 02-35 (`--correlate` and `--coset` for the octagonal and
+dodecagonal point groups), 02-36 (`--tensor phason-elastic` and `--tensor phonon-phason` for the
+pentagonal, decagonal, octagonal and dodecagonal point groups), 02-37 (`--product`,
+`--jahn-teller`, `--decompose`, `--ligand-field` and `--table --spinor` for the axial point groups
+with a principal axis of order 7 to 18), 02-38 (`--correlate` and `--coset` for the same groups),
+02-39 (`--tensor` and `--multiplet` for the same groups),
+02-40 (`--basis` and `--generate-basis` for the same groups), 02-41 (`--basis -c POSCAR`,
+basis functions centred on the Wyckoff positions of a structure), 02-42
+(`--generate-basis -c POSCAR`, every monomial of orders 1 to 3 on those sites),
+04-13 (`crystod-phonon --fatband-chiral`, phonon angular momentum as fat bands),
+04-14 (`crystod-phonon --fatband-rotation`, rotation weight as fat bands),
+05-12 (`crystod-mag --pg`, the magnetic point groups of a point group) and 07-04 to 07-10
+(`crystod-mol` on molecules with a fivefold axis, spin configurations of a
+cluster, molecules with a tenfold axis, molecules with a 7- to 18-fold axis,
+molecular vibrations, linear molecules, the magnetic point groups of the spin
+configurations of a cluster), whose directories are not in the pip package yet (02-24 has no
+directory of its own); section 05-04
 (`crystod-mag --parent`), which needs no input files; section 11-01, this
 command; section 05-07 (`crystod-mag --subgroup-poscar`), whose inputs are in
 `05-06_mag_directions`; and section 05-11 (magnetic space groups on cells whose
@@ -177,13 +213,13 @@ package.
 
 What lands where:
 
-- **`NAME`** is a number (`02-10`), a directory name
-  (`02-10_isotropy_subgroup`, also with the trailing `/` that shell completion
+- **`NAME`** is a number (`02-03`), a directory name
+  (`02-03_isotropy_subgroup`, also with the trailing `/` that shell completion
   adds) or a directory name without its number (`isotropy_subgroup`). Several
   can be given at once. A number or a name from before the CC-NN renumbering
   (`20`, `20_isotropy_subgroup`) still works: the copy is made and a NOTE line
-  names the new number (`NOTE: 20 is now 02-10 (the example directories are
-  numbered CC-NN): 02-10_isotropy_subgroup`).
+  names the new number (`NOTE: 20 is now 02-03 (the example directories are
+  numbered CC-NN): 02-03_isotropy_subgroup`).
 - **`-o DIR`** (`--output DIR`) copies into `DIR` instead of `./example`
   (created if needed): the examples go to `DIR/CC-NN_name/`, the shared inputs
   to `DIR/test_POSCARs/` and `DIR/test_XYZs/`. The relative layout is that of
@@ -203,7 +239,7 @@ What lands where:
   | `04-03_phonon_activity` | `04-02_phonon_bandirrep`, `04-04_phonon_fatband` | the force sets of SrTiO3, Si, BaTiO3 and ScF3, and the ScF3 `BORN` file |
   | `06-03_md_projection` | `04-07_modulation`, `06-01_xdatcar2adp` | the ScF3 `phonopy_params.yaml` and `POSCAR_I4mcm_3`, and the NpT trajectory `XDATCAR_every10` |
   | `01-11_python_api` | `04-02_phonon_bandirrep` | the SrTiO3 cell and force sets |
-  | `08-02_xrd_superlattice` | `02-16_symmetry_mode` | the parent and child CIFs of the symmetry-mode examples |
+  | `08-02_xrd_superlattice` | `02-07_symmetry_mode` | the parent and child CIFs of the symmetry-mode examples |
 
 - **`--all`** copies every packaged directory, 291 files and 8.46 MB in
   total; `-o DIR` names the destination as above.
@@ -275,21 +311,21 @@ not (see below):
 | `01-06_visualized_basis` | 6 | 4 kB | `--visualize` (SALC viewer) | [crystod](crystod.md) |
 | `02-01_direct_product` | 1 | 8 kB | `--product`, `--table` | [crystod-group](crystod-group.md) |
 | `02-02_symmetric_square` | 1 | 5 kB | `--symmetric`, `--antisymmetric`, `--jahn-teller` | [crystod-group](crystod-group.md) |
-| `02-03_decompose_irrep` | 1 | 1 kB | `--decompose` | [crystod-group](crystod-group.md) |
-| `02-04_ligand_field_split` | 1 | 1 kB | `--ligand-field` | [crystod-group](crystod-group.md) |
-| `02-05_basis_function` | 1 | 2 kB | `--basis` | [crystod-group](crystod-group.md) |
-| `02-06_tensor_form` | 1 | 10 kB | `--tensor` (property-tensor forms) | [crystod-group](crystod-group.md) |
-| `02-07_generate_basis_function` | 1 | 3 kB | `--generate-basis` | [crystod-group](crystod-group.md) |
-| `02-08_show_coset` | 1 | 2 kB | `--coset` | [crystod-group](crystod-group.md) |
-| `02-09_correlate` | 9 | 41 kB | `--correlate` (correlation and compatibility of irreps) | [crystod-group](crystod-group.md) |
-| `02-10_isotropy_subgroup` | 1 | 14 kB | `--parent` (isotropy subgroups) | [crystod-group](crystod-group.md) |
-| `02-11_invariants` | 1 | 12 kB | `--invariants` (invariant polynomials) | [crystod-group](crystod-group.md) |
-| `02-12_child_lookup` | 1 | 20 kB | `--parent G --child H` (reverse lookup) | [crystod-group](crystod-group.md) |
-| `02-13_subgroup_graph` | 1 | 10 kB | `--graph` (group-subgroup graph) | [crystod-group](crystod-group.md) |
-| `02-14_multiplet` | 1 | 11 kB | `--multiplet` (multi-electron terms) | [crystod-group](crystod-group.md) |
-| `02-15_poscar2cif` | 7 | 15 kB | `--poscar2cif`, `--cif2poscar`, `--cif-axis` | [crystod-group](crystod-group.md) |
-| `02-16_symmetry_mode` | 26 | 69 kB | `--supergroup-cif` (symmetry-mode analysis) | [crystod-group](crystod-group.md) |
-| `02-17_correlate_double_group` | 1 | 5 kB | `--correlate-double-group` (single- to double-valued irreps, spin-orbit coupling) | [crystod-group](crystod-group.md) |
+| `02-03_isotropy_subgroup` | 1 | 14 kB | `--parent` (isotropy subgroups) | [crystod-group](crystod-group.md) |
+| `02-04_invariants` | 1 | 12 kB | `--invariants` (invariant polynomials) | [crystod-group](crystod-group.md) |
+| `02-05_child_lookup` | 1 | 20 kB | `--parent G --child H` (reverse lookup) | [crystod-group](crystod-group.md) |
+| `02-06_subgroup_graph` | 1 | 10 kB | `--graph` (group-subgroup graph) | [crystod-group](crystod-group.md) |
+| `02-07_symmetry_mode` | 26 | 69 kB | `--supergroup-cif` (symmetry-mode analysis) | [crystod-group](crystod-group.md) |
+| `02-08_poscar2cif` | 7 | 15 kB | `--poscar2cif`, `--cif2poscar`, `--cif-axis` | [crystod-group](crystod-group.md) |
+| `02-09_correlate` | 9 | 40 kB | `--correlate` (correlation and compatibility of irreps) | [crystod-group](crystod-group.md) |
+| `02-10_correlate_double_group` | 1 | 5 kB | `--correlate-double-group` (single- to double-valued irreps, spin-orbit coupling) | [crystod-group](crystod-group.md) |
+| `02-15_basis_function` | 1 | 2 kB | `--basis` | [crystod-group](crystod-group.md) |
+| `02-16_generate_basis_function` | 1 | 3 kB | `--generate-basis` | [crystod-group](crystod-group.md) |
+| `02-17_ligand_field_split` | 1 | 5 kB | `--ligand-field`, `--ligand-field --spinor` | [crystod-group](crystod-group.md) |
+| `02-18_multiplet` | 1 | 11 kB | `--multiplet` (multi-electron terms) | [crystod-group](crystod-group.md) |
+| `02-19_show_coset` | 1 | 2 kB | `--coset` | [crystod-group](crystod-group.md) |
+| `02-20_decompose_irrep` | 1 | 1 kB | `--decompose` | [crystod-group](crystod-group.md) |
+| `02-21_tensor_form` | 1 | 10 kB | `--tensor` (property-tensor forms) | [crystod-group](crystod-group.md) |
 | `03-01_brillouin_zone` | 1 | 392 B | Brillouin zones | [crystod-bz](crystod-bz.md) |
 | `03-02_bz_supercell` | 1 | 426 B | `--trans-mat` (supercell Brillouin zones) | [crystod-bz](crystod-bz.md) |
 | `04-01_phonon_irrep` | 6 | 46 kB | `-c POSCAR --element EL --irrep IR` (displacement pattern of every isotropy subgroup on a crystal) | [crystod-phonon](crystod-phonon.md) |
@@ -341,7 +377,7 @@ suite, and third-party and generated output:
   extra WAVECAR runs `SrTiO3_ISPIN2` and `SrTiO3_SOC` of
   `01-03_hybridization/vasp_wavecar` (only `SrTiO3` and `InP_SOC` ship), the
   debug fixtures of 26 (the AMPLIMODES regression cases
-  `02-16_symmetry_mode/debugN_*/`), and the recorded server answers behind the
+  `02-07_symmetry_mode/debugN_*/`), and the recorded server answers behind the
   offline test of `10-01_mp_search` (which ships its README only).
 - **`test_pyscf/`**, the PySCF band-structure scripts, which the test suite
   does not run.
@@ -384,7 +420,7 @@ len(list_example_dirs())           # 52: ExampleDirectory records, by number
 ex = get_example_dir("04-03")      # also "04-03_phonon_activity" or "phonon_activity"
 ex.name, ex.requires, ex.bytes     # ('04-03_phonon_activity', ('04-02_phonon_bandirrep', '04-04_phonon_fatband'), 16534)
 ex.files                           # ('04-03_phonon_activity/README',)
-example_dir_path("02-10")          # its directory inside the installed package
+example_dir_path("02-03")          # its directory inside the installed package
 [d.name for d in resolve_example_dirs(["04-03", "01-11"])]
 # ['04-03_phonon_activity', '01-11_python_api', '04-02_phonon_bandirrep', '04-04_phonon_fatband']
 
@@ -392,7 +428,7 @@ paths = copy_example_dirs(["04-03"], "work")  # = crystod-example 04-03 -o work
 len(paths), paths[0]               # (43, PosixPath('work/04-03_phonon_activity/README'))
 
 try:
-    copy_example_dirs(["02-10"], "work")
+    copy_example_dirs(["02-03"], "work")
 except ExampleConflictError as exc:  # a FileExistsError; nothing was written
     print(exc.paths)               # the files in the way
 ```

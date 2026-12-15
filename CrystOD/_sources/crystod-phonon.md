@@ -2,9 +2,12 @@
 
 Phonon analyses on top of [phonopy](https://phonopy.github.io/phonopy/) data
 (POSCAR + `FORCE_SETS`, or `FORCE_CONSTANTS` with `--readfc`, or
-`phonopy_params.yaml`). Ten mode flags: `--irreps`, `--fatband`, `--lt`,
-`--vector`, `--modulation`, `--vibration`, `--subgroup`, `--unfold`,
-`--visualize`, `--mode-resolved-fc`; without a mode flag, `--element` alone
+`phonopy_params.yaml`; without `--readfc` the force constants always come from
+`FORCE_SETS`, also when a `FORCE_CONSTANTS` lies next to it, see
+[Force constants](#force-constants-readfc-note)).
+Twelve mode flags: `--irreps`, `--fatband`, `--lt`,
+`--vector`, `--modulation`, `--vibration`, `--unfold`, `--visualize`,
+`--subgroup`, `--mode-resolved-fc`, `--fatband-chiral`, `--fatband-rotation`; without a mode flag, `--element` alone
 lists the irreps of the atomic displacements at every special k point, and
 `--irrep` with `--element` places the isotropy subgroups of an irrep on a
 structure ([section 04-01](#04-01-displacement-patterns-of-given-irreps---irrep-with--c),
@@ -12,26 +15,81 @@ no force data). Every mode that reads force data says so
 when they do not belong to the POSCAR (see
 [Force data that do not belong to the POSCAR](#force-data-that-do-not-belong-to-the-poscar)).
 
-| I want to ... | command |
-|---|---|
-| see which irreps the displacements of the atoms of an element carry at every special k point, no forces | `crystod-phonon -c POSCAR --element F` (no mode flag; the decomposition of `crystod -c POSCAR --element F --orbital p`) |
-| get the displacement pattern of every isotropy subgroup of an irrep (or of coupled irreps) on the atoms of an element, no forces | `crystod-phonon -c POSCAR --element F --irrep R4+` (no mode flag; `--irrep R4+ M3+` for the coupled rows, `--qpoint X` for every irrep at X) |
-| label every mode with its irrep | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR` |
-| draw the dispersion with the irrep of every level at the special points | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR` (the figure, `phonon_irreps.pdf`, comes with every `--irreps` run) |
-| know which Gamma modes are IR / Raman active or silent | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR` (no forces: `--vibration -c POSCAR --qpoint GM`) |
-| get the form of the Raman tensor of each Raman-active mode | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR --raman-tensor` (no forces: `--vibration -c POSCAR --qpoint GM --raman-tensor`) |
-| get mode effective charges and the static dielectric constant | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR --nac` (with `BORN`) |
-| see which Wyckoff orbit gives which Gamma modes | `crystod-phonon --vibration -c POSCAR --qpoint GM` |
-| see which element carries which branch | `crystod-phonon --fatband --dim 4 4 4 -c POSCAR` |
-| see which branch is longitudinal | `crystod-phonon --lt --dim 4 4 4 -c POSCAR` |
-| draw one mode as arrows in VESTA | `crystod-phonon --vector --dim 4 4 4 -c POSCAR --qpoint GM --mode 4` |
-| freeze a mode into a structure | `crystod-phonon --modulation -c POSCAR --qpoint 0.5 0.5 0.5 --mode 1 2 3` |
-| list the symmetry-allowed modes, no forces | `crystod-phonon --vibration -c POSCAR --qpoint R` |
-| know which phases an instability can reach | `crystod-phonon --subgroup --dim 4 4 4 -c POSCAR` |
-| ... and get those structures | `crystod-phonon --subgroup --dim 4 4 4 -c POSCAR --modulate` |
-| see the phonons of a distorted phase in the zone of its parent, with the parent irreps | `crystod-phonon --unfold --child-poscar POSCAR_child --child-dim 2 2 2 --parent-poscar POSCAR_parent --parent-dim 2 2 2` |
-| see every mode as arrows and animation in the browser, by irrep, with the dispersion | `crystod-phonon --visualize --dim 4 4 4 -c POSCAR` (`--bond Ti O 2.1` adds the bonds and polyhedra, `--all-irreps` the midpoints of the path segments) |
-| get the force constant (stiffness) and effective mass of every mode, and the stability of each irrep subspace | `crystod-phonon --mode-resolved-fc --dim 4 4 4 -c POSCAR` |
+The q point (`--qpoint`; `--kpoint` is the same option, also as `--kpoint1`,
+`--kpoint2` of `--modulation`) is three coordinates in the primitive basis
+(`0.5 0.5 0`, `1/2 1/2 0`, also `1/2,1/2,0`) or the label of a special point as
+`crystod-bz --show-kpoint` prints it (any case; `G` and `Gamma` for `GM`), in
+every mode: `crystod-phonon --vibration -c POSCAR --kpoint r`. (The k paths of
+`--band` are a different option: coordinates, named by `--band-labels`.)
+
+% Task table: one group of rows per mode flag (the bold rows), in the order of
+% the numbered sections: the form without a mode flag first, then the modes in
+% the order of the list in the first paragraph. Inside a group: the basic form,
+% then the forms with other input (no force data, `FORCE_CONSTANTS`, `BORN`),
+% then further options; one command per row. A new variant of a mode goes into
+% the group of that mode and a new mode gets its own group. Do not add rows by
+% feature or by date.
+
+The table lists the form without a mode flag first and then the modes in the
+order above. Under each mode the basic form comes first, then the forms with
+other input (no force data, `FORCE_CONSTANTS` with `--readfc`, a `BORN` file
+with `--nac`) and then the further options.
+
+| I want to ... | command | section |
+|---|---|---|
+| **no mode flag (`--element`, `--irrep`): displacement patterns without force data** | | |
+| see which irreps the displacements of the atoms of an element carry at every special k point, no forces (the decomposition of `crystod -c POSCAR --element F --orbital p`) | `crystod-phonon -c POSCAR --element F` | [04-01](#04-01-displacement-patterns-of-given-irreps---irrep-with--c) |
+| get the displacement pattern of every isotropy subgroup of an irrep on the atoms of an element, no forces | `crystod-phonon -c POSCAR --element F --irrep R4+` | [04-01](#04-01-displacement-patterns-of-given-irreps---irrep-with--c) |
+| the same for coupled irreps (the table of each irrep alone, then the coupled rows) | `crystod-phonon -c POSCAR --element F --irrep R4+ M3+` | [04-01](#04-01-displacement-patterns-of-given-irreps---irrep-with--c) |
+| get the same for every irrep the displacements of an element contain at one q point | `crystod-phonon -c POSCAR --element F --qpoint X` | [04-01](#04-01-displacement-patterns-of-given-irreps---irrep-with--c) |
+| **`--irreps`: the irrep of every mode** | | |
+| label every mode with its irrep | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR` | [04-02](#04-02-phonon-irreps---irreps) |
+| draw the dispersion with the irrep of every level at the special points (the figure, `phonon_irreps.pdf`, comes with every `--irreps` run) | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR` | [04-02](#the-dispersion-with-the-labels-phonon_irrepspdf) |
+| know which Gamma modes are IR / Raman active or silent | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR` | [04-03](#spectroscopic-activity) |
+| label the modes from `FORCE_CONSTANTS` in place of `FORCE_SETS` | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR --readfc` | [04-02](#04-02-phonon-irreps---irreps) |
+| get mode effective charges and the static dielectric constant (with `BORN`) | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR --nac` | [04-03](#mode-effective-charges-and-the-dielectric-tensor---irreps---nac) |
+| get the form of the Raman tensor of each Raman-active mode | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR --raman-tensor` | [04-03](#raman-tensors---raman-tensor) |
+| label the modes at the midpoints of the path segments (the symmetry lines) as well | `crystod-phonon --irreps --dim 4 4 4 -c POSCAR --all-irreps` | [04-02](#symmetry-lines-as-well---all-irreps) |
+| **`--fatband`: element-projected phonon bands** | | |
+| see which element carries which branch | `crystod-phonon --fatband --dim 4 4 4 -c POSCAR` | [04-04](#04-04-phonon-fatbands---fatband) |
+| the same with the LO/TO splitting (with `BORN`) | `crystod-phonon --fatband --dim 4 4 4 -c POSCAR --nac` | [04-04](#loto-splitting---nac) |
+| **`--lt`: longitudinal and transverse branches** | | |
+| see which branch is longitudinal | `crystod-phonon --lt --dim 4 4 4 -c POSCAR` | [04-05](#04-05-longitudinaltransverse-bands---lt) |
+| the same with the split-off LO branches (with `BORN`) | `crystod-phonon --lt --dim 4 4 4 -c POSCAR --nac` | [04-05](#04-05-longitudinaltransverse-bands---lt) |
+| **`--vector`: one mode as arrows in VESTA** | | |
+| draw one mode as arrows in VESTA | `crystod-phonon --vector --dim 4 4 4 -c POSCAR --qpoint GM --mode 4` | [04-06](#04-06-phonon-eigenvectors---vector) |
+| **`--modulation`: a mode frozen into a structure** | | |
+| freeze a mode into a structure | `crystod-phonon --modulation -c POSCAR --qpoint 0.5 0.5 0.5 --mode 1 2 3` | [04-07](#04-07-phonon-modulation---modulation) |
+| **`--vibration`: symmetry-allowed modes without force data** | | |
+| list the symmetry-allowed modes, no forces | `crystod-phonon --vibration -c POSCAR --qpoint R` | [04-08](#04-08-vibration-bases---vibration) |
+| see which Wyckoff orbit gives which Gamma modes | `crystod-phonon --vibration -c POSCAR --qpoint GM` | [04-08](#spectroscopic-activity-at-γ) |
+| know which Gamma modes are IR / Raman active or silent, no forces | `crystod-phonon --vibration -c POSCAR --qpoint GM` | [04-03](#spectroscopic-activity) |
+| get the form of the Raman tensor of each Raman-active mode, no forces | `crystod-phonon --vibration -c POSCAR --qpoint GM --raman-tensor` | [04-03](#raman-tensors---raman-tensor) |
+| **`--unfold`: the phonons of a distorted phase in the zone of its parent** | | |
+| see the phonons of a distorted phase in the zone of its parent, with the parent irreps | `crystod-phonon --unfold --child-poscar POSCAR_child --child-dim 2 2 2 --parent-poscar POSCAR_parent --parent-dim 2 2 2` | [04-09](#04-09-phonon-band-unfolding---unfold) |
+| the same without force data of the parent (no parent bands) | `crystod-phonon --unfold --child-poscar POSCAR_child --child-dim 2 2 2 --parent-poscar POSCAR_parent` | [04-09](#04-09-phonon-band-unfolding---unfold) |
+| **`--visualize`: every mode in the browser** | | |
+| see every mode as arrows and animation in the browser, by irrep, with the dispersion | `crystod-phonon --visualize --dim 4 4 4 -c POSCAR` | [04-10](#04-10-phonon-mode-viewer---visualize) |
+| the same with the bonds and coordination polyhedra | `crystod-phonon --visualize --dim 4 4 4 -c POSCAR --bond Ti O 2.1` | [04-10](#04-10-phonon-mode-viewer---visualize) |
+| the same with the midpoints of the path segments as well | `crystod-phonon --visualize --dim 4 4 4 -c POSCAR --all-irreps` | [04-10](#the-segment-midpoints---all-irreps) |
+| **`--subgroup`: phases reachable from imaginary modes** | | |
+| know which phases an instability can reach | `crystod-phonon --subgroup --dim 4 4 4 -c POSCAR` | [04-11](#04-11-subgroups-from-imaginary-modes---subgroup) |
+| ... and get those structures | `crystod-phonon --subgroup --dim 4 4 4 -c POSCAR --modulate` | [04-11](#generating-the-daughter-structures---modulate) |
+| **`--mode-resolved-fc`: force constant and effective mass of every mode** | | |
+| get the force constant (stiffness) and effective mass of every mode, and the stability of each irrep subspace | `crystod-phonon --mode-resolved-fc --dim 4 4 4 -c POSCAR` | [04-12](#04-12-mode-resolved-force-constants---mode-resolved-fc) |
+| the same with the non-analytical term correction (with `BORN`; the Gamma values stay the analytic ones) | `crystod-phonon --mode-resolved-fc --dim 4 4 4 -c POSCAR --nac` | [04-12](#the-values-at-γ-with---nac) |
+| **`--fatband-chiral`: phonon angular momentum as fat bands** | | |
+| see which phonons rotate, and about which axis (size and signed components along x, y, z) | `crystod-phonon --fatband-chiral --dim 4 4 4 -c POSCAR` | [04-13](#04-13-phonon-angular-momentum-as-fat-bands---fatband-chiral) |
+| the same from `FORCE_CONSTANTS` | `crystod-phonon --fatband-chiral --dim 4 4 4 -c POSCAR --readfc` | [04-13](#04-13-phonon-angular-momentum-as-fat-bands---fatband-chiral) |
+| the same with the non-analytical term correction (with `BORN`) | `crystod-phonon --fatband-chiral --dim 4 4 4 -c POSCAR --nac` | [04-13](#with---nac) |
+| the component along q (away from GM on the segments through GM, along the segment elsewhere) | `crystod-phonon --fatband-chiral --dim 4 4 4 -c POSCAR --chiral-axis q` | [04-13](#along-q---chiral-axis-q) |
+| along a manual path, e.g. through the valleys K and K' | `crystod-phonon --fatband-chiral --dim 6 6 1 -c POSCAR --band "0 0 0  1/3 1/3 0  0 0 0  -1/3 -1/3 0" --band-labels "GM K GM K'"` | [04-13](#04-13-phonon-angular-momentum-as-fat-bands---fatband-chiral) |
+| **`--fatband-rotation`: rotation weight of the coordination polyhedra as fat bands** | | |
+| see which phonons rotate the coordination polyhedra rigidly, and about which axis | `crystod-phonon --fatband-rotation --dim 4 4 4 -c POSCAR` | [04-14](#04-14-rotation-weight-as-fat-bands---fatband-rotation) |
+| the same from `FORCE_CONSTANTS` | `crystod-phonon --fatband-rotation --dim 4 4 4 -c POSCAR --readfc` | [04-14](#04-14-rotation-weight-as-fat-bands---fatband-rotation) |
+| the same with the non-analytical term correction (with `BORN`) | `crystod-phonon --fatband-rotation --dim 4 4 4 -c POSCAR --nac` | [04-14](#04-14-rotation-weight-as-fat-bands---fatband-rotation) |
+| choose the centres or the ligands of the shells (e.g. the 12-coordinated Sr of SrTiO3) | `crystod-phonon --fatband-rotation --dim 4 4 4 -c POSCAR --element Sr` | [04-14](#centres-and-ligands) |
+| only the figure about one axis | `crystod-phonon --fatband-rotation --dim 4 4 4 -c POSCAR --rotation-axis z` | [04-14](#04-14-rotation-weight-as-fat-bands---fatband-rotation) |
 
 ## 04-01. Displacement patterns of given irreps (`--irrep` with `-c`)
 
@@ -344,7 +402,7 @@ how the labels are placed on the bands of the figure.
 ```bash
 cd example/04-02_phonon_bandirrep/SrTiO3_Pm-3m
 crystod-phonon --irreps --dim 4 4 4 -c 221_PPOSCAR_SrTiO3
-# -> phonon_irreps.yaml, phonon_irreps.pdf   (--readfc reads FORCE_CONSTANTS instead of FORCE_SETS)
+# -> phonon_irreps.yaml, phonon_irreps.pdf   (--readfc reads FORCE_CONSTANTS; see the note below)
 ```
 
 The file lists, for every special q point, the modes grouped into degenerate
@@ -443,6 +501,7 @@ for point in data["irreps"]:
 ```
 :::
 
+(force-constants-readfc-note)=
 :::{dropdown} Force constants (`--readfc`)
 
 The example directories carry `FORCE_SETS`. For `--readfc`, write
@@ -459,10 +518,18 @@ crystod-phonon --irreps --dim 4 4 4 -c 221_PPOSCAR_SrTiO3 --readfc
   builds from `FORCE_SETS`, and `phonon_irreps.yaml` is the same up to the
   ~1e-7 THz noise of the acoustic modes at Γ (phonopy's default fit, symfc,
   shifts the SrTiO3 frequencies by up to 0.004 THz).
-- Do not leave a `FORCE_CONSTANTS` next to `FORCE_SETS` unless you mean to use
-  it: phonopy reads a `FORCE_CONSTANTS` it finds in the working directory even
-  when `crystod-phonon` hands it `FORCE_SETS` (no `--readfc`), and that file
-  then wins, so the "FORCE_SETS" run silently uses the force constants.
+- Without `--readfc` the force constants come from `FORCE_SETS`, also when a
+  `FORCE_CONSTANTS` (or `force_constants.hdf5`) lies in the same directory;
+  with `--readfc` they come from `FORCE_CONSTANTS`. (phonopy 2.28 and later by
+  itself reads a `FORCE_CONSTANTS` of the working directory even when it is
+  given `FORCE_SETS`; `crystod-phonon` keeps that file out of its way.) The
+  same holds for a `phonopy_params.yaml` that stores forces: its own data are
+  used. One exception follows phonopy's rule: a `--yaml` file with neither
+  forces nor force constants (displacements only) still takes a
+  `FORCE_CONSTANTS` of the working directory when no `FORCE_SETS` is there.
+- A missing file stops the run with one `ERROR:` line (exit 1): `FORCE_SETS`
+  without `--readfc` (naming `--readfc` when a `FORCE_CONSTANTS` is there),
+  `FORCE_CONSTANTS` with it.
 :::
 
 ### NAC and the BORN file (`--nac`)
@@ -785,8 +852,10 @@ How to read it:
   optical irreps within `--tolerance` of each other); its `activity:` line
   then lists every kind that occurs (`[IR, silent, acoustic]`), and the
   summary does not depend on the tolerance.
-- The Mulliken symbols are the ones phonopy itself prints. B1/B2 (and
-  B1/B2/B3) follow phonopy's axis convention, which can differ from other
+- The Mulliken symbols are those of CrystOD's point-group tables (computed
+  with spgrep; class and irrep names in phonopy's convention), so they are the
+  ones phonopy itself prints. B1/B2 (and B1/B2/B3) follow phonopy's axis
+  convention, which can differ from other
   tables, and refer to the axes of the standard setting even for a cell given
   in another setting (Pbnm instead of Pnma, for instance).
 
@@ -1173,7 +1242,7 @@ crystod-phonon --vector --dim "4 4 4" -c 227_PPOSCAR_Si --qpoint GM --mode 4 5 6
 # X point: the commensurate supercell (2x1x2) and Bloch phases are applied automatically
 # (--readfc: the development tree keeps a FORCE_CONSTANTS here, which is
 #  not in the pip package; a crystod-example copy has FORCE_SETS only, so write
-#  one as in section 04-02 or drop --readfc)
+#  one as in section 04-02 or drop --readfc, which reads FORCE_SETS)
 crystod-phonon --vector --dim "4 4 4" -c 227_PPOSCAR_Si --qpoint X --mode 1 --readfc
 
 # conventional cell (POSCAR_Si_GM_mode4+5+6_GM5+_conv.vesta)
@@ -1368,7 +1437,7 @@ The soft octahedral-rotation triplet of ScF3 is the lowest R4+ set, modes 1-3;
 applying all three with equal amplitudes condenses the `(a,a,a)` direction, and
 the space group of the modulated structure is detected and printed as **R-3c** —
 matching the `--parent Pm-3m --irrep R4+` isotropy table of `crystod-group`
-(section 02-10). The output name follows
+(section 02-03). The output name follows
 `MPOSCAR_{q}_{mode}_{irrep}_{subgroup}` unless `--output` is given, and a single
 `--amplitude` applies to all selected modes.
 
@@ -1679,7 +1748,7 @@ How to read it:
 
 - The symbol in square brackets is the Mulliken symbol of the irrep, printed
   at Γ only, after the label in every Γ block; its conventions (phonopy's
-  tables and axis convention, B1/B2 of the standard setting) are those of
+  names and axis convention, B1/B2 of the standard setting) are those of
   [section 04-03](#04-03-phonon-activity-ir-raman-mode-charges).
 - Without force constants the mode spaces are symmetry-adapted patterns, not
   normal modes, so the acoustic set is not one of them: the summary counts it
@@ -1874,7 +1943,7 @@ Ultra (10 s for the AlF3 example, an R-3c child of 8 atoms).
 
 The transformation between the two cells is not an input. It is computed
 from the two structures by the symmetry-mode analysis of
-[`crystod-group --supergroup-cif PARENT --subgroup-cif CHILD`](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif),
+[`crystod-group --supergroup-cif PARENT --subgroup-cif CHILD`](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif),
 every child atom is then paired with its ideal site in that setting, and the
 setup block prints the setting in two conventions:
 
@@ -2721,7 +2790,7 @@ only.
 | `--conventional` | display the conventional cell instead of the primitive cell |
 | `--bond EL1 EL2 MAX` | bonds and coordination polyhedra (repeatable), as in `crystod --visualize` |
 | `--nac` | the non-analytical term correction with `BORN` (TO patterns at GM) |
-| `--readfc` | read `FORCE_CONSTANTS` instead of `FORCE_SETS` |
+| `--readfc` | read `FORCE_CONSTANTS` (without it `FORCE_SETS`, also next to a `FORCE_CONSTANTS`: [note](#force-constants-readfc-note)) |
 | `--tolerance` | the degeneracy tolerance of the irrep labels in THz (default 1e-3) |
 | `-o FILE` | the name of the page (default `phonon_visualize.html`, with `--all-irreps` `phonon_visualize_all.html`); `band_vector.yaml` keeps its name |
 :::
@@ -2940,7 +3009,7 @@ the amplitude of a symmetry-mode decomposition.
 ```bash
 cd example/04-12_phonon_mode_fc/SrTiO3_Pm-3m
 crystod-phonon --mode-resolved-fc -c 221_PPOSCAR_SrTiO3 --dim 4 4 4
-# -> mode-resolved-fc.yaml   (2-4 s; --readfc reads FORCE_CONSTANTS instead of FORCE_SETS)
+# -> mode-resolved-fc.yaml   (2-4 s; --readfc reads FORCE_CONSTANTS)
 ```
 
 The example directory has three cases, each with its README holding the full
@@ -3120,7 +3189,7 @@ depend on the basis chosen in it. In practice:
   and quotes it in meV f.u.^-1 A^-2 with unit vectors over the whole cell of
   the distorted phase gives 1000 k / Z_cell of that cell (k in eV/A^2).
 - **The symmetry-mode amplitude.** With the amplitude A of a symmetry-mode
-  decomposition ([`crystod-group --supergroup-cif`](crystod-group.md#02-16-symmetry-mode-analysis---supergroup-cif),
+  decomposition ([`crystod-group --supergroup-cif`](crystod-group.md#02-07-symmetry-mode-analysis---supergroup-cif),
   the AMPLIMODES normalization) measured over the same cell, the harmonic
   energy of the pattern per that cell is E_cell = k A^2 / 2. For a polar Γ
   irrep the amplitude is measured with the uniform translation removed (the
@@ -3246,19 +3315,19 @@ returns it as a dictionary and checks that it has the `mode_resolved_fc` list.
 |---|---|
 | `--dim N N N` | supercell of the force calculation (required) |
 | `-c POSCAR` | the unit cell |
-| `--readfc` | read `FORCE_CONSTANTS` (full or compact) instead of `FORCE_SETS` |
+| `--readfc` | read `FORCE_CONSTANTS` (full or compact) (without it `FORCE_SETS`, also next to a `FORCE_CONSTANTS`: [note](#force-constants-readfc-note)) |
 | `--nac` | read `BORN` and apply the non-analytical term correction |
 | `--qpoint LABEL` or `--qpoint x y z` | that q point only; `special_points` still lists every point |
 | `-o FILE` | the YAML file name (default `mode-resolved-fc.yaml`) |
 | `--tolerance T` | degeneracy tolerance of the sets in THz (default 1e-3) |
 
-The command reads `FORCE_SETS` (or `FORCE_CONSTANTS`) from the working
-directory, as phonopy does. The refusals are one line each, all before the
+The command reads `FORCE_SETS` (or `FORCE_CONSTANTS` with `--readfc`) from the
+working directory. The refusals are one line each, all before the
 force constants are computed:
 
 ```text
 crystod-phonon: error: --mode-resolved-fc requires --dim.
-crystod-phonon: error: FORCE_SETS not found in the current directory (...). This mode reads FORCE_SETS from the working directory, as phonopy does; ...
+ERROR: FORCE_SETS not found in the current directory (...).
 crystod-phonon: error: --mode is not used by --mode-resolved-fc.
 ERROR: cannot write /nonexistent/dir/x.yaml: the directory /nonexistent/dir does not exist.
 ERROR: the cell file 'POSCAR_x' was not found (-c).
@@ -3293,4 +3362,722 @@ NOTE: bands 1-3 carry no ISO-IR label; reported as irrep_1(3)
 and, when a check fails, the spread of k within a set and the Sylvester
 count of a block (see the checks above). In the terminal a NOTE is wrapped at
 100 columns.
+:::
+
+
+## 04-13. Phonon angular momentum as fat bands (`--fatband-chiral`)
+
+*Example directory: `example/04-13_phonon_angular_momentum` (testsuite section 04-13; not in the pip package)*
+
+Does a phonon rotate, and about which axis? `--fatband-chiral` computes the
+phonon angular momentum of every level along the k path (L. Zhang and Q. Niu,
+Phys. Rev. Lett. 112, 085503 (2014)) and draws it as fat bands: the size
+|**l**| in one figure, the signed values along x, y, z (or along q) in
+one figure each.
+
+```{seealso}
+**Theory:** [Phonon angular momentum as fat bands](theory-representations.md#phonon-angular-momentum-as-fat-bands-crystod-phonon---fatband-chiral) —
+the definition and its sign, the rules of time reversal and inversion, the
+projected operator of a degenerate level, and which irreps can carry an
+angular momentum (the antisymmetric square).
+```
+
+| Input | Command | Output |
+|---|---|---|
+| POSCAR + `FORCE_SETS` of a `--dim` supercell | `crystod-phonon --fatband-chiral -c POSCAR --dim 4 4 4` | `fatband_chiral.pdf` (\|l\|), `fatband_chiral_x.pdf`, `_y.pdf`, `_z.pdf` (signed), `fatband_chiral.yaml` (every q point and band), the report `fatband_chiral_<formula>` |
+| POSCAR + `FORCE_CONSTANTS` | add `--readfc` | the same, from the force constants |
+| the same + `BORN` | add `--nac` | the same with the non-analytical term correction, the names with `_nac` (not with `-o`) |
+| the same | add `--chiral-axis q` (any of `x y z q`) | one signed figure per axis; `q`: [below](#along-q---chiral-axis-q) |
+| the same | add `--band "..." --band-labels "..."` | a manual path in place of seekpath |
+
+```bash
+cd example/04-13_phonon_angular_momentum/ScF3_Pm-3m
+crystod-phonon --fatband-chiral -c 221_PPOSCAR_ScF3 --dim 4 4 4
+# -> fatband_chiral.pdf, fatband_chiral_x.pdf, fatband_chiral_y.pdf, fatband_chiral_z.pdf,
+#    fatband_chiral.yaml, fatband_chiral_ScF3   (about 5 s)
+```
+
+```text
+
+* Structure *
+  Space group: Pm-3m (#221)
+
+* Band path *
+  k-path (seekpath): GM-X-M-GM-R-X  R-M
+  Computing phonon band structure with eigenvectors (306 q-points)...
+
+* Conventions *
+  Units of hbar; x, y, z: Cartesian axes of the input cell
+  Symmetrization of D(q), largest relative change: < 1e-12
+
+* Largest phonon angular momentum on each segment (units of hbar) *
+  Segment  Inner points  All levels  Non-degenerate bands
+  GM-X               49       1.000                 0.000
+  X-M                49       0.000                 0.000
+  M-GM               49       0.000                 0.000
+  GM-R               49       1.000                 0.000
+  R-X                49       0.000                 0.000
+  R-M                49       1.000                 0.000
+
+* Phonon angular momentum at the special points (units of hbar) *
+  GM  [0.0000, 0.0000, 0.0000]  (GM-X, M-GM, GM-R)
+    Freq (THz)  Deg  Irrep    |l|     l_x     l_y     l_z
+        0.0000    3  GM4-   1.000  -1.000  -1.000  -1.000
+                                   +0.000  +0.000  +0.000
+                                   +1.000  +1.000  +1.000
+        4.2122    3  GM5-   0.500  -0.500  -0.500  -0.500
+                                   +0.000  +0.000  +0.000
+                                   +0.500  +0.500  +0.500
+        6.2446    3  GM4-   0.479  -0.479  -0.479  -0.479
+                                   +0.000  +0.000  +0.000
+                                   +0.479  +0.479  +0.479
+       13.9231    3  GM4-   0.021  -0.021  -0.021  -0.021
+                                   +0.000  +0.000  +0.000
+                                   +0.021  +0.021  +0.021
+  X  [0.0000, 0.5000, 0.0000]  (GM-X, X-M, R-X)
+    Freq (THz)  Deg  Irrep    |l|     l_x     l_y     l_z
+        2.4340    2  X5-    0.958  +0.000  -0.958  +0.000
+                                   +0.000  +0.958  +0.000
+        5.0791    2  X5+    1.000  +0.000  -1.000  +0.000
+                                   +0.000  +1.000  +0.000
+        5.5083    2  X5-    0.002  +0.000  -0.002  +0.000
+                                   +0.000  +0.002  +0.000
+       13.9026    2  X5-    0.040  +0.000  -0.040  +0.000
+                                   +0.000  +0.040  +0.000
+  M  [0.5000, 0.5000, 0.0000]  (X-M, M-GM, R-M)
+    Freq (THz)  Deg  Irrep    |l|     l_x     l_y     l_z
+        4.8316    2  M5-    1.000  +0.000  +0.000  -1.000
+                                   +0.000  +0.000  +1.000
+       12.1655    2  M5-    1.000  +0.000  +0.000  -1.000
+                                   +0.000  +0.000  +1.000
+  R  [0.5000, 0.5000, 0.5000]  (GM-R, R-X, R-M)
+    Freq (THz)  Deg  Irrep    |l|     l_x     l_y     l_z
+        1.4169    3  R4+    0.500  -0.500  -0.500  -0.500
+                                   +0.000  +0.000  +0.000
+                                   +0.500  +0.500  +0.500
+        7.1689    3  R5+    0.500  -0.500  -0.500  -0.500
+                                   +0.000  +0.000  +0.000
+                                   +0.500  +0.500  +0.500
+       11.3334    3  R4-    1.000  -1.000  -1.000  -1.000
+                                   +0.000  +0.000  +0.000
+                                   +1.000  +1.000  +1.000
+
+* Output files *
+  Size |l| written to: fatband_chiral.pdf
+  l_x written to: fatband_chiral_x.pdf
+  l_y written to: fatband_chiral_y.pdf
+  l_z written to: fatband_chiral_z.pdf
+  Data written to: fatband_chiral.yaml
+  Report written to: fatband_chiral_ScF3 (this output)
+```
+
+The `* Largest ... on each segment *` table gives the largest |l| on the
+inner points of every leg, over all levels and over the non-degenerate bands
+only; the ends of the legs are the rows of `* ... at the special points *`,
+where every level with |l| >= 0.0005 is listed with its irrep (the labels of
+`--irreps`; a level split from a set that holds several irreps, as the
+acoustic 1 + 2 at GM of a non-cubic cell, gets the irrep of the set with its
+dimension; `-` where none fits) and the
+eigenvalues of its projected operator along every axis (below). For a
+degenerate level the columns l_x, l_y, l_z hold the eigenvalues along each
+axis in ascending order: a row of the table is not a vector (the R4+ triplet
+of ScF3 is -0.5, 0, +0.5 along x, along y and along z). A vertex shared by
+several legs is printed once when its rows are the same on all of them.
+`* Conventions *` gives the units, the frame of x, y, z and the largest change
+of D(q) by the symmetrization (below).
+
+### What is drawn
+
+For a level of frequency w at q with the orthonormal eigenvectors
+e (3n components, normalized to 1 over the primitive cell),
+
+$$
+l_\alpha = \mathbf{e}^\dagger M_\alpha \mathbf{e}, \qquad
+(M_\alpha)_{\kappa\beta,\kappa'\gamma} = -i\,\delta_{\kappa\kappa'}\,\varepsilon_{\alpha\beta\gamma}
+\qquad (\text{units of } \hbar),
+$$
+
+so $l_z = 2\sum_\kappa \mathrm{Im}(e^*_{\kappa x} e_{\kappa y})$: +1 for
+e = (1, i, 0)/sqrt(2) on one atom, the counter-clockwise rotation from x to y
+of the real wave Re[e exp(i(q.r - w t))]; |l| <= 1 always. x, y, z are the
+Cartesian axes of the POSCAR. In a degenerate level the eigenvectors are
+arbitrary; the run gives the eigenvalues of the operator projected onto the
+level, which do not depend on that choice, and |l| is the largest of them
+over all directions.
+
+```{figure} images/fatband_chiral_ScF3_x.png
+:name: fig-fatband-chiral-scf3-x
+:width: 75%
+
+`fatband_chiral_x.pdf` for ScF3 (Pm-3m, 4x4x4 FORCE_SETS). The dot area is
+proportional to the value (full size at |l| = 1); red: l > 0, blue: l < 0,
+purple: a +l and a -l of one level that coincide. ScF3 is centrosymmetric:
+every non-degenerate band carries none, and every degenerate level carries
+pairs +l, -l (and a 0 in a triplet), so every dot is purple. Along GM-R the
+twofold levels carry l along the threefold axis, so l_x = l/sqrt(3).
+```
+
+```{figure} images/fatband_chiral_MoS2_z.png
+:name: fig-fatband-chiral-mos2-z
+:width: 75%
+
+`fatband_chiral_z.pdf` of monolayer MoS2 (P-6m2, 6x6x1 FORCE_SETS) along the
+manual path GM-M-K-GM-K'-M' (the README of `MoS2_P-6m2`). Without inversion
+the non-degenerate bands carry l; time reversal gives l(-q) = -l(q), so every
+level at K' = -K has the opposite l_z of the same level at K (L. Zhang and Q.
+Niu, Phys. Rev. Lett. 115, 115502 (2015)). The mirror of the layer keeps l
+along z: l_x = l_y = 0 on the whole path.
+```
+
+**Centrosymmetric crystals.** With inversion and time reversal, the
+non-degenerate bands carry no angular momentum at any q: l = 0 exactly (below
+1e-8 in the examples), not a small number. Only degenerate levels carry a
+value, always as pairs +l, -l (purple). In ScF3 the R4+ triplet (the rigid
+rotation of the ScF6 octahedra, 1.42 THz) carries -0.5, 0, +0.5 along every
+axis, the acoustic triplet at GM -1, 0, +1, while the M3+ rotation and every
+band on X-M, M-GM and R-X carry none. The angular momentum is zero on the
+rigid-unit branch M-R (the octahedral rotations); the rotation weight of
+[04-14](#04-14-rotation-weight-as-fat-bands---fatband-rotation) shows it. A non-centrosymmetric crystal can have
+nonzero l on non-degenerate bands: MoS2 above, and the polar BaTiO3 (P4mm,
+`BaTiO3_P4mm/README`), where the non-degenerate bands carry l perpendicular to
+q and to the polar axis (l_x along GM-X, q along y), none along GM-Z, and the E
+pairs along GM-Z carry +-l_z.
+
+### Levels from symmetry
+
+Levels are not found from the frequencies alone: a near crossing of two
+non-degenerate bands (two SrTiO3 bands on X-M lie 4.5e-6 THz apart) would be
+taken for a pair, and its projected operator would give a spurious +-l. The
+run averages the dynamical matrix over the little group of q, with the
+antiunitary operations of time reversal (and at GM with `--nac` over the
+operations that keep the direction of approach), and splits it into its
+irreducible subspaces. A random Hermitian matrix averaged over the same group
+separates accidental degeneracies of different irreps; a true irreducible
+level is never split. The averaging changes D(q) by the symmetry breaking of
+the force constants, printed in `* Conventions *` (below 1e-12 for the
+examples; with `--nac` below 1e-7, 4.5e-8 for ScF3 and 5.8e-8 for SrTiO3).
+Force constants that break the symmetry of
+the structure by more than 1e-3 are refused (see the errors below).
+
+### Along q: `--chiral-axis q`
+
+```bash
+crystod-phonon --fatband-chiral -c 221_PPOSCAR_ScF3 --dim 4 4 4 --chiral-axis q
+# -> fatband_chiral.pdf, fatband_chiral_q.pdf, fatband_chiral.yaml
+```
+
+`q` gives the value along a direction set per segment:
+
+- on a segment whose straight line passes through GM (GM-X, M-GM, GM-R, also
+  K-GM or GM-K' of a manual path), the direction of q itself, pointing away
+  from GM: GM-M and M-GM give the same value at the same q, and l_q is the
+  helicity of the phonon; at q = 0 the axis is the direction of the
+  neighbouring point of the segment, and on a segment that crosses GM it
+  changes sign at GM;
+- on every other segment (X-M, R-X, R-M), the direction of the segment, from
+  its start to its end.
+
+The YAML file names the rule of every segment (`q_axis_rule: from_gm` or
+`segment`, with `q_axis` for the latter) and the Cartesian axis of every point
+(`q_axis`). A vertex that belongs to segments of different axes is listed once
+per value of l_q (X of ScF3: l_q = l_y on GM-X, 0 on X-M and R-X). Time
+reversal gives l_q(-q) = l_q(q) on the segments through GM: in MoS2 the legs
+GM-K and GM-K' carry the same l_q (zero there, as l is along z), while l_z
+changes sign.
+
+### With `--nac`
+
+```bash
+cd example/04-13_phonon_angular_momentum/ScF3_Pm-3m
+crystod-phonon --fatband-chiral -c 221_PPOSCAR_ScF3 --dim 4 4 4 --nac
+# -> fatband_chiral_nac.pdf, fatband_chiral_nac_x.pdf, ..., fatband_chiral_nac.yaml
+```
+
+The `_nac` is added to the default names only; with `-o PREFIX` the files are
+`PREFIX.pdf`, `PREFIX_<ax>.pdf`, `PREFIX.yaml` and `PREFIX_<formula>`.
+
+With `BORN` in the directory, the levels at GM are those of the direction of
+approach of each segment, as in phonopy's band run: along GM-X the TO pairs
+carry +-l_y and the LO levels none; along M-GM (q along [110]) no level is
+degenerate and none carries l. These GM levels belong to the group of the
+direction, not to that of GM, and have no irrep label (`-`).
+
+### From Python
+
+```python
+import phonopy
+from crystod import phonon
+
+ph = phonopy.load(unitcell_filename="221_PPOSCAR_ScF3", force_sets_filename="FORCE_SETS",
+                  supercell_matrix=[4, 4, 4], primitive_matrix="auto")
+result = phonon.phonon_angular_momentum_bands(ph, axes=("x", "y", "z", "q"))
+print([(m["name"], round(m["non_degenerate"], 6)) for m in result["segment_maxima"]])
+levels, change = phonon.levels_at_q(ph, [0.5, 0.5, 0.5])        # R
+print(levels[0]["degeneracy"], levels[0]["x"].round(6) + 0.0)    # 3 [-0.5  0.   0.5]
+print("\n".join(phonon.format_phonon_angular_momentum_bands(result)))   # the terminal blocks
+data = phonon.read_fatband_chiral("fatband_chiral.yaml")         # the file of the command
+```
+
+See [Python API](python-api.md#phonon-angular-momentum-as-fat-bands) for the
+dictionary. The eigenvectors of the levels take about 16 (3N)^2 bytes per q
+point (1.1 GB for the 306 points of a seekpath path of a 160-atom cell) and are kept only
+with `keep_vectors=True`; `levels_at_q` always returns them.
+
+:::{dropdown} The file `fatband_chiral.yaml`
+
+The file is YAML (`yaml.safe_load` reads it); `crystod.phonon.read_fatband_chiral`
+reads it and refuses a file that is not one. Keys: `space_group`,
+`space_group_number`, `nac`, `units`, `reference`, `lattice` (rows, A; the
+frame of x, y, z), `axes`, `segments` (per leg `name`, `q_start`, `q_end`
+and, with `--chiral-axis q`, `q_axis_rule`, `from_gm` or `segment`, with the
+Cartesian `q_axis` of a `segment` leg), `band_columns` (`[frequency, level, degeneracy,
+size, l_x, l_y, l_z]`, plus `l_q` with `--chiral-axis q`) and `points` (per q
+point `segment` (1-based), `distance`, `q_position`, with `--chiral-axis q` the
+Cartesian `q_axis` used there, and `bands`, one row per
+band in the order of `band_columns`). The rows of a level of degeneracy d hold
+its d eigenvalues along each axis in ascending order, and every row of the
+level the same `size`, so the file replots the figures band by band.
+:::
+
+:::{dropdown} Options and error messages
+
+| option | effect |
+|---|---|
+| `--dim N N N` | supercell of the force calculation (required) |
+| `-c POSCAR` | the unit cell |
+| `--readfc` | read `FORCE_CONSTANTS` (full or compact) (without it `FORCE_SETS`, also next to a `FORCE_CONSTANTS`: [note](#force-constants-readfc-note)) |
+| `--nac` | read `BORN` and apply the non-analytical term correction |
+| `--chiral-axis AX ...` | the axes of the signed figures, any of `x y z q` (default `x y z`); `q`: [along q](#along-q---chiral-axis-q) |
+| `--band` / `--band-labels` (`--label`) | a manual k-path instead of seekpath, in fractions of the reciprocal basis of phonopy's primitive cell (`primitive_matrix="auto"`), which is not the input cell when the input is not primitive or not in phonopy's setting (its primitive matrix is not the identity, e.g. a cubic cell given with a along y) |
+| `--npoints N` | q points per path leg (default 51, at least 2) |
+| `-o PREFIX` | `PREFIX.pdf`, `PREFIX_<ax>.pdf`, `PREFIX.yaml`, `PREFIX_<formula>` (no `_nac` with `--nac`) |
+| `--no-files` | no report file (the figures and the YAML file are written) |
+
+The command reads `FORCE_SETS` (or `FORCE_CONSTANTS` with `--readfc`) from the
+working directory. Every error is an `ERROR:` message or a parser
+error (after the usage lines), never a traceback:
+
+```text
+crystod-phonon: error: --fatband-chiral requires --dim.
+crystod-phonon: error: --element is not used by --fatband-chiral.
+crystod-phonon: error: --projection-direction is not used by --fatband-chiral.
+crystod-phonon: error: --chiral-axis is only used by --fatband-chiral.
+crystod-phonon: error: --npoints must be at least 2.
+ERROR: --chiral-axis takes x, y, z or q, not w.
+ERROR: the cell file 'POSCAR_x' was not found (-c).
+ERROR: cannot write /nonexistent/dir/x.pdf: the directory /nonexistent/dir does not exist.
+ERROR: --dim 2 2 2 makes a supercell of 96 atoms from 12 in '139_PPOSCAR_Sr3Ti2O7', but FORCE_SETS holds 768 (64 cells): use --dim 4 4 4.
+ERROR: --label needs 2 labels for this --band path, but 1 were given.
+ERROR: --band value 'a' is not a number or a fraction such as 1/2.
+ERROR: --dim 3 3 1 makes a supercell of 27 atoms from 3 in '187_PPOSCAR_MoS2', but FORCE_SETS holds 108 (36 cells): use --dim 6 6 1.
+```
+
+`--nac` without a `BORN` file stops with a two-line `ERROR:` message (shared
+with `--fatband` and `--lt`), and force constants without the symmetry of the
+structure with an `ERROR:` line that names the relative change of D(q) by the
+averaging. The
+options of the other modes (`--element`, `--projection-direction`, `--qpoint`,
+`--mode`, `--mode-index`, `--component-index`, `--amplitude`, `--yaml`,
+`--conventional`, `--keep-q-coords`, `--all-irreps`, `--modulate`,
+`--list-qpoints`, `--export-npz`, `--threshold`) are refused with "is not used
+by --fatband-chiral". The parser errors exit with status 2, the `ERROR:` lines
+with status 1. The `--dim` check (the given `--dim` scaled on every axis or on
+the axes that are not 1, else n n n), the missing cell file and the `--band`
+values are shared with `--fatband` and `--lt`.
+:::
+
+:::{dropdown} Validation
+
+Testsuite section 04-13 checks:
+
+- the sign: e = (1, i, 0)/sqrt(2) gives l = (0, 0, +1), equal to the classical
+  angular momentum (2/w)<sum m u x du/dt> of the real wave and to Zhang and
+  Niu's |e_R|^2 - |e_L|^2; the classical value of every level at K of MoS2;
+- the gauge: a random unitary inside every degenerate level, and phonopy's own
+  eigenvectors, leave every value unchanged (1e-10);
+- ScF3 and SrTiO3 (4x4x4): every non-degenerate band below 1e-8; GM acoustic
+  -1, 0, +1 and the R rotation triplet -0.5, 0, +0.5 along x, y, z and q; X-M,
+  M-GM and R-X zero; the near crossing of SrTiO3 on X-M; no spurious value
+  next to a vertex;
+- `--chiral-axis q` on MoS2 (GM-K, K-GM, GM-K', K'-GM, M-K): the axis is q
+  itself away from GM on the legs through GM and the leg direction on M-K;
+  GM-K and K-GM give the same l_q at the same q; l_q(-q) = l_q(q),
+  l_z(-q) = -l_z(q); l_q = l . q_axis;
+- the acoustic pair at GM of Sr3Ti2O7 labelled GM5- (split from the threefold
+  zero set A2u + Eu of the tables);
+- MoS2: l_z(K') = -l_z(K) level by level, l_x = l_y = 0; BaTiO3: only l_x
+  along GM-X, only l_y along X-M, along GM-Z non-degenerate zero and the E
+  pairs +-l_z; Sr3Ti2O7 (4x4x4): the GM pairs carry only l_z;
+- robustness: noise of 1e-10 on D(q) and of 1e-9 on the force constants
+  changes no value beyond 1e-6 and 1e-5, noise of 1e-2 gives the error; the
+  levels of D + eta s (n.M) at eta = 1e-8 give the same values (the
+  perturbative route);
+- the command: the files of every option, `--readfc` equal to `FORCE_SETS`,
+  the refusals, the `--dim` errors in `--fatband-chiral`, `--fatband` and
+  `--lt` (Sr3Ti2O7 2 2 2 -> 4 4 4, MoS2 3 3 1 -> 6 6 1), the `--band` value
+  error, at most 100 columns and aligned columns, and the five README
+  commands byte for byte.
+:::
+
+
+## 04-14. Rotation weight as fat bands (`--fatband-rotation`)
+
+*Example directory: `example/04-14_phonon_rotation_weight` (testsuite section 04-14; not in the pip package)*
+
+Which phonons rotate the coordination polyhedra? `--fatband-rotation` computes,
+for every level along the k path, the share of the mode that is a rigid
+rotation of the shells of ligands around the centres (the ScF6 or TiO6
+octahedra, tetrahedra, trigonal prisms, ...), in total and about the
+Cartesian axes x, y, z, and draws it as fat bands. It shows the octahedral
+rotations and tilts and the rigid-unit branches, which the angular momentum
+of [04-13](#04-13-phonon-angular-momentum-as-fat-bands---fatband-chiral)
+cannot show in a centrosymmetric crystal (there it is zero on every
+non-degenerate band).
+
+```{seealso}
+**Theory:** [Rotation weight of the coordination shells](theory-representations.md#rotation-weight-of-the-coordination-shells-crystod-phonon---fatband-rotation) —
+the definition, the sum rule, the degenerate levels, and how the weight relates
+to the rigid-unit modes and to the irreps of the axial vector R.
+```
+
+| Input | Command | Output |
+|---|---|---|
+| POSCAR + `FORCE_SETS` of a `--dim` supercell | `crystod-phonon --fatband-rotation -c POSCAR --dim 4 4 4` | `fatband_rotation.pdf` (total), `fatband_rotation_x.pdf`, `_y.pdf`, `_z.pdf` (about each axis), `fatband_rotation.yaml` (the centres, every q point and level), the report `fatband_rotation_<formula>` |
+| POSCAR + `FORCE_CONSTANTS` | add `--readfc` | the same, from the force constants |
+| the same + `BORN` | add `--nac` | the same with the non-analytical term correction, the names with `_nac` (not with `-o`) |
+| the same | add `--element EL ...` / `--ligand EL ...` | other centres or ligands ([below](#centres-and-ligands)) |
+| the same | add `--rotation-axis z` (any of `x y z`) | one figure (and one column) per axis |
+| the same | add `--band "..." --band-labels "..."` | a manual path in place of seekpath |
+
+```bash
+cd example/04-14_phonon_rotation_weight/ScF3_Pm-3m
+crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3 --dim 4 4 4
+# -> fatband_rotation.pdf, fatband_rotation_x.pdf, fatband_rotation_y.pdf,
+#    fatband_rotation_z.pdf, fatband_rotation.yaml, fatband_rotation_ScF3   (about 4 s)
+```
+
+```text
+
+* Structure *
+  Space group: Pm-3m (#221)
+
+* Band path *
+  k-path (seekpath): GM-X-M-GM-R-X  R-M
+  Computing phonon band structure with eigenvectors (306 q-points)...
+
+* Rotation centres *
+  Centre  Fractional coordinates  Shell  Distance (A)
+  Sc1     0.0000  0.0000  0.0000  6 F          2.0348
+
+* Conventions *
+  Weight: 0 to 1; x, y, z: Cartesian axes of the input cell
+  Symmetrization of D(q), largest relative change: < 1e-12
+
+* Largest rotation weight on each segment *
+  Segment  Inner points  Total      x      y      z
+  GM-X               49  0.496  0.248  0.000  0.248
+  X-M                49  0.999  0.000  0.000  0.999
+  M-GM               49  0.999  0.000  0.000  0.999
+  GM-R               49  0.999  0.333  0.333  0.333
+  R-X                49  1.000  0.500  0.000  0.500
+  R-M                49  1.000  0.000  0.000  1.000
+
+* Rotation weight at the special points *
+  GM  [0.0000, 0.0000, 0.0000]  (GM-X, M-GM, GM-R)
+    Freq (THz)  Deg  Irrep  Total      x      y      z
+        0.0000    3  GM4-   0.000  0.000  0.000  0.000
+        4.2122    3  GM5-   0.000  0.000  0.000  0.000
+        6.2446    3  GM4-   0.000  0.000  0.000  0.000
+       13.9231    3  GM4-   0.000  0.000  0.000  0.000
+  X  [0.0000, 0.5000, 0.0000]  (GM-X, X-M, R-X)
+    Freq (THz)  Deg  Irrep  Total      x      y      z
+        2.4340    2  X5-    0.000  0.000  0.000  0.000
+        4.3678    1  X4-    0.000  0.000  0.000  0.000
+        5.0791    2  X5+    0.500  0.250  0.000  0.250
+        5.4566    1  X3-    0.000  0.000  0.000  0.000
+        5.5083    2  X5-    0.000  0.000  0.000  0.000
+       13.1823    1  X3-    0.000  0.000  0.000  0.000
+       13.9026    2  X5-    0.000  0.000  0.000  0.000
+       17.2438    1  X1+    0.000  0.000  0.000  0.000
+  M  [0.5000, 0.5000, 0.0000]  (X-M, M-GM, R-M)
+    Freq (THz)  Deg  Irrep  Total      x      y      z
+        1.6697    1  M3+    1.000  0.000  0.000  1.000
+        3.9737    1  M3-    0.000  0.000  0.000  0.000
+        4.8316    2  M5-    0.000  0.000  0.000  0.000
+        5.0704    2  M5+    0.500  0.250  0.250  0.000
+        7.3764    1  M4+    0.000  0.000  0.000  0.000
+       12.1655    2  M5-    0.000  0.000  0.000  0.000
+       13.6868    1  M2+    0.000  0.000  0.000  0.000
+       13.9404    1  M3-    0.000  0.000  0.000  0.000
+       17.9477    1  M1+    0.000  0.000  0.000  0.000
+  R  [0.5000, 0.5000, 0.5000]  (GM-R, R-X, R-M)
+    Freq (THz)  Deg  Irrep  Total      x      y      z
+        1.4169    3  R4+    1.000  0.333  0.333  0.333
+        7.1689    3  R5+    0.000  0.000  0.000  0.000
+       11.3334    3  R4-    0.000  0.000  0.000  0.000
+       13.6922    2  R3+    0.000  0.000  0.000  0.000
+       18.7661    1  R1+    0.000  0.000  0.000  0.000
+
+* Output files *
+  Rotation weight written to: fatband_rotation.pdf
+  Weight about x written to: fatband_rotation_x.pdf
+  Weight about y written to: fatband_rotation_y.pdf
+  Weight about z written to: fatband_rotation_z.pdf
+  Data written to: fatband_rotation.yaml
+  Report written to: fatband_rotation_ScF3 (this output)
+```
+
+`* Rotation centres *` lists every centre (symmetry-equivalent centres one row
+each) with its fractional coordinates in the input cell, its shell (`6 F`; a
+mixed shell `4 O + 2 F`) and the centre-ligand distance (a range such as
+`1.9184-1.9615` when the distances of the shell differ by more than 1e-4 A).
+The `* Largest rotation weight on each segment *` table gives, for every leg,
+the level with the largest weight on its inner points and its parts about x,
+y, z; the ends of the legs are the rows of `* Rotation weight at the special
+points *`, where every level is listed with its irrep (the labels of
+`--irreps`, `-` where none fits). A vertex shared by several legs is printed
+once when its rows are the same on all of them. `* Conventions *` gives the
+frame of x, y, z and the largest change of D(q) by the symmetrization (as in
+[04-13](#levels-from-symmetry)).
+
+### What is drawn
+
+A centre c has a shell of ligand atoms j at the positions
+$\mathbf{r}_j$ (with the lattice vectors that make them the actual
+neighbours); an atom that belongs to $n_j$ shells gives each of them the
+share $1/n_j$. For a mode with the eigenvector $\mathbf{e}$ (mass-weighted,
+normalized to 1 over the primitive cell, phonopy's phase convention) the
+shell amplitude is
+
+$$
+a_j = n_j^{-1/2}\, \mathbf{e}_{\kappa_j}\, e^{2\pi i\, \mathbf{q}\cdot\mathbf{r}_j},
+\qquad \sum_c |A_c|^2 \le 1 .
+$$
+
+With the weights $\mu_j = m_j/n_j$, the centroid $\mathbf{R}_c$ of the shell
+and the rigid rotations
+$\rho_\alpha = \left(\sqrt{\mu_j}\,\hat{\alpha}\times(\mathbf{r}_j-\mathbf{R}_c)\right)_j$
+(orthogonal to the translations), $L_\alpha = \langle\rho_\alpha|A_c\rangle$,
+$I_{\alpha\beta} = \langle\rho_\alpha|\rho_\beta\rangle$ and
+$\boldsymbol{\theta} = I^{+}\mathbf{L}$,
+
+$$
+w = \sum_c \mathbf{L}^\dagger I^{+} \mathbf{L}, \qquad
+w_\alpha = \sum_c \mathrm{Re}\!\left(\theta_\alpha^* L_\alpha\right), \qquad
+w = w_x + w_y + w_z, \qquad 0 \le w \le 1 .
+$$
+
+$w$ is the share of the mode (of its kinetic energy) that is a rigid rotation
+of the shells; a translation of a shell and every deformation of it give 0.
+$w = 1$ needs every shell to rotate rigidly and every atom outside the shells
+to be at rest. The weight depends on the set of centres: an atom shared by $n$
+shells gives $1/n$ of its share to each, so when the shells of different
+centres overlap, a rotation of one kind of polyhedron cannot reach 1 (it
+deforms the other shells), and weights from runs with different sets of
+centres are not comparable ([below](#centres-and-ligands)). For a regular
+octahedron or tetrahedron $w_\alpha$ is the plain projection on the rotation
+about $\alpha$; a collinear shell (two ligands) has no rotation about its axis.
+The axis parts add up to $w$ exactly, but one of them can be slightly
+negative when the inertia matrix of a shell is anisotropic (down to -3e-6 in
+CaTiO3 Pnma, the child data of 04-09).
+In a degenerate level (found by symmetry as in 04-13) every member gets the mean
+$\mathrm{Tr}(V^\dagger W V)/d$ of the level, so the values do not depend on
+the basis chosen inside it. x, y, z are the Cartesian axes of the POSCAR.
+
+```{figure} images/fatband_rotation_ScF3.png
+:name: fig-fatband-rotation-scf3
+:width: 75%
+
+`fatband_rotation.pdf` for ScF3 (Pm-3m, 4x4x4 FORCE_SETS). The dot area is
+proportional to the weight (full size at 1, the size of |l| = 1 in 04-13).
+The lowest branch along R-M (the rigid-unit branch) is a rigid rotation of
+the ScF6 octahedra about z at every point (weight 1), with the R4+ triplet
+(1/3 about each axis) and the M3+ rotation (1 about z) at its ends; the bands
+near 5 THz on GM-X-M are the half rotations X5+ and M5+ (0.5); every level at
+GM has weight 0.
+```
+
+**ScF3.** Every level at GM has weight 0. The R4+ triplet (1.42 THz) has 1,
+1/3 about each axis; the M3+ rotation (1.67 THz) 1 about z, and so has the
+whole lowest branch along R-M. X5+ (5.08 THz) and M5+ (5.07 THz) are half
+rotations, weight 0.5: of the two F pairs that a rigid rotation of an
+octahedron about one axis moves, only one pair moves. SrTiO3 (the data of
+04-04) gives the same with the TiO6 octahedra: the soft R5- triplet (-1.09
+THz) 1, the M2+ rotation 1 about z.
+
+**Ca3Ti2O7** (I4/mmm, `Ca3Ti2O7_I4mmm/README`, two Ti centres): at X the
+unstable rotations X1- and X2+ have weight 1 about z, the unstable tilts X3-
+and X4- 0.92 and 0.85, half about x and half about y (tilts about the in-plane
+diagonals of the cell); the GM5+ and GM5- pairs carry at most 0.46.
+
+### Centres and ligands
+
+By default the ligands are the atoms of the most electronegative element of
+the cell (Pauling scale). The shell of an atom is cut at the largest distance
+gap: with its ligand distances $d_1 \le d_2 \le \dots$, the candidates are
+the ligands within `--shell-factor` (default 1.6) times $d_1$, and the shell
+ends after the candidate $k$ with the largest ratio $d_{k+1}/d_k$ (the first
+ligand beyond the cap counts for the last candidate; distances within 1e-3 A
+are never split; equal gaps give the smaller shell; cuts that leave one atom
+are not considered). The centres are the atoms of the other elements whose
+shell has 2 to 6 ligands: in SrTiO3 the Ti atoms (6 O), not Sr (12 O); in
+MoS2 the Mo atoms (6 S); in BaTiO3 (P4mm, the data of 04-12) Ti with 6 O at
+1.8253-2.3753 A, a TiO5 pyramid with `--shell-factor 1.25` (cap 2.28 A).
+`--element EL ...` takes every atom of these elements as a centre, whatever
+the number of ligands (at least 2); `--ligand EL ...` sets the ligands.
+
+The `* Rotation centres *` table is the thing to check before reading the
+weights. The default is made for ionic crystals with one anion; crystals with
+polyatomic ligands (nitrites, cyanides, ...), intermetallics and interstitial
+compounds need `--element` and `--ligand`.
+
+```bash
+crystod-phonon --fatband-rotation -c 221_PPOSCAR_SrTiO3 --dim 4 4 4 --element Sr Ti
+```
+
+```text
+* Rotation centres *
+  Centre  Fractional coordinates  Shell  Distance (A)
+  Sr1     0.0000  0.0000  0.0000  12 O         2.7896
+  Ti1     0.5000  0.5000  0.5000  6 O          1.9726
+```
+
+With both centres every O atom is in two TiO6 and four SrO12 shells, and the
+weights change: the R5- rotation of the TiO6 octahedra, 1 with Ti alone, is
+0.333, and so is the M2+ rotation. The weights of the two runs are not
+comparable. In MoS2 every S atom is in three MoS6 prisms; the largest weight
+on the seekpath path is 0.588 (the E'' pair at GM, 8.52 THz, about x and y),
+about z at most 0.500 (K, 10.48 THz).
+
+A set of symmetry-equivalent neighbours (equal distances) is never split, so
+symmetry-equivalent centres get equivalent shells.
+
+### From Python
+
+```python
+import phonopy
+from crystod import phonon
+
+ph = phonopy.load(unitcell_filename="221_PPOSCAR_ScF3", force_sets_filename="FORCE_SETS",
+                  supercell_matrix=[4, 4, 4], primitive_matrix="auto", is_nac=False)
+result = phonon.phonon_rotation_weight_bands(ph)
+print([(m["name"], round(m["total"], 3)) for m in result["segment_maxima"]])
+centres = phonon.rotation_centres(ph)                             # Sc1 with 6 F
+forms = phonon.rotation_weight_matrices(ph, [0.5, 0.5, 0.25], centres)   # the forms x, y, z, total, translation, shell
+levels, change = phonon.rotation_levels_at_q(ph, [0.5, 0.5, 0.5])        # R
+print(levels[0]["degeneracy"], round(levels[0]["total"], 6))     # 3 1.0
+print("\n".join(phonon.format_phonon_rotation_weight_bands(result)))   # the terminal blocks
+data = phonon.read_fatband_rotation("fatband_rotation.yaml")     # the file of the command
+```
+
+Every level carries `total`, `x`, `y`, `z`, `translation` (the rigid
+translations of the shells), `shell` (the share of the mode on the atoms in
+shells) and `deformation` = shell - translation - total (>= 0).
+`shell_rigid_parts` gives the same parts for one isolated shell. See
+[Python API](python-api.md#rotation-weight-as-fat-bands) for the dictionary.
+
+:::{dropdown} The file `fatband_rotation.yaml`
+
+The file is YAML (`yaml.safe_load` reads it); `crystod.phonon.read_fatband_rotation`
+reads it and refuses a file that is not one. Keys: `space_group`,
+`space_group_number`, `nac`, `units`, `lattice` (rows, A; phonopy's primitive
+cell, the frame of x, y, z, of `position`, of L and of the q coordinates),
+`input_lattice` (the input cell), `primitive_atoms`, `input_atoms`, `centres`
+(per centre `name`, `atom` (1-based, in the primitive cell), `position`
+(fractional, `lattice`), `input_position` (fractional, `input_lattice`),
+`cutoff` (the largest shell distance), `next_distance` (the nearest ligand
+outside the shell) and `shell`, one row `[atom, L, distance]` per ligand),
+`segments` (per leg `name`, `q_start`, `q_end`), `level_columns`
+(`[frequency, degeneracy, total, x, y, z]`) and `points` (per q point
+`segment` (1-based), `distance`, `q_position` and `levels`, one row per level
+in the order of `level_columns`).
+:::
+
+:::{dropdown} Options and error messages
+
+| option | effect |
+|---|---|
+| `--dim N N N` | supercell of the force calculation (required) |
+| `-c POSCAR` | the unit cell |
+| `--readfc` | read `FORCE_CONSTANTS` (full or compact) (without it `FORCE_SETS`, also next to a `FORCE_CONSTANTS`: [note](#force-constants-readfc-note)) |
+| `--nac` | read `BORN` and apply the non-analytical term correction |
+| `--element EL ...` | the centre elements (every atom of them with at least 2 ligands) |
+| `--ligand EL ...` | the ligand elements (default: the most electronegative element) |
+| `--shell-factor F` | the shell candidates within F times the shortest centre-ligand distance, a finite number with 1 < F <= 10; the shell ends at the largest distance gap (default 1.6) |
+| `--rotation-axis AX ...` | the axes of the figures and the table columns, any of `x y z` (default `x y z`) |
+| `--band` / `--band-labels` (`--label`) | a manual k-path instead of seekpath, in fractions of the reciprocal basis of phonopy's primitive cell (`primitive_matrix="auto"`), which is not the input cell when the input is not primitive or not in phonopy's setting (its primitive matrix is not the identity, e.g. a cubic cell given with a along y) |
+| `--npoints N` | q points per path leg (default 51, at least 2) |
+| `-o PREFIX` | `PREFIX.pdf`, `PREFIX_<ax>.pdf`, `PREFIX.yaml`, `PREFIX_<formula>` (no `_nac` with `--nac`) |
+| `--no-files` | no report file (the figures and the YAML file are written) |
+
+A non-primitive input cell is reduced to phonopy's primitive cell: `* Structure *`
+then says so (`Primitive cell: 5 atoms (input cell: 10 atoms)`), the centres
+table lists the centres of the primitive cell (at their coordinates in the
+input cell), and the q coordinates of the tables and of the YAML file refer to
+the primitive cell. A primitive input that is not in phonopy's setting (ScF3
+given with a along y and b along -x) is re-based the same way, without the
+line (the atom count is the same): `lattice` and `input_lattice` of the YAML
+file differ.
+
+Every error is an `ERROR:` message or a parser error (after the usage lines),
+never a traceback. In `example/04-14_phonon_rotation_weight/ScF3_Pm-3m`:
+
+```text
+$ crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3
+crystod-phonon: error: --fatband-rotation requires --dim.
+$ crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3 --dim 4 4 4 --qpoint R
+crystod-phonon: error: --qpoint is not used by --fatband-rotation.
+$ crystod-phonon --fatband-chiral -c 221_PPOSCAR_ScF3 --dim 4 4 4 --rotation-axis z
+crystod-phonon: error: --rotation-axis is only used by --fatband-rotation.
+$ crystod-phonon --fatband -c 221_PPOSCAR_ScF3 --dim 4 4 4 --ligand F
+crystod-phonon: error: --ligand is only used by --fatband-rotation.
+$ crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3 --dim 4 4 4 --shell-factor 1
+crystod-phonon: error: --shell-factor must be a number larger than 1 and at most 10.
+$ crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3 --dim 4 4 4 --rotation-axis q
+ERROR: --rotation-axis takes x, y or z, not q.
+$ crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3 --dim 4 4 4 --element Ca
+ERROR: --element Ca: not in the cell (Sc, F).
+$ crystod-phonon --fatband-rotation -c 221_PPOSCAR_ScF3 --dim 4 4 4 --element F
+ERROR: F is both a centre (--element) and a ligand (--ligand; default: the most electronegative element).
+```
+
+Other inputs give the other messages: a centre with one ligand in its shell
+under `--element` (a Na-Cl dimer: `ERROR: the shell of Na1 has 1 Cl atom (a
+rotation needs at least 2).`), a cell of one element (`ERROR: no rotation
+centre: every element of the cell is a ligand (Si); ...`).
+
+An element without a Pauling value, or two elements with the same largest
+value, stop with an `ERROR:` line that asks for `--ligand`. The options of
+the other modes (`--projection-direction`, `--qpoint`, `--mode`,
+`--mode-index`, `--component-index`, `--amplitude`, `--yaml`,
+`--conventional`, `--keep-q-coords`, `--all-irreps`, `--modulate`,
+`--list-qpoints`, `--export-npz`, `--threshold`, `--chiral-axis`) are refused.
+The `--dim` check, the missing cell file, the `--band` values and the
+symmetry check of the force constants are those of `--fatband-chiral`.
+:::
+
+:::{dropdown} Validation
+
+Testsuite section 04-14 checks:
+
+- isolated shells (a regular octahedron, a tetrahedron with unequal masses, a
+  collinear pair): a rigid rotation about x, y, z gives 1 on its axis, a
+  translation and a breathing mode 0, and shell = translation + rotation +
+  deformation for random vectors;
+- phonopy's phase convention (the field e exp(2 pi i q.(r + L)) / sqrt(m) is an
+  eigenvector of the supercell force constants) and the weight fitted shell by
+  shell in real space on the supercell, equal to e^+ W(q) e to 1e-8 (SrTiO3
+  and Sr3Ti2O7, q = (1/4, 1/2, 1/4));
+- ScF3: GM 0, R4+ 1 (1/3 each), M3+ 1 about z, the whole lowest branch R-M 1,
+  X5+ and M5+ 0.5; SrTiO3: R5- 1;
+- the sum rules on every level of four crystals, the symmetry (W(q) commutes
+  with the little group; the rotated q and -q give the same values), the gauge
+  (a random unitary in every degenerate level);
+- the choice of the centres (SrTiO3, MoS2, NaCl, `--element`), the largest-gap
+  rule (BaTiO3 P4mm: 6 O by default, the TiO5 pyramid with `--shell-factor
+  1.25`), a non-primitive input (SrTiO3 doubled along a: the primitive-cell
+  line and the same numbers as the primitive input) and the errors;
+- the command: the files of every option, `--readfc` equal to `FORCE_SETS`,
+  the refusals, at most 100 columns and aligned columns, and the three README
+  commands byte for byte.
 :::

@@ -3,22 +3,61 @@
 Symmetry-adapted spin bases (cluster multipoles / SAMM): every
 symmetry-distinct magnetic order allowed on the sites of one element, printed
 with its irrep, its per-atom spin directions, a ready-to-paste VASP or Quantum
-ESPRESSO magnetization input, and a VESTA file with spin arrows.
+ESPRESSO magnetization input, and a VESTA file with spin arrows. Without a
+structure file, `--parent SG` lists the magnetic isotropy subgroups of a
+space group (section 05-04) and `--pg PG` the magnetic point groups of a point
+group and of the directions of its time-odd order parameters (section 05-12).
 
-| I want to ... | command |
-|---|---|
-| enumerate the magnetic orders at q = 0 | `crystod-mag -c POSCAR --element Ni --qpoint 0 0 0` |
-| survey every special k point | `crystod-mag -c POSCAR --element Ni` |
-| get a Quantum ESPRESSO input instead | `... --format qe` |
-| build a magnetic supercell at q ≠ 0 | `crystod-mag -c POSCAR --element Ni --qpoint R` |
-| get the magnetic space group, the responses allowed by symmetry and the altermagnet / AFM class of every basis vector | `crystod-mag -c POSCAR --element Ti --qpoint GM --classify-only` ([05-03](#05-03-magnetic-space-groups-and-collinear-classes---classify-only)) |
-| list the operations of the paramagnetic group each arrangement keeps and breaks | `... --qpoint GM --show-operations` ([05-03](#05-03-magnetic-space-groups-and-collinear-classes---classify-only)) |
-| know which magnetic space groups the magnetic orders of a k point give, without a structure file | `crystod-mag --parent Pm-3m --qpoint GM` ([05-04](#05-04-magnetic-isotropy-subgroups---parent)) |
-| get every order-parameter direction of a magnetic order at q ≠ 0 (both phases of a complex order parameter) with its magnetic isotropy subgroup and a VESTA file | `crystod-mag -c POSCAR --element Mn --qpoint K` ([05-06](#05-06-order-parameter-directions-of-the-spin-bases)) |
-| place those orders on a distorted (low-symmetry) structure and find, for each direction, the domain that is one irrep of that structure, with its magnetic space group and a MAGMOM line in its cell | `crystod-mag -c POSCAR --element Mn --qpoint K --subgroup-poscar CHILD` ([05-07](#05-07-spin-bases-aligned-with-a-subgroup-structure---subgroup-poscar)) |
-| know which textures of the phonon angular momentum near Γ (s-, p-, d-wave, ...) and which nodal planes every arrangement, and the paramagnetic crystal, allow | `crystod-mag -c POSCAR --element Ti --qpoint GM --classify-only --phonon-angular-momentum` ([05-08](#05-08-phonon-angular-momentum-near-gm---phonon-angular-momentum)) |
-| enumerate the magnetic orders of spins on two or more elements at once, with the copies of one irrep combined across the elements, or superpose listed orders of any irreps | `crystod-mag -c POSCAR --element Al Ni --qpoint GM` ([05-09](#05-09-several-magnetic-elements---element-a-b---superpose)) |
-| get the actual moments on my crystal for every magnetic isotropy subgroup of one irrep (or of several coupled irreps), each with its group checked on the structure, MAGMOM and VESTA | `crystod-mag -c POSCAR --element Mn --irrep R4- M3-` ([05-01](#05-01-magnetic-arrangements-of-given-irreps---irrep-with--c)) |
+The space group of `--parent` may also be given as `--sg`, `--space-group` or
+`--spacegroup`, by number or symbol (blanks, case and the underscore of a screw
+axis do not matter): `crystod-mag --sg 221 --qpoint GM` is
+`crystod-mag --parent Pm-3m --qpoint GM`. The q point (`--qpoint`; `--kpoint` is
+the same option) is three coordinates in the primitive basis (also
+`1/2,1/2,0`) or the label of a special point. With `--parent` the labels are
+those `crystod-bz --show-kpoint` prints; with `-c` they are the seekpath names
+of the cell as given, as in version 0.5.0 (`GAMMA`, `GM` and `G` for Gamma
+where the cell has no point named G; the refusal of an unknown label lists
+them).
+
+% Task table: one group of rows per mode flag (the bold rows), in the order of
+% the numbered sections in which each mode is first documented. Inside a group:
+% the basic form first, then another kind of input, then further modifiers;
+% one command per row. A new variant of a mode goes into the group of that mode
+% and a new mode gets its own group. Do not add rows by feature or by date.
+
+The table lists the modes in the order of the sections below. Under each mode
+the basic form comes first, then its variants. The spin bases of `--element`
+with `--qpoint` need no mode flag; their group also holds the options that
+only extend that listing.
+
+| I want to ... | command | section |
+|---|---|---|
+| **`--irrep`: magnetic arrangements of given irreps on a structure** | | |
+| get the actual moments on my crystal for every magnetic isotropy subgroup of one irrep, each with its group checked on the structure, MAGMOM and VESTA | `crystod-mag -c POSCAR --element Mn --irrep R4-` | [05-01](#05-01-magnetic-arrangements-of-given-irreps---irrep-with--c) |
+| the same for several coupled irreps (every row of the coupled table) | `crystod-mag -c POSCAR --element Mn --irrep R4- M3-` | [05-01](#05-01-magnetic-arrangements-of-given-irreps---irrep-with--c) |
+| **no mode flag (`--element` with `--qpoint`): symmetry-adapted spin bases** | | |
+| enumerate the magnetic orders at q = 0 | `crystod-mag -c POSCAR --element Ni --qpoint 0 0 0` | [05-02](#05-02-symmetry-adapted-spin-bases) |
+| survey every special k point | `crystod-mag -c POSCAR --element Ni` | [05-02](#05-02-symmetry-adapted-spin-bases) |
+| build a magnetic supercell at q ≠ 0 | `crystod-mag -c POSCAR --element Ni --qpoint R` | [05-02](#05-02-symmetry-adapted-spin-bases) |
+| get a Quantum ESPRESSO input instead | `crystod-mag -c POSCAR --element Ni --qpoint 0 0 0 --format qe` | [05-02](#05-02-symmetry-adapted-spin-bases) |
+| get every order-parameter direction of a magnetic order at q ≠ 0 (both phases of a complex order parameter) with its magnetic isotropy subgroup and a VESTA file | `crystod-mag -c POSCAR --element Mn --qpoint K` | [05-06](#05-06-order-parameter-directions-of-the-spin-bases) |
+| enumerate the magnetic orders of spins on two or more elements at once, with the copies of one irrep combined across the elements | `crystod-mag -c POSCAR --element Al Ni --qpoint GM` | [05-09](#05-09-several-magnetic-elements---element-a-b---superpose) |
+| superpose listed orders of any irreps with given coefficients | `crystod-mag -c POSCAR --element Al Ni --qpoint GM --superpose 1 16 --coefficients 1 0.5` | [05-09](#05-09-several-magnetic-elements---element-a-b---superpose) |
+| **`--classify-only`, `--show-operations`: magnetic space groups and collinear classes** | | |
+| get the magnetic space group, the responses allowed by symmetry and the altermagnet / AFM class of every basis vector | `crystod-mag -c POSCAR --element Ti --qpoint GM --classify-only` | [05-03](#05-03-magnetic-space-groups-and-collinear-classes---classify-only) |
+| list the operations of the paramagnetic group each arrangement keeps and breaks | `crystod-mag -c POSCAR --element Cu --qpoint GM --show-operations` | [05-03](#operations-kept-and-broken---show-operations) |
+| **`--parent`: magnetic isotropy subgroups without a structure file** | | |
+| know which magnetic space groups the magnetic orders of a k point give, without a structure file | `crystod-mag --parent Pm-3m --qpoint GM` | [05-04](#05-04-magnetic-isotropy-subgroups---parent) |
+| the same for one irrep | `crystod-mag --parent Pm-3m --irrep R4+` | [05-04](#05-04-magnetic-isotropy-subgroups---parent) |
+| the same for several coupled irreps (each irrep alone, then the coupled order-parameter directions) | `crystod-mag --parent Pm-3m --irrep R4+ M3+` | [05-04](#several-irreps-coupled-order-parameters) |
+| **`--subgroup-poscar`: spin bases on a distorted structure** | | |
+| place those orders on a distorted (low-symmetry) structure and find, for each direction, the domain that is one irrep of that structure, with its magnetic space group and a MAGMOM line in its cell | `crystod-mag -c POSCAR --element Mn --qpoint K --subgroup-poscar CHILD` | [05-07](#05-07-spin-bases-aligned-with-a-subgroup-structure---subgroup-poscar) |
+| **`--phonon-angular-momentum`: phonon angular momentum near Γ allowed by symmetry** | | |
+| add to every basis vector the form of the phonon angular momentum l_x, l_y, l_z near Γ that its magnetic point group allows | `crystod-mag -c POSCAR --element Ti --qpoint GM --phonon-angular-momentum` | [05-08](#05-08-phonon-angular-momentum-near-gm---phonon-angular-momentum) |
+| know which textures of the phonon angular momentum near Γ (s-, p-, d-wave, ...) and which nodal planes every arrangement, and the paramagnetic crystal, allow | `crystod-mag -c POSCAR --element Ti --qpoint GM --classify-only --phonon-angular-momentum` | [05-08](#05-08-phonon-angular-momentum-near-gm---phonon-angular-momentum) |
+| **`--pg`: magnetic point groups of a point group without a structure file** | | |
+| list the magnetic point groups (types I, II, III) of a point group, and for every time-odd irrep every order-parameter direction with its magnetic point group, its number of domains and the magnetization, toroidal moment, polarization and magnetoelectric effect it allows | `crystod-mag --pg 10/mmm` | [05-12](#05-12-magnetic-point-groups-of-a-point-group---pg) |
+| the same for one irrep | `crystod-mag --pg m-3-5 --irrep T1g` | [05-12](#05-12-magnetic-point-groups-of-a-point-group---pg) |
 
 ## 05-01. Magnetic arrangements of given irreps (`--irrep` with `-c`)
 
@@ -1009,7 +1048,7 @@ as `ParentOperation` (`symbol`, `kept`, `kept_primed`).
 
 Which magnetic space groups can a magnetic order of a given k point give in a
 space group, without any structure file? This is the magnetic counterpart of
-[`crystod-group --parent SG --kpoint K`](crystod-group.md#02-10-isotropy-subgroups---parent):
+[`crystod-group --parent SG --kpoint K`](crystod-group.md#02-03-isotropy-subgroups---parent):
 every order-parameter direction of every irrep of the k point is listed with
 its magnetic space group (BNS number and symbol), the cell size and the index.
 
@@ -1141,7 +1180,7 @@ irreps after `--irrep`, every irrep is listed alone (as with one irrep), and
 then the coupled order parameters: the magnetic isotropy subgroups of the
 directions in which every irrep given has a nonzero amplitude. This is the
 magnetic counterpart of
-[`crystod-group --parent SG --irrep A B`](crystod-group.md#02-10-isotropy-subgroups---parent).
+[`crystod-group --parent SG --irrep A B`](crystod-group.md#02-03-isotropy-subgroups---parent).
 
 ```{seealso}
 **Theory:** [Coupled magnetic order parameters](theory-isotropy-subgroups.md#coupled-magnetic-order-parameters) —
@@ -2087,5 +2126,633 @@ element), `site_indices`, `decomposition`, `relations` (`CopyRelation`:
 `superpose_bases` also takes a single-element `SpinBasisAnalysis`, and with
 `vibrations=` the `SymmetryOnlyVibrations` of the crystal it classifies the
 sum.
+
+:::
+
+## 05-12. Magnetic point groups of a point group (`--pg`)
+
+*Testsuite section 05-12; example directory `example/05-12_magnetic_point_groups` (README
+transcripts only; not in the pip package yet).*
+
+Which magnetic point groups does a point group have, and which one does a
+magnetic order of a given irrep and direction keep? `crystod-mag --pg PG`
+answers both without a structure file, for the 129 point groups that
+[`crystod-group --isotropy --pg`](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
+takes: the 32 crystallographic point groups, the icosahedral point groups
+235 and m-3-5, the pentagonal and decagonal point groups, the octagonal and
+dodecagonal point groups and the axial point groups with a principal axis of
+order 7 to 18 (Hermann-Mauguin symbols; the non-crystallographic groups also
+by their Schoenflies symbol, `--pg D7h`, `--pg Ih`). The output has two
+parts:
+
+- the magnetic point groups of PG: type I (PG itself), type II (the
+  paramagnetic grey group PG1') and type III, one black-and-white group for
+  every real one-dimensional irrep other than the identity;
+- for every irrep of PG, or for the one of `--irrep IR`, taken as a magnetic
+  (time-odd) order parameter: every order-parameter direction with its
+  magnetic point group, its order and its index (the number of magnetic
+  domains), and what that group allows by symmetry: a net magnetization, a
+  toroidal moment, an electric polarization and the linear magnetoelectric
+  effect.
+
+This is the point-group counterpart of
+[`crystod-mag --parent SG --qpoint GM`](#05-04-magnetic-isotropy-subgroups---parent),
+and the magnetic counterpart of `crystod-group --isotropy --pg`: the
+directions are written with the same strings (for the 32 crystallographic
+groups in the irrep matrices of `--parent`,
+[05-12-D](#05-12-d-relation-to---parent-and-to-crystod-group---isotropy---pg)),
+and the list holds every direction
+of `--isotropy` plus the directions that only time reversal distinguishes
+([05-12-A](#05-12-a-the-magnetic-point-group-of-a-direction)). The mode
+writes no file. The magnetic point groups of the spin configurations of a
+cluster (an XYZ file) are printed, with the rows of this mode, by
+[`crystod-mol --xyz FILE --element EL --axial --magnetic`](crystod-mol.md#07-10-magnetic-point-groups-of-the-spin-configurations-of-a-cluster---axial---magnetic)
+(section 07-10).
+
+```{seealso}
+**Theory:** [The magnetic isotropy subgroup of a time-odd order parameter](theory-isotropy-subgroups.md#the-magnetic-isotropy-subgroup-of-a-time-odd-order-parameter) —
+the same formula for the space groups. The point-group form, the rows of the
+doubled group, the symbols and the allowed quantities are derived in
+[05-12-A](#05-12-a-the-magnetic-point-group-of-a-direction) to
+[05-12-C](#05-12-c-what-a-magnetic-point-group-allows).
+```
+
+| Input | Command | Output |
+|---|---|---|
+| point group | `crystod-mag --pg 10/mmm` | terminal: the magnetic point groups of types I, II and III, then every direction of every irrep with its magnetic point group, order and index, and the quantities each allows |
+| point group and one irrep | `crystod-mag --pg m-3-5 --irrep T1g` | the same for that irrep (the list of types I to III is omitted) |
+| a Schoenflies symbol, Bethe notation | `crystod-mag --pg D7h`, `crystod-mag --pg m-3m --irrep GM4+` | the same, under the Hermann-Mauguin symbol and the Mulliken name |
+
+```bash
+crystod-mag --pg 10/mmm
+```
+
+```
+* Point group *
+10/mmm (order 40); paramagnetic group 10/mmm1' (order 80)
+
+* Magnetic point groups of 10/mmm *
+type  symbol     unprimed subgroup  irrep
+I     10/mmm     10/mmm             A1g
+II    10/mmm1'   10/mmm             (paramagnetic)
+III   10/mm'm'   10/m               A2g
+III   10'/m'mm'  -5m                B1g
+III   10'/m'm'm  -5m                B2g
+III   10/m'm'm'  1022               A1u
+III   10/m'mm    10mm               A2u
+III   10'/mm'm   -10m2              B1u
+III   10'/mmm'   -10m2              B2u
+
+* Order parameter directions and isotropy subgroups *
+irrep            subgroup   order  index
+A1g(a)           10/mmm     40     2
+A2g(a)           10/mm'm'   40     2
+B1g(a)           10'/m'mm'  40     2
+B2g(a)           10'/m'm'm  40     2
+E1g(0,a)         m'm'm      8      10
+E1g(a,0)         m'm'm      8      10
+E1g(a,b)         2'/m'      4      20
+...
+E1u(a,0)         m'mm       8      10
+E1u(0,a)         m'mm       8      10
+E1u(a,b)         2'/m       4      20
+...
+
+* Allowed by symmetry *
+irrep            net magnetization  toroidal moment  electric polarization  magnetoelectric
+A1g(a)           none               none             none                   none
+A2g(a)           along z            none             none                   none
+...
+E1g(0,a)         along x            none             none                   none
+E1g(a,0)         along y            none             none                   none
+E1g(a,b)         in the xy plane    none             none                   none
+...
+A1u(a)           none               none             none                   2 components
+A2u(a)           none               along z          none                   1 component
+...
+E1u(a,0)         none               along x          none                   2 components
+E1u(0,a)         none               along y          none                   2 components
+E1u(a,b)         none               in the xy plane  none                   4 components
+...
+```
+
+**How to read the output.**
+
+- `* Point group *`: PG with its order and the paramagnetic group PG1' with
+  twice that order.
+- `* Magnetic point groups of PG *`: `symbol` is the magnetic point group (a
+  prime marks an element combined with the time reversal θ), `unprimed
+  subgroup` the type of its unprimed elements, and `irrep` the
+  one-dimensional irrep whose order parameter keeps exactly this group. A2g
+  of 10/mmm (+1 on the rotations about z and on the inversion, −1 on the
+  twofold axes and the vertical mirrors) is the ferromagnet along z,
+  10/mm'm'; A1u, odd under every improper element, gives
+  10/m'm'm', which allows the magnetoelectric effect with 2 components
+  (α_xx = α_yy and α_zz).
+- `* Order parameter directions and isotropy subgroups *`: one row for every
+  direction of every irrep, written as in `crystod-group --isotropy --pg PG
+  --irrep IR` and in its basis (for the 32 crystallographic point groups in
+  the irrep matrices of `crystod-mag --parent SG --qpoint GM`), with the magnetic point group M of the
+  direction, its order |M| (primed elements included) and its index
+  [PG1' : M], the number of magnetic domains. A one-dimensional irrep has one
+  row, of index 2 (the domains +a and −a). E1g carries the in-plane axial
+  vector (Rx, Ry) (`--isotropy` prints its basis as xz, yz): E1g(a,0) is a
+  moment along y and E1g(0,a) one along x, both with the group m'm'm, and a
+  general direction in the plane keeps 2'/m'. Two rows with the same symbol
+  are different subgroups (E1g(0,a) and E1g(a,0) above: the twofold axis of
+  m'm'm along x in one, along y in the other).
+- `* Allowed by symmetry *`: what M allows, in the Cartesian axes of the
+  Character Table of PG (for the 32 crystallographic point groups the axes
+  that `crystod-group --tensor --pg PG` names; in 2, m and 2/m the unique
+  axis is y): the net magnetization, the toroidal moment and the
+  electric polarization with their direction (`none`, `along z`, `along x`,
+  `in the xy plane`, `any direction`, or a direction such as
+  `along [0 1 tau]`), and the number of independent components of the linear
+  magnetoelectric tensor
+  ([05-12-C](#05-12-c-what-a-magnetic-point-group-allows)). A block that
+  would be wider than 100 columns is printed as two blocks, `net
+  magnetization and toroidal moment` and `electric polarization and
+  magnetoelectric effect`.
+- The order of the rows: the irreps in the order of `crystod-group --table
+  --pg PG`; the rows of one irrep in the order of `--isotropy --pg`, larger
+  groups first, for the 97 non-crystallographic groups, and in the order of
+  `crystod-mag --parent SG --qpoint GM` for the 32 crystallographic ones (the
+  strings and the order of the mode they are compared with): `--pg 432
+  --irrep T2` prints T2(0,0,a) before T2(a,a,a), as `--parent P432` does,
+  while `--isotropy --pg 432 --irrep T2` prints (a,a,a) first.
+
+One irrep, `--irrep IR` (a Mulliken name, or Bethe notation: `--pg m-3m
+--irrep GM4+` is T1g). The irrep E of 3m has three rows, one more than
+`crystod-group --isotropy --pg 3m --irrep E`:
+
+```bash
+crystod-mag --pg 3m --irrep E
+```
+
+```
+* Point group *
+3m (order 6); paramagnetic group 3m1' (order 12)
+
+* Irrep *
+E: order parameter dimension 2
+
+* Order parameter directions and isotropy subgroups *
+irrep            subgroup  order  index
+E(a,0)           m         2      6
+E(0,a)           m'        2      6
+E(a,b)           1         1      12
+
+* Allowed by symmetry *
+irrep            net magnetization  toroidal moment  electric polarization  magnetoelectric
+E(a,0)           along x            in the yz plane  in the yz plane        4 components
+E(0,a)           in the yz plane    along x          in the yz plane        5 components
+E(a,b)           any direction      any direction    any direction          9 components
+
+Magnetic (time-odd) irreps of the paramagnetic group 3m1': subgroup = the magnetic point group M of
+the direction (a prime marks an element combined with the time reversal); order = the number of
+elements of M, primed ones included; index = [3m1' : M], the number of magnetic domains. The
+components refer to the irrep matrices of crystod-mag --parent P3m1 --qpoint GM. Symbols as there:
+the point-group part of the BNS symbol, which names the type of M as the BNS tables spell it (rows
+with one symbol can be different subgroups). Allowed by symmetry: what M allows for the direction as
+printed (net magnetization: time-odd axial vector aeV; toroidal moment: time-odd polar vector aV;
+electric polarization: polar vector V; magnetoelectric: the independent components of the linear
+magnetoelectric tensor aeV2), in the Cartesian axes that crystod-group --tensor --pg 3m names; a
+quantity of another irrep is a secondary effect.
+...
+```
+
+E(a,0) keeps the mirror normal to x (m: the magnetization lies along x);
+E(0,a) keeps the same mirror only combined with θ (m'); a general
+direction keeps nothing. These are the three rows `GM3(a,0) 8.32 Cm`,
+`GM3(0,a) 8.34 Cm'` and `GM3(a,b) 1.1 P1` of `crystod-mag --parent P3m1
+--qpoint GM`; why `--isotropy` has only two is worked out in
+[05-12-A](#05-12-a-the-magnetic-point-group-of-a-direction).
+
+The ferromagnet of the icosahedral group m-3-5, T1g = (Rx, Ry, Rz):
+
+```bash
+crystod-mag --pg m-3-5 --irrep T1g
+```
+
+```
+* Point group *
+m-3-5 (order 120); paramagnetic group m-3-51' (order 240)
+
+* Irrep *
+T1g: order parameter dimension 3
+
+* Order parameter directions and isotropy subgroups *
+irrep                 subgroup  order  index
+T1g(0,a,tau a)        -5m'      20     12
+T1g(a,0,(1 + tau) a)  -3m'      12     20
+T1g(0,0,a)            m'm'm     8      30
+T1g(0,a,b)            2'/m'     4      60
+T1g(a,b,c)            -1        2      120
+
+* Allowed by symmetry *
+irrep                 net magnetization  toroidal moment  electric polarization  magnetoelectric
+T1g(0,a,tau a)        along [0 1 tau]    none             none                   none
+T1g(a,0,(1 + tau) a)  along [1 0 1+tau]  none             none                   none
+T1g(0,0,a)            along z            none             none                   none
+T1g(0,a,b)            in the yz plane    none             none                   none
+T1g(a,b,c)            any direction      none             none                   none
+...
+```
+
+The moment along a fivefold axis keeps -5m' (12 domains: the six fivefold
+axes, two senses each), along a threefold axis -3m' (20), along a twofold
+axis m'm'm (30); a moment in the plane normal to a twofold axis keeps 2'/m'
+(60), a general moment only the inversion (120). The fourth row is not among
+the four rows of `crystod-group --isotropy --pg m-3-5 --irrep T1g`. The
+irrep T2g has rows of the same orders 20, 12, 8, 4, 2, and every one of them
+allows a net magnetization too, as a secondary effect: T2g is not the axial
+vector, but its subgroups leave an axial vector invariant. Au gives one row,
+m'-3'-5' (order 120, index 2), which allows the magnetoelectric effect with
+one component and nothing else; Ag (type I, m-3-5) allows nothing; Hg and Gg
+have 7 and 8 rows.
+
+### 05-12-A. The magnetic point group of a direction
+
+Let G be the point group and θ the time reversal. The paramagnetic phase has
+the grey group
+
+$$
+G1' = G \cup \theta G, \qquad |G1'| = 2|G| .
+$$
+
+An order parameter $\boldsymbol\eta$ of the irrep $\Gamma$ (matrices
+$D(g)$) that is odd under θ transforms with $D(g)$ under $g$ and with
+$-D(g)$ under $\theta g$. The magnetic point group of the direction is its
+stabiliser in $G1'$,
+
+$$
+M(\boldsymbol\eta) = \{\, g \in G : D(g)\boldsymbol\eta = \boldsymbol\eta \,\}
+\;\cup\; \{\, \theta g : D(g)\boldsymbol\eta = -\boldsymbol\eta \,\},
+$$
+
+the formula of the magnetic isotropy subgroups of a space group. Seen on the
+order parameter, $G1'$ acts through the matrix group
+$D(G) \cup -D(G)$, and $M(\boldsymbol\eta)$ is the set of elements whose
+matrix fixes $\boldsymbol\eta$. By the orbit-stabiliser theorem the index
+
+$$
+[G1' : M] = \frac{2|G|}{|M|}
+$$
+
+is the number of directions in the orbit of $\boldsymbol\eta$, the number of
+magnetic domains. θ maps $\boldsymbol\eta$ to $-\boldsymbol\eta$, so the
+two senses of a direction are always in one orbit: E1(a,0) of 72 has the
+index 7 in `crystod-group --isotropy --pg 72 --irrep E1` (seven twofold axes,
+one sense) and 14 here. M never contains θ itself, because
+$\boldsymbol\eta \neq -\boldsymbol\eta$; the grey group (type II) is the
+paramagnetic phase, $\boldsymbol\eta = 0$.
+
+**One-dimensional irreps: types I and III.** A real one-dimensional irrep
+has $D(g) = \chi(g) = \pm 1$. For the identity irrep $M = G$ (type I). For
+any other one, $H = \ker\chi$ has index 2 and
+
+$$
+M = H \cup \theta\,(G \setminus H) ,
+$$
+
+the black-and-white group of type III with the elements outside H primed;
+its order is |G| and its index 2. Every subgroup of index 2 is the kernel of
+exactly one such χ, and the real one-dimensional irreps form a group of
+order $2^k$ (the characters of $G$ into $\{\pm 1\}$), so
+
+$$
+\#\{\text{type III groups of } G\} = \#\{\text{real one-dimensional irreps}\} - 1
+= \#\{\text{subgroups of index } 2\} = 2^k - 1 .
+$$
+
+10/mmm has eight one-dimensional irreps and seven type III groups; 72 and
+m-3-5 have two each and one type III group (72', m'-3'-5'); the group 4 has
+A and B (its E is a pair of complex-conjugate irreps, a real irrep of
+dimension 2) and one, 4'; 235 has only A, no subgroup of index 2 and no
+type III group. Over the lists of the 32 crystallographic point groups there
+are 73 rows of type III, 58 different types (several rows of one type in
+222, mm2, mmm, 422, 4mm, 4/mmm, 622, 6mm and 6/mmm: three in 222, two
+triples in mmm, two pairs in 4/mmm and 6/mmm, one pair in the others, such
+as 4'/mmm' and 4'/mm'm; in 222, mm2 and mmm the rows of one type also print
+one symbol, [05-12-B](#05-12-b-the-symbols)), so the lists give the 32 + 32 + 58 = 122 magnetic point groups; the 97
+non-crystallographic groups have 205 rows of type III.
+
+**Irreps of dimension 2 or more: the strata of the doubled group.** The rows
+of an irrep are all isotropy strata of $D(G) \cup -D(G)$: the classes, under
+conjugation by G, of the stabilisers of the nonzero vectors. When
+$-1 \in D(G)$, that is when some element has the character $-\dim\Gamma$
+(the inversion in every irrep that is odd under it, the rotation C2 about z
+in E1g of 10/mmm), the doubled group is $D(G)$ itself, and the rows are those of `--isotropy --pg`, each
+with its primes. When $-1 \notin D(G)$ the doubled group is larger, and a
+direction can have a larger stabiliser in it than in $D(G)$ through primed
+elements only. Two examples:
+
+- **E of 3m.** $D(G)$ is the symmetry group of a triangle in the plane of
+  the order parameter: the rotations by ±120° and three reflections, whose
+  lines are 60° apart. $-D(G)$ adds the rotation by 180°, the rotations by
+  ±60° and three more reflections, whose lines are perpendicular to the
+  first three. On a line of $D(m)$ the stabiliser is {E, m}: the row
+  `E(a,0)` with the group m. On a line of $-D(m)$ it is {E, θm}: the row
+  `E(0,a)` with m'. A general direction keeps only E. With $|G1'| = 12$ the
+  indices are 12/2 = 6, 6 and 12. `--isotropy` sees only $D(G)$, in which
+  the line perpendicular to a mirror line is a general direction: two rows.
+- **T1g of m-3-5.** T1g is the axial vector: $D(R) = R$ for a rotation and
+  $D(\bar 1) = +1$. $D(G)$ is the rotation group of the icosahedron (60
+  matrices); $-D(G)$ adds the improper ones, so the doubled group is the
+  full icosahedral group of order 120 acting on the vector. Two elements of
+  $G1'$ act as the identity, E and the inversion, so
+  $|M| = 2\,|\text{stabiliser}|$. The strata of the full icosahedral group
+  are the fivefold axes (stabiliser of order 10), the threefold axes (6),
+  the twofold axes (4), the mirror planes (2) and the general direction
+  (1): $|M|$ = 20, 12, 8, 4, 2 and the indices 240/|M| = 12, 20, 30, 60,
+  120. The mirror plane of the doubled group is $-D(C_2)$, the plane normal
+  to a twofold axis, and its M is {E, $\bar 1$, θC2, θm} = 2'/m'. In the
+  rotation group alone a vector of that plane that lies on no rotation axis
+  is fixed by E only: it belongs to the general direction, and `--isotropy`
+  has four rows.
+
+Exact arithmetic decides every row of the 97 non-crystallographic groups:
+the axial groups use the exact model of the axial isotropy engine (angles as
+fractions of a turn), 235 and m-3-5 matrices over $\mathbb Q(\sqrt 5)$. The
+32 crystallographic groups are served through the engine of
+`crystod-mag --parent` on the reference space group, which decides with
+floating-point tolerances and reproduces the tables of ISOTROPY; their
+allowed quantities
+([05-12-C](#05-12-c-what-a-magnetic-point-group-allows)) are counted exactly
+from the integer matrices. Testsuite section 05-12
+checks, for all 129 groups, that every M is a group with the stated order and
+index, that it contains no pure time reversal, the count of type III groups,
+the unprimed type against `--isotropy`, and the completeness of the rows by
+an independent enumeration: the fixed spaces of all elements of
+$D(G) \cup -D(G)$, closed under intersection, one row per class.
+
+### 05-12-B. The symbols
+
+A magnetic point group is written as a Hermann-Mauguin symbol with primes; a
+position of the symbol carries a prime when its generator is combined with
+θ. Where the positions are symmetry directions of the table of PG, the first
+is the main axis z (after a slash the mirror normal to z), the second the
+direction x (the twofold axis along x and the mirror NORMAL to x) and the
+third the other class of in-plane directions. Three cases:
+
+1. **A crystallographic point group.** Every symbol is the one that the same
+   row of `crystod-mag --parent SG --qpoint GM` carries for the reference
+   space group SG of `--isotropy --pg` (P3m1 for 3m, P4/mmm for 4/mmm, P6mm
+   for 6mm, Pmmm for mmm, Pm-3m for m-3m), unchanged: the point-group part of
+   the BNS symbol. The one exception is the position 1 of a trigonal symbol,
+   which is dropped (3m' under 3m, not 3m'1); the closing note says so when
+   a symbol of the output lost a 1. These rows keep the spelling of the BNS
+   symbol, which names the TYPE of M as the BNS tables spell it, in the
+   standard setting of that type.
+   - In the groups with a main axis of order 3, 4 or 6 and in the cubic
+     groups, a row in which M without its primes is PG itself (the list, the
+     one-dimensional irreps) has its positions along the symmetry directions
+     of the table (in the cubic groups the cube axes, [111] and [110]):
+     4/mmm prints 4'/mmm' (B1g) and 4'/mm'm (B2g), one type in two
+     orientations; 6/mmm prints 6/mm'm' (A2g), 6'/m'mm' (B1g), 6'/m'm'm
+     (B2g), 6/m'm'm' (A1u), 6/m'mm (A2u), 6'/mm'm (B1u) and 6'/mmm' (B2u).
+   - In 222, mm2 and mmm the positions are not the axes x, y, z of the
+     table, and different subgroups print one symbol:
+
+     ```bash
+     crystod-mag --pg mmm
+     ```
+
+     ```
+     * Point group *
+     mmm (order 8); paramagnetic group mmm1' (order 16)
+
+     * Magnetic point groups of mmm *
+     type  symbol  unprimed subgroup  irrep
+     I     mmm     mmm                Ag
+     II    mmm1'   mmm                (paramagnetic)
+     III   m'm'm   2/m                B1g
+     III   m'm'm   2/m                B2g
+     III   m'm'm   2/m                B3g
+     III   m'm'm'  222                Au
+     III   m'mm    mm2                B1u
+     III   m'mm    mm2                B2u
+     III   m'mm    mm2                B3u
+
+     * Order parameter directions and isotropy subgroups *
+     irrep            subgroup  order  index
+     Ag(a)            mmm       8      2
+     B1g(a)           m'm'm     8      2
+     B2g(a)           m'm'm     8      2
+     B3g(a)           m'm'm     8      2
+     Au(a)            m'm'm'    8      2
+     B1u(a)           m'mm      8      2
+     B2u(a)           m'mm      8      2
+     B3u(a)           m'mm      8      2
+
+     * Allowed by symmetry *
+     irrep            net magnetization  toroidal moment  electric polarization  magnetoelectric
+     Ag(a)            none               none             none                   none
+     B1g(a)           along z            none             none                   none
+     B2g(a)           along y            none             none                   none
+     B3g(a)           along x            none             none                   none
+     Au(a)            none               none             none                   3 components
+     B1u(a)           none               along z          none                   2 components
+     B2u(a)           none               along y          none                   2 components
+     B3u(a)           none               along x          none                   2 components
+
+     Magnetic (time-odd) irreps of the paramagnetic group mmm1': subgroup = the magnetic point group M of
+     the direction (a prime marks an element combined with the time reversal); order = the number of
+     elements of M, primed ones included; index = [mmm1' : M], the number of magnetic domains. The
+     components refer to the irrep matrices of crystod-mag --parent Pmmm --qpoint GM. Symbols as there:
+     the point-group part of the BNS symbol, which names the type of M as the BNS tables spell it (rows
+     with one symbol can be different subgroups). Allowed by symmetry: what M allows for the direction as
+     printed (net magnetization: time-odd axial vector aeV; toroidal moment: time-odd polar vector aV;
+     electric polarization: polar vector V; magnetoelectric: the independent components of the linear
+     magnetoelectric tensor aeV2), in the Cartesian axes that crystod-group --tensor --pg mmm names; a
+     quantity of another irrep is a secondary effect.
+     ...
+     ```
+
+     B1g, B2g and B3g all print m'm'm, although they are three different
+     subgroups of mmm1': read in the axes x, y, z of the table (a position =
+     the mirror normal to x, y, z), they are m'm'm, m'mm' and mm'm'.
+     Likewise B1u, B2u and B3u all print m'mm (in the axes of the table
+     mmm', mm'm and m'mm), B1, B2 and B3 of 222 all print 2'2'2 (2'2'2,
+     2'22', 22'2') and B1, B2 of mm2 both print m'm2' (m'm2', mm'2'). Such
+     rows are told apart by the irrep and by the block of the allowed
+     quantities, whose directions are Cartesian: the magnetization of B1g,
+     B2g, B3g is along z, y, x (the axis of the unprimed 2/m), the toroidal
+     moment of B1u, B2u, B3u likewise. The column `unprimed subgroup` names
+     a type as well (2/m in all three rows of B1g, B2g, B3g); it separates
+     rows only where their types differ.
+   - A row in which M without its primes is a proper subgroup of PG names
+     the type of M in the same way, not its orientation: m-3m prints mm'm'
+     for T1g(0,a,a) and 4/mm'm' for T1g(0,0,a), whose fourfold axis is
+     along y ([05-12-D](#05-12-d-relation-to---parent-and-to-crystod-group---isotropy---pg)).
+2. **A non-crystallographic point group, M without its primes = G** (the
+   list, and the rows of the one-dimensional irreps). The symbol is written
+   in the setting of `crystod-group --table --pg G`, with the positions
+   above (the main axis z, the direction x, the other class). 10/mmm: A2g 10/mm'm', B1g 10'/m'mm', B2g 10'/m'm'm, A1u 10/m'm'm',
+   A2u 10/m'mm, B1u 10'/mm'm, B2u 10'/mmm' (irrep by irrep the seven symbols
+   of 6/mmm). In a symbol whose secondary positions are of different kinds
+   (`-10m2`, `-82m`, `-14m2`) and in a symbol with one secondary position
+   (`72`, `7m`, `-5m`) a position is the one class of that kind: -10m2 gives
+   -10m'2' (A2'), -10'm'2 (A1'') and -10'm2' (A2''), -82m gives -82'm' (A2),
+   -8'2m' (B1) and -8'2'm (B2), 72 gives 72' (A2), m-3-5 gives m'-3'-5' (Au).
+3. **A non-crystallographic point group, M without its primes a proper
+   subgroup P** (the rows of the irreps of dimension 2 or more). The axes of
+   P are in general not those of a table, so the symbol names the type of M:
+   the symbol of the type of P with a prime on every position whose elements
+   are primed and, where positions are equivalent (the three of 222 and mmm,
+   the two mirrors of mm2, the two secondary positions of N22, Nmm and
+   N/mmm), the primes on the earliest of them: 2'2'2, m'm2', m'mm, m'm'm,
+   4'2'2, 4'm'm, 4'/mm'm, 8'2'2. T1g of m-3-5 gives -5m', -3m', m'm'm, 2'/m'
+   and -1; E1 of 72 gives 2 and 2'. Spellings that differ only in the order
+   of equivalent positions are one type (m'm'm and mm'm', 4'22' and 4'2'2);
+   the closing note of the output says so.
+
+**The positions follow the geometry, the names B1 and B2 the classes.** The
+Mulliken names B1 and B2 (B1g, B2g, ...) are fixed by the class names of
+each Character Table: B1 is +1 on the class sgv in Nmm, and +1 on the class
+C2' in N22 and N/mmm. Which mirrors a class holds differs between the
+tables. In the tables of the
+non-crystallographic groups the class C2' holds the twofold axis along x and
+sgv the mirrors that contain x; the crystallographic table of 6mm calls sgv
+the three mirrors normal to the a axes. Whether the mirror normal to x (the
+second position) is in sgv or in sgd therefore depends on the group, and
+the same irrep name gives different symbols:
+
+| group | mirrors of the class sgv (the azimuths of the in-plane directions they contain) | the mirror normal to x | B1 | B2 |
+|---|---|---|---|---|
+| 6mm (crystallographic table) | 30°, 90°, 150° | in sgv | 6'mm' | 6'm'm |
+| 8mm | 0°, 45°, 90°, 135° (both the mirror that contains x and the one normal to it) | in sgv | 8'mm' | 8'm'm |
+| 10mm | 0°, 36°, 72°, 108°, 144° (sgd: 18°, 54°, 90°, ...) | in sgd | 10'm'm | 10'mm' |
+| 12mm | 0°, 30°, ..., 150° | in sgv | 12'mm' | 12'm'm |
+
+In the tables of the non-crystallographic groups the mirrors of sgv contain
+the azimuths that are multiples of 360°/N. For N = 8, 12 and 16 the
+azimuth 90° is such a multiple and the mirror normal to x is in sgv, as the
+one that contains x; for N = 10, 14 and 18 it is not, and that mirror is in
+sgd. B1 is +1 on sgv and −1 on sgd: in 10mm it primes the mirror
+normal to x, the second position (10'm'm), in 8mm and 12mm the third
+(8'mm', 12'mm'). With a horizontal mirror the names follow C2' instead:
+B1g is +1 on C2' (the twofold axis along x) and on the mirror normal to x
+(the inversion times C2'), so in every N/mmm B1g primes the third position:
+8'/mmm', 10'/m'mm', 12'/mmm', 14'/m'mm'. In 10/mmm and 14/mmm this makes
+B1g −1 on sgv and +1 on sgd, unlike B1 of 10mm and 14mm; in 8/mmm and
+12/mmm B1g is +1 on sgv, as B1 of 8mm and 12mm. To read a symbol without the names, take
+the characters of the irrep in `--table --pg G` (+1: the class is unprimed,
+−1: primed) and the geometry of the classes above; the column `unprimed
+subgroup` gives the type of the unprimed elements (5m for both B1 and B2 of
+10mm), not their orientation.
+
+### 05-12-C. What a magnetic point group allows
+
+A quantity X is allowed when M leaves a nonzero X invariant. An element of M
+is a rotation or rotoreflection R, with $\epsilon = -1$ when it is primed and
+$+1$ otherwise; the number of independent components of X in M is
+
+$$
+n_X(M) = \frac{1}{|M|} \sum_{g \in M} \chi_X(g) ,
+$$
+
+with the characters of the four quantities, in the Jahn symbols that the
+closing note prints (`a`: odd under θ, `e`: axial, changing sign with
+$\det R$):
+
+| quantity | Jahn symbol | $\chi_X(g)$ |
+|---|---|---|
+| electric polarization $P_i$ | `V` | $\operatorname{tr} R$ |
+| toroidal moment $t_i$ | `aV` | $\epsilon \operatorname{tr} R$ |
+| net magnetization $M_i$ | `aeV` | $\epsilon \det R \operatorname{tr} R$ |
+| linear magnetoelectric tensor $\alpha_{ij}$, $P_i = \alpha_{ij} H_j$ | `aeV2` | $\epsilon \det R\,(\operatorname{tr} R)^2$ |
+
+$n_X$ = 0, 1, 2, 3 is printed as `none`, `along ...`, `in the ... plane`,
+`any direction` (the line or the plane is the invariant subspace), the
+magnetoelectric tensor by its number of components (0 to 9). For Au of m-3-5
+every rotation is unprimed and every improper element primed, so
+$\epsilon \det R = +1$ on all 120 elements and
+
+$$
+n_{\alpha}(m'\bar 3'\bar 5') = \frac{1}{120} \sum_{g} (\operatorname{tr} R)^2
+= \frac{1}{60} \sum_{R \in I} \chi_{T_1}(R)^2 = 1 ,
+$$
+
+the isotropic $\alpha_{ij} = \alpha\,\delta_{ij}$; for the magnetization,
+the toroidal moment and the polarization the sum is 0. Testsuite section
+05-12 compares every row of the 129 groups with an independent count of the
+invariants.
+
+The quantities are those of the group of the direction, not of the irrep
+alone: a row of an irrep that is not the axial vector can allow a
+magnetization (the five rows of T2g of m-3-5, the row T2g(0,a,a) of m-3m
+with the magnetization along [1-10]); the order parameter then induces the
+magnetization as a secondary effect. The words are those of the
+`allowed by symmetry` lines of `crystod-mag -c POSCAR` (section 05-03), here
+with the toroidal moment and without the piezomagnetic tensor.
+
+### 05-12-D. Relation to `--parent` and to `crystod-group --isotropy --pg`
+
+- **`crystod-mag --parent SG --qpoint GM`.** For the 32 crystallographic
+  point groups the rows are those of `--parent` on the reference space group
+  of `--isotropy --pg`: the same directions and indices, the point-group part
+  of the BNS symbol, the irreps named by their Mulliken names and listed in
+  the order of `--table` (`--parent` lists them in Bethe notation and its
+  order). `crystod-mag --pg 4/mmm` and `crystod-mag --parent P4/mmm --qpoint
+  GM` agree row by row (testsuite section 05-12). The components of a
+  direction of these 32 groups refer to the real irrep matrices of
+  `--parent`, which need not follow the Cartesian axes: T1g(0,0,a) of m-3m
+  (4/mm'm') is a moment along y, as its `net magnetization` column says.
+- **`crystod-group --isotropy --pg PG --irrep IR`.** The structural
+  isotropy subgroup H of a direction is the group of the unprimed elements
+  of its M. `--isotropy` prints the directions of $D(G)$; `--pg` prints them
+  all, with the same strings, plus the strata that the doubled group adds
+  (E(0,a) of 3m, T1g(0,a,b) of m-3-5, E1(0,a) of 72). Its index is
+  $[G1' : M] = 2|G|/|M|$, against $[G : H]$ there. For the
+  non-crystallographic groups `--isotropy` prints the basis of the order
+  parameter; for the 32 crystallographic groups it does not (see above).
+
+:::{dropdown} Options and errors
+
+**Options and errors.**
+
+- `--pg` takes the Hermann-Mauguin symbols of the 129 groups (the list
+  `crystod-mag --pg X` prints), and the Schoenflies symbols of the
+  non-crystallographic ones (`D7h`, `Ih`, `D10h`); a symbol that begins
+  with `-` can be given as `--pg -42m` or `--pg=-42m`.
+- `--irrep` takes one irrep, by its Mulliken name or in Bethe notation
+  (`GM4+`); a pair row of a cyclic group (`--irrep GM3GM4` of 4) is the
+  real irrep `E`. Double-valued labels are refused
+  (`ERROR: "-GM8+" is a double-valued label; crystod-mag --pg takes single-valued irreps only.`).
+- `--pg` takes no structure file and no `--parent`, `--qpoint`,
+  `--element` or `--no-files`, and one irrep only:
+  `crystod-mag: error: --element is not used with --pg (the magnetic point groups need only the point group and, for one irrep, --irrep IR).`
+- The point groups of linear molecules are refused:
+  `ERROR: crystod-mag --pg is not yet supported for the point group D*h.`,
+  with the pointer to `crystod-group --table --pg D*h`.
+
+:::
+
+:::{dropdown} Python API
+
+**Python API.**
+
+```python
+from crystod import mag
+
+result = mag.magnetic_point_groups("m-3-5", "T1g")
+for row in result.rows:
+    print(row.irrep + row.direction, row.symbol, row.order, row.index, row.magnetization)
+# T1g(0,a,tau a) -5m' 20 12 along [0 1 tau] ...
+[(g.type, g.symbol, g.irrep) for g in mag.magnetic_point_groups("10/mmm").groups][:4]
+# [('I', '10/mmm', 'A1g'), ('II', "10/mmm1'", '(paramagnetic)'), ('III', "10/mm'm'", 'A2g'), ...]
+print(mag.magnetic_point_group_text("3m", "E"))    # the text of crystod-mag --pg 3m --irrep E
+```
+
+`magnetic_point_groups(point_group, irrep=None)` returns a
+`MagneticPointGroups` record (`point_group`, `order`, `family`, `irrep`,
+`groups`, `rows`, `reference_space_group`); `groups` holds the
+`MagneticPointGroup` entries of the list (`type`, `symbol`, `unprimed`,
+`irrep`, `order`), and every `MagneticPointGroupRow` the irrep, `direction`,
+`symbol`, `unprimed`, `order`, `index`, `dimension`, the Cartesian
+`rotations` with their `time_reversals` flags, the exact `elements`, and
+`magnetization`, `toroidal_moment`, `polarization` and `magnetoelectric`.
+Bad input raises `ValueError` with the text of the command's ERROR line.
 
 :::

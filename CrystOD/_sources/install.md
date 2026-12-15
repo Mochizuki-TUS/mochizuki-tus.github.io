@@ -5,20 +5,16 @@
 - Python 3.10 or later
 - Main Python dependencies (installed automatically):
   `phonopy`, `spglib`, `spgrep`, `ase`, `seekpath`, `pymatgen`,
-  `numpy`, `scipy`, `sympy`, `pandas`, `matplotlib`, `requests`
+  `numpy`, `scipy`, `sympy`, `matplotlib`, `requests`
 - Optional: `pyscf`, for the quantitative `--pyscf` engines only (see below)
-- Optional: `openpyxl` (or `XlsxWriter`), only for `crystod --element EL
-  --orbital ORB --kpoint ... --show-irrep-table` and `crystod --atomic-orbital
-  ... --show-irrep-table`, which also write the printed irrep table to
-  `irrep_table.xlsx` in the working directory; neither is installed with
-  CrystOD, and without one these runs stop with `ModuleNotFoundError: No
-  module named 'openpyxl'` (`pip install openpyxl`)
 - For `crystod-search` only: a network connection and a free Materials
   Project API key (see below)
 - For viewing the 3D HTML viewers written by `crystod --visualize`,
   `crystod-phonon --visualize`, `crystod-bz` and `crystod-mol --visualize`: a
   network connection in the browser, because these pages load plotly.js from
-  `cdn.plot.ly` when they are opened. The commands that write them run offline, and the
+  `cdn.plot.ly` (the vibration page of `crystod-mol --vibration --visualize`
+  loads 3Dmol.js from `cdn.jsdelivr.net` and needs WebGL) when they are
+  opened. The commands that write them run offline, and the
   crystal-orbital and MO diagram pages are self-contained.
 
 ## From PyPI (Recommended)
@@ -32,7 +28,7 @@ the symmetry analysis, the extended-Hückel crystal-orbital diagrams, the phonon
 irreps and the MO diagrams. A few example inputs are bundled, so the first run
 needs no file of your own (`crystod --example ScF3_d`; see {doc}`quickstart`),
 and so are the worked examples: `crystod-example` lists the example
-directories of the features and `crystod-example 02-10` copies one, with its
+directories of the features and `crystod-example 02-03` copies one, with its
 README and inputs, into `./example` (see {doc}`crystod-example`); they come
 without their large or unpublished data. The test suite and development need a
 clone of the repository, as below.
@@ -78,7 +74,7 @@ Nothing else has to be installed: the HTTP client, `requests`, is a dependency
 of CrystOD. Current keys have 32 characters; a 16-character key belongs to
 the retired legacy API and is refused with a message saying so. The other
 commands never go online and need no key (only some of the HTML pages they
-write load plotly.js from the web when opened; see the requirements above). See
+write load plotly.js or 3Dmol.js from the web when opened; see the requirements above). See
 [The API key](crystod-search.md#the-api-key) for the details.
 
 ## Setup for following this manual (conda + git clone)
@@ -106,16 +102,17 @@ to run the tutorial notebooks (Sphinx, ruff, nbconvert, ipykernel).
 Run the full test suite in the repository root (inside the `crystod` environment):
 
 ```bash
-python3 testsuite.py           # run everything (57 sections)
-python3 testsuite.py 02-10 02-16     # run selected sections only
+python3 testsuite.py           # run everything (100 sections)
+python3 testsuite.py 02-03 02-07     # run selected sections only
 ```
 
 Every section number corresponds to one documented feature and one
 `example/CC-NN_*` directory; see {doc}`quickstart`. The test suite is not
 installed by pip: it reads the `example/` directories of the repository.
 Without PySCF the PySCF-dependent checks of sections 01-03, 01-10 and 07-02 are skipped
-(the suite prints `[SKIP] pyscf not installed`) and every other check runs as
-usual.
+(the suite prints `[SKIP] pyscf not installed`), and so are those of sections
+07-04, 07-06, 07-07 and 07-09 (one line each says that the PySCF check was
+skipped); every other check runs as usual.
 
 ## Troubleshooting
 

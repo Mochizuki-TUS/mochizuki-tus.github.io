@@ -9,20 +9,30 @@ index up to a maximum that is distinct under the Laue group of the crystal;
 with none of them, the command asks for the indices and the main settings
 interactively.
 
-| I want to ... | command |
-|---|---|
-| cut every distinct surface up to (1 1 1), every termination | `crystod-slab -c POSCAR --max-index 1` |
-| cut one surface, or a few | `crystod-slab -c POSCAR --index 1 0 0 --index 1 1 0` |
-| give a hexagonal surface in four-index notation | `crystod-slab -c POSCAR --index 0 0 0 1` |
-| cut the surfaces listed in a file | `crystod-slab -c POSCAR --index-list indices.txt` |
-| be asked for the indices and the settings | `crystod-slab -c POSCAR` |
-| write the non-polar slabs only | `... --no-polar` |
-| get symmetric terminations instead (atoms removed from one face) | `... --symmetrize` |
-| leave out the slabs with more than 60 atoms | `... --max-atoms 60` |
-| make the slabs thicker and the vacuum wider | `... --slab-size 15 --vacuum-size 20` |
-| use the textbook indices of a primitive fcc, bcc, ... POSCAR | `... --conventional` |
-| list the slabs and write nothing | `... --no-files` |
-| try it without a structure file | `crystod-slab --example SrTiO3` |
+% Task table: one group of rows per kind of option (the bold rows). The page
+% has one numbered section (09-01), so the groups follow the command line: the
+% options that choose the surfaces, the options that choose and build the
+% slabs, then `--example`. Inside a group: the basic form, then its variants;
+% one command per row. A new option goes into the group of its kind. Do not
+% add rows by feature or by date.
+
+| I want to ... | command | section |
+|---|---|---|
+| **`--max-index`, `--index`, `--index-list`: which surfaces** | | |
+| cut every distinct surface up to (1 1 1), every termination | `crystod-slab -c POSCAR --max-index 1` | [09-01](#09-01-surface-slabs) |
+| cut one surface, or a few | `crystod-slab -c POSCAR --index 1 0 0 --index 1 1 0` | [09-01](#the-cell-and-the-miller-indices) |
+| give a hexagonal surface in four-index notation | `crystod-slab -c POSCAR --index 0 0 0 1` | [09-01](#the-cell-and-the-miller-indices) |
+| cut the surfaces listed in a file | `crystod-slab -c POSCAR --index-list indices.txt` | [09-01](#the-cell-and-the-miller-indices) |
+| be asked for the indices and the settings | `crystod-slab -c POSCAR` | [09-01](#the-interactive-dialogue) |
+| **`--no-polar`, `--symmetrize`, `--max-atoms`, `--slab-size`, `--vacuum-size`, `--conventional`, `--no-files`: which slabs and how they are built** | | |
+| write the non-polar slabs only | `crystod-slab -c POSCAR --max-index 1 --no-polar` | [09-01](#polar-and-symmetric-slabs) |
+| get symmetric terminations instead (atoms removed from one face) | `crystod-slab -c POSCAR --max-index 1 --symmetrize` | [09-01](#polar-and-symmetric-slabs) |
+| leave out the slabs with more than 60 atoms | `crystod-slab -c POSCAR --max-index 2 --max-atoms 60` | [09-01](#09-01-surface-slabs) |
+| make the slabs thicker and the vacuum wider | `crystod-slab -c POSCAR --max-index 1 --slab-size 15 --vacuum-size 20` | [09-01](#09-01-surface-slabs) |
+| use the textbook indices of a primitive fcc, bcc, ... POSCAR | `crystod-slab -c POSCAR --max-index 1 --conventional` | [09-01](#the-cell-and-the-miller-indices) |
+| list the slabs and write nothing | `crystod-slab -c POSCAR --max-index 1 --no-files` | [09-01](#09-01-surface-slabs) |
+| **`--example`: built-in structures** | | |
+| try it without a structure file | `crystod-slab --example SrTiO3` | [09-01](#09-01-surface-slabs) |
 
 ## 09-01. Surface slabs
 

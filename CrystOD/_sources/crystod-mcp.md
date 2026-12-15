@@ -8,25 +8,39 @@ ask "which space groups can the R-point instability of SrTiO3 condense into?"
 and the assistant runs `crystod_isotropy_subgroups` (or the full phonon
 workflow) and answers with the table.
 
+% Task table: one group of rows per CrystOD command whose analyses the tools
+% expose (the bold rows), in the order of the Commands menu (`crystod`,
+% `crystod-group`, `crystod-bz`, `crystod-phonon`, `crystod-mag`,
+% `crystod-mol`, `crystod-slab`); inside the `crystod-group` group the tools
+% follow the order of the modes on the crystod-group page. A new tool goes into
+% the group of the command it wraps. Do not add rows by feature or by date.
+
 | I want to ... | tool |
 |---|---|
-| list the isotropy subgroups of an irrep | `crystod_isotropy_subgroups` |
+| **`crystod`** | |
+| get the irreps of the crystal orbitals of an element | `crystod_crystal_orbital_irreps` |
+| **`crystod-group`** | |
 | decompose a product of irreps | `crystod_irrep_product` |
+| read a character table (point group and its double group, or little group of k) | `crystod_character_table` |
 | reduce a representation from its characters | `crystod_decompose_representation` |
 | see how an orbital shell splits in a ligand field | `crystod_ligand_field` |
-| read a character table (point group, or little group of k) | `crystod_character_table` |
+| get the allowed form of a property tensor (dielectric, piezoelectric, elastic, Raman, ...) | `crystod_tensor_form` |
+| correlate irreps to a subgroup (correlation table, group-subgroup pair of structures as DCORREL, compatibility relations) | `crystod_correlate` |
+| list the isotropy subgroups of an irrep | `crystod_isotropy_subgroups` |
 | list the Landau invariants, coupling terms and secondary order parameters | `crystod_invariants` |
 | find which irreps (or coupled pairs) give a subgroup type | `crystod_find_isotropy_irreps` |
 | see the group-subgroup graph of the isotropy subgroups | `crystod_subgroup_graph` |
-| correlate irreps to a subgroup (correlation table, group-subgroup pair of structures as DCORREL, compatibility relations) | `crystod_correlate` |
-| get the allowed form of a property tensor (dielectric, piezoelectric, elastic, Raman, ...) | `crystod_tensor_form` |
+| **`crystod-bz`** | |
+| list the special k points of a space group | `crystod_special_kpoints` |
+| **`crystod-phonon`** | |
 | label the phonon modes with irreps | `crystod_phonon_irreps` |
 | find the subgroups the imaginary modes lead to | `crystod_imaginary_mode_subgroups` |
 | see which Gamma phonons are IR or Raman active (structure only) | `crystod_phonon_activity` |
+| **`crystod-mag`** | |
 | get the magnetic space group and the collinear class (altermagnet or not) of spin arrangements | `crystod_mag_classify` |
-| get the irreps of the crystal orbitals of an element | `crystod_crystal_orbital_irreps` |
-| list the special k points of a space group | `crystod_special_kpoints` |
+| **`crystod-mol`** | |
 | get the point group and SALCs of a molecule | `crystod_molecular_symmetry` |
+| **`crystod-slab`** | |
 | cut the surface slabs of a crystal and see which are polar | `crystod_slab` |
 
 Every tool takes text and returns Markdown, so nothing needs to be on the
@@ -107,10 +121,10 @@ name the interpreter). With `uv` installed, once the package is on PyPI:
 | Tool | Command it wraps | Inputs |
 |---|---|---|
 | `crystod_isotropy_subgroups` | [`crystod-group --parent`](crystod-group.md) | `parent` (`Pm-3m` or `221`), `irrep` (`R4+`; two labels for a coupled order parameter; a bare k-point name such as `GM` lists every irrep of that k point, as `--parent SG --kpoint GM` does), `order_parameter` (optional, `"0 0 a"`) |
-| `crystod_irrep_product` | [`crystod-group --product`](crystod-group.md) | `space_group` (a point-group symbol such as `m-3m` selects the point-group product), `irreps` (list) |
+| `crystod_irrep_product` | [`crystod-group --product`](crystod-group.md) | `space_group` (a point-group symbol such as `m-3m` selects the point-group product; a bare number such as `4` or `432` is read as a space-group number), `irreps` (list; a point-group irrep may also be typed in Bethe notation, `GM4+` = `T1g` of m-3m, see [section 02-13](crystod-group.md#02-13-bethe-notation-for-point-group-irreps---pg); the result shows the Mulliken names) |
 | `crystod_decompose_representation` | [`crystod-group --decompose`](crystod-group.md) | `point_group`, `characters` (one per class, E first) |
 | `crystod_ligand_field` | [`crystod-group --ligand-field`](crystod-group.md) | `point_group`, `orbital` (`s`/`p`/`d`/`f`) |
-| `crystod_character_table` | [`crystod-group --table`](crystod-group.md) | `group` (point group, or space group), `kpoint` (optional label or coordinates; Gamma by default for a space group) |
+| `crystod_character_table` | [`crystod-group --table`](crystod-group.md) | `group` (point group, or space group), `kpoint` (optional label or coordinates; Gamma by default for a space group), `spinor` (optional; `spinor=True` adds the double-group table of one of the 32 point groups, `--table --pg PG --spinor`; refused with a space group or a `kpoint`) |
 | `crystod_invariants` | [`crystod-group --invariants`](crystod-group.md) | `space_group`, `irreps` (`R4+`, or several labels for a direct sum such as `["X2+", "X3-", "GM5-"]`), `degree` (default 4), `direction` (optional, `"a 0 0"`; adds the restricted free energy and the `--secondary` table) |
 | `crystod_find_isotropy_irreps` | [`crystod-group --parent G --child H`](crystod-group.md) | `parent`, `child` (`I4/mcm` or `140`), `size`, `index`, `kpoints` (optional filters, `"R M"`), `coupled` (default false; adds the coupled pairs of `--coupled`) |
 | `crystod_subgroup_graph` | [`crystod-group --graph`](crystod-group.md) | `parent`, `irreps` (`R4+`, or several labels for a direct sum such as `["R4+", "M3+"]`); the nodes by index layer and the edge list, as text |
@@ -259,7 +273,7 @@ confirm the citation footer on every result and the one-sentence errors
 over stdio, where the server answers the next call after the `SystemExit`
 of a misspelled space group), check that nothing a tool prints reaches
 standard output, and connect to the server in-process and over stdio to list
-the eighteen tools and make a call; 60 tests in all.
+the eighteen tools and make a call; 81 tests in all.
 
 ## License
 

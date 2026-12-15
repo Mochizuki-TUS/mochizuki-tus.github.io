@@ -37,7 +37,7 @@ a short experiment shows why freezing one eigenvector at a time finds I4/mcm and
 C2/m but never R-3c or Imma. The candidate structures are then generated with
 `crystod-phonon --subgroup --modulate` and their space groups re-measured with
 spglib. Documentation: [04-11. Subgroups from imaginary modes](crystod-phonon.md#04-11-subgroups-from-imaginary-modes---subgroup),
-[02-10. Isotropy subgroups](crystod-group.md#02-10-isotropy-subgroups---parent),
+[02-03. Isotropy subgroups](crystod-group.md#02-03-isotropy-subgroups---parent),
 [Isotropy subgroups (theory)](theory-isotropy-subgroups.md).
 [View on GitHub](https://github.com/ahntaeyoung1212/CrystOD/blob/main/tutorials/02_isotropy_subgroup_search.ipynb)
 | [View on nbviewer](https://nbviewer.org/github/ahntaeyoung1212/CrystOD/blob/main/tutorials/02_isotropy_subgroup_search.ipynb)
@@ -69,7 +69,7 @@ The notebooks themselves come from the repository (a clone, or the three
 `crystod.examples`. CrystOD 0.4.4 or later is required (Tutorial 1 reads
 `phonon_irreps.yaml` with `crystod.phonon.read_phonon_irreps`, new in 0.4.4);
 the first cell of every notebook prints the installed version. Since 0.4.5,
-`crystod-example 04-02 02-10 01-11 07-02` also copies the example directories behind these
+`crystod-example 04-02 02-03 01-11 07-02` also copies the example directories behind these
 tutorials into `./example/` (see {doc}`crystod-example`). Each notebook begins by moving into a fresh temporary
 directory (`tempfile.mkdtemp()`) and reads its inputs through
 `crystod.examples.example_path(...)`, so everything it writes
