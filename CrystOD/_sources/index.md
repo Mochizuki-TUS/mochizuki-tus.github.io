@@ -76,33 +76,33 @@ its output.
   their products, Jahn-Teller modes, decompositions (`--characters 2 c1 c2 c3 0`),
   ligand-field levels and double groups, `--ligand-field d --pg -14m2 --spinor`,
   `--table --pg 72 --spinor`
-  ([02-37](crystod-group.md#02-37-character-modes-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---product---jahn-teller---decompose---ligand-field---table---spinor));
+  ([02-37](crystod-group-noncrystallographic.md#02-37-character-modes-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---product---jahn-teller---decompose---ligand-field---table---spinor));
   their correlation tables and cosets, every subgroup type in every
   orientation, `--correlate --pg -14m2 --subgroup 7m`
-  ([02-38](crystod-group.md#02-38-correlations-and-cosets-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---correlate---coset));
+  ([02-38](crystod-group-noncrystallographic.md#02-38-correlations-and-cosets-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---correlate---coset));
   their property tensors, which take the form of the cylindrical limit group,
   and the terms of a configuration, `--tensor elastic --pg 72`,
   `--multiplet "E1^2" --pg 72 --orbital d`
-  ([02-39](crystod-group.md#02-39-property-tensors-and-multi-electron-terms-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---tensor---multiplet));
+  ([02-39](crystod-group-noncrystallographic.md#02-39-property-tensors-and-multi-electron-terms-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---tensor---multiplet));
   their basis functions up to degree 19, exact and with rational coefficients,
   `--generate-basis --pg 7m`, `--basis x^3 --pg 9m`
-  ([02-40](crystod-group.md#02-40-basis-functions-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---basis---generate-basis)).
+  ([02-40](crystod-group-noncrystallographic.md#02-40-basis-functions-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---basis---generate-basis)).
 - `crystod-group --isotropy --pg 8mm --irrep E1 [--invariants]`: the isotropy
   subgroups and the Landau invariants of an irrep of the octagonal and
   dodecagonal point groups and of the axial point groups with a principal
   axis of order 7 to 18, exact, with directions such as `(a,tan(pi/8) a)`
-  ([02-29](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy));
+  ([02-29](crystod-group-noncrystallographic.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy));
   `--correlate` and `--coset` for the octagonal and dodecagonal point groups,
   with every subgroup type in every orientation
-  ([02-35](crystod-group.md#02-35-correlations-and-cosets-of-the-octagonal-and-dodecagonal-point-groups---correlate---coset)).
+  ([02-35](crystod-group-noncrystallographic.md#02-35-correlations-and-cosets-of-the-octagonal-and-dodecagonal-point-groups---correlate---coset)).
 - `crystod-group --tensor phason-elastic --pg 10/mmm` (and `phonon-phason`):
   the generalized elasticity of the pentagonal, decagonal, octagonal and
   dodecagonal quasicrystals
-  ([02-36](crystod-group.md#02-36-generalized-elasticity-of-the-quasicrystals-with-a-quasiperiodic-plane---tensor-phason-elastic-phonon-phason)).
+  ([02-36](crystod-group-noncrystallographic.md#02-36-generalized-elasticity-of-the-quasicrystals-with-a-quasiperiodic-plane---tensor-phason-elastic-phonon-phason)).
 - `crystod-group --table --pg D_infh` (or `C_infv`): the Character Tables of
   the point groups of linear molecules D\*h and C\*v, with the names and
   characters of `crystod-mol`, to check its decompositions by hand
-  ([02-34](crystod-group.md#02-34-point-groups-of-linear-molecules-cv-dh)).
+  ([02-34](crystod-group-noncrystallographic.md#02-34-point-groups-of-linear-molecules-cv-dh)).
 - `crystod-mag --pg 10/mmm [--irrep E1u]`: the magnetic point groups (types I,
   II, III) of each of the 129 point groups of `--isotropy --pg`, and the
   magnetic point group of every direction of a time-odd order parameter with
@@ -282,6 +282,7 @@ tutorials
 
 crystod
 crystod-group
+crystod-group-noncrystallographic
 crystod-bz
 crystod-phonon
 crystod-mag

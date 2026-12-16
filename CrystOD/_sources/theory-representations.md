@@ -1473,7 +1473,7 @@ proportional to $\delta_{ij}$), Eg (diagonal, traceless) and T2g
 The overtone of an infrared-active T1u mode is therefore Raman-active and
 infrared-inactive. By the same rule the Raman-active irreps of m-3-5 are Ag
 and Hg, which `crystod-group --tensor raman --pg m-3-5` prints
-([02-24](crystod-group.md#02-24-tensors-and-cosets-of-the-point-groups-with-a-fivefold-axis---tensor---coset)).
+([02-24](crystod-group-noncrystallographic.md#02-24-tensors-and-cosets-of-the-point-groups-with-a-fivefold-axis---tensor---coset)).
 
 ### Orbital characters of the ligand-field splitting (`crystod-group --ligand-field`)
 
@@ -2251,7 +2251,7 @@ $[\mathrm{Sym}^2(G \oplus H)]_A = 2$ (usually called $K_1$ and $K_2$) and $R$
 has $[(A \oplus H) \otimes (G \oplus H)]_A = 1$ (usually called $R$ or
 $K_3$), 2 + 2 + 1 in all; the parities of I_h change nothing, both strains
 being g. `crystod-group --tensor phason-elastic` and `--tensor phonon-phason`
-([02-24](crystod-group.md#02-24-tensors-and-cosets-of-the-point-groups-with-a-fivefold-axis---tensor---coset))
+([02-24](crystod-group-noncrystallographic.md#02-24-tensors-and-cosets-of-the-point-groups-with-a-fivefold-axis---tensor---coset))
 print the invariant forms in the axes of the table and the conjugate axes of
 perpendicular space; in other axes of $E^\perp$ the forms change by that
 change of axes, the numbers of constants do not.
@@ -2269,7 +2269,7 @@ $+1$, the inversion as $-1$). The same character count gives 5 + n_K + n_R
 constants (5 + 5 + 6 in the Laue class $\bar 5$, 5 + 3 + 1 in 10/mmm,
 5 + 4 + 0 in 12/mmm); the
 rule, the counts of the eight Laue classes and the printed forms are in
-[02-36](crystod-group.md#02-36-generalized-elasticity-of-the-quasicrystals-with-a-quasiperiodic-plane---tensor-phason-elastic-phonon-phason).
+[02-36](crystod-group-noncrystallographic.md#02-36-generalized-elasticity-of-the-quasicrystals-with-a-quasiperiodic-plane---tensor-phason-elastic-phonon-phason).
 
 ### Subduction: correlation tables and compatibility relations (`crystod-group --correlate, --correlate-kpath`)
 
@@ -2744,7 +2744,7 @@ tabulates, keep their own exact engine and their own labels in Bethe notation
 
 ### Icosahedral point groups I and I_h
 
-*Command:* `crystod-group --table --point-group 235`, `crystod-group --generate-basis --point-group m-3-5` (or any mode of section 02-22 with `--pg 235` / `--pg m-3-5`) — [02-22. Icosahedral point groups](crystod-group.md#02-22-icosahedral-point-groups---point-group-235-m-3-5)
+*Command:* `crystod-group --table --point-group 235`, `crystod-group --generate-basis --point-group m-3-5` (or any mode of section 02-22 with `--pg 235` / `--pg m-3-5`) — [02-22. Icosahedral point groups](crystod-group-noncrystallographic.md#02-22-icosahedral-point-groups---point-group-235-m-3-5)
 
 The two icosahedral point groups are not crystallographic, so they are not in
 the tables of phonopy or spgrep, and every number of their representation theory lies in the
@@ -3054,7 +3054,7 @@ terminal output names the irreps with their Mulliken symbols; only the
 character tables add the Bethe notation in brackets (` T1g [GM2+]`). The
 labels in Bethe notation are accepted as irrep input and returned by the
 Python API, and the dictionary is the table of
-[section 02-22-F](crystod-group.md#02-22-f-irrep-labels-and-what-is-not-available)
+[section 02-22-F](crystod-group-noncrystallographic.md#02-22-f-irrep-labels-and-what-is-not-available)
 of crystod-group. No established numbering
 Gamma1 ... Gamma5 = A ... H was found in the literature (not checked against a
 book).
@@ -3125,7 +3125,7 @@ be read.
 
 ### Pentagonal point groups
 
-*Command:* `crystod-group --table --point-group PG [--spinor]`, `crystod-group --basis FUNC ... --point-group PG`, `crystod-group --generate-basis --point-group PG [--order N ...]`, `crystod-group --product IRREP ... --point-group PG`, `crystod-group --ligand-field ORB --point-group PG [--spinor]`, `crystod-group --jahn-teller IRREP [IRREP] --point-group PG`, `crystod-group --decompose --point-group PG [--characters V ...]`, `crystod-group --multiplet SHELL ... --point-group PG [--orbital s|p|d|f]` and `crystod-group --correlate --point-group PG --subgroup H` for PG = `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2` (and `--correlate --point-group 235|m-3-5 --subgroup H` for a pentagonal H): [02-23. Pentagonal point groups](crystod-group.md#02-23-pentagonal-point-groups---point-group-5-5m-52--5m--10m2)
+*Command:* `crystod-group --table --point-group PG [--spinor]`, `crystod-group --basis FUNC ... --point-group PG`, `crystod-group --generate-basis --point-group PG [--order N ...]`, `crystod-group --product IRREP ... --point-group PG`, `crystod-group --ligand-field ORB --point-group PG [--spinor]`, `crystod-group --jahn-teller IRREP [IRREP] --point-group PG`, `crystod-group --decompose --point-group PG [--characters V ...]`, `crystod-group --multiplet SHELL ... --point-group PG [--orbital s|p|d|f]` and `crystod-group --correlate --point-group PG --subgroup H` for PG = `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2` (and `--correlate --point-group 235|m-3-5 --subgroup H` for a pentagonal H): [02-23. Pentagonal point groups](crystod-group-noncrystallographic.md#02-23-pentagonal-point-groups---point-group-5-5m-52--5m--10m2)
 
 The finite point groups with exactly one fivefold axis and no rotation of
 higher order about it are seven: C5, S10 =
@@ -3638,7 +3638,7 @@ first-order line), as in the subsection
 
 **Decomposition.** `--decompose` reads one value per column, parses it into
 $P + Q\tau$ with rational P and Q (the grammar of 235 and m-3-5,
-[02-22-D](crystod-group.md#02-22-d-ligand-field-products-jahn-teller-modes-decomposition-and-multiplets)
+[02-22-D](crystod-group-noncrystallographic.md#02-22-d-ligand-field-products-jahn-teller-modes-decomposition-and-multiplets)
 of crystod-group) and applies
 $N_\Gamma(\chi)$. A class function is a character of a representation exactly
 when every $N_\Gamma$ is a non-negative integer; otherwise the run names the
@@ -3868,7 +3868,7 @@ hand and with sympy against the printed outputs.
 
 ### Decagonal point groups
 
-*Command:* `crystod-group --table --point-group PG [--spinor]`, `--basis`, `--generate-basis`, `--product`, `--ligand-field ORB [--spinor]`, `--jahn-teller`, `--decompose`, `--multiplet`, `--correlate --point-group PG --subgroup H`, `--isotropy`, `--tensor` and `--coset` for PG = `10`, `10/m`, `1022`, `10mm`, `10/mmm`: [02-25. Decagonal point groups](crystod-group.md#02-25-decagonal-point-groups---point-group-10-10m-1022-10mm-10mmm)
+*Command:* `crystod-group --table --point-group PG [--spinor]`, `--basis`, `--generate-basis`, `--product`, `--ligand-field ORB [--spinor]`, `--jahn-teller`, `--decompose`, `--multiplet`, `--correlate --point-group PG --subgroup H`, `--isotropy`, `--tensor` and `--coset` for PG = `10`, `10/m`, `1022`, `10mm`, `10/mmm`: [02-25. Decagonal point groups](crystod-group-noncrystallographic.md#02-25-decagonal-point-groups---point-group-10-10m-1022-10mm-10mmm)
 
 The finite point groups whose rotations about the principal axis are the
 rotations $C_{10}^m$ by multiples of $36^\circ$ are five: C10, C10h, D10, C10v
@@ -4144,7 +4144,7 @@ and no printed correlation table of these groups was found.
 
 ### Octagonal and dodecagonal point groups
 
-*Command:* `crystod-group --table --point-group PG [--spinor]`, `--basis`, `--generate-basis`, `--product`, `--ligand-field ORB [--spinor]`, `--jahn-teller`, `--decompose`, `--multiplet`, `--tensor`, `--isotropy`, `--correlate --point-group PG --subgroup H [--spinor]` and `--coset` for PG = `8`, `-8`, `8/m`, `822`, `8mm`, `-82m`, `8/mmm`, `12`, `-12`, `12/m`, `1222`, `12mm`, `-122m`, `12/mmm`: [02-26. Octagonal and dodecagonal point groups](crystod-group.md#02-26-octagonal-and-dodecagonal-point-groups---point-group-8--12mmm); `--isotropy`: [02-29. Isotropy subgroups of the axial point groups with a principal axis of order 7 to 18](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy); `--correlate` and `--coset`: [02-35. Correlations and cosets of the octagonal and dodecagonal point groups](crystod-group.md#02-35-correlations-and-cosets-of-the-octagonal-and-dodecagonal-point-groups---correlate---coset)
+*Command:* `crystod-group --table --point-group PG [--spinor]`, `--basis`, `--generate-basis`, `--product`, `--ligand-field ORB [--spinor]`, `--jahn-teller`, `--decompose`, `--multiplet`, `--tensor`, `--isotropy`, `--correlate --point-group PG --subgroup H [--spinor]` and `--coset` for PG = `8`, `-8`, `8/m`, `822`, `8mm`, `-82m`, `8/mmm`, `12`, `-12`, `12/m`, `1222`, `12mm`, `-122m`, `12/mmm`: [02-26. Octagonal and dodecagonal point groups](crystod-group-noncrystallographic.md#02-26-octagonal-and-dodecagonal-point-groups---point-group-8--12mmm); `--isotropy`: [02-29. Isotropy subgroups of the axial point groups with a principal axis of order 7 to 18](crystod-group-noncrystallographic.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy); `--correlate` and `--coset`: [02-35. Correlations and cosets of the octagonal and dodecagonal point groups](crystod-group-noncrystallographic.md#02-35-correlations-and-cosets-of-the-octagonal-and-dodecagonal-point-groups---correlate---coset)
 
 For a principal axis of order $n = 8$ or $n = 12$ there are seven finite
 point groups each: $C_n$, $S_n$, $C_{nh}$, $D_n$, $C_{nv}$, $D_{(n/2)d}$ and
@@ -4426,7 +4426,7 @@ found.
 
 ### Axial point groups with a principal axis of order 7 to 18
 
-*Command:* `crystod-group --table --point-group PG` for PG = `7`, `-7`, `-14`, `72`, `7m`, `-7m`, `-14m2`, ..., `18`, `-36`, `18/m`, `1822`, `18mm`, `-362m`, `18/mmm` and `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`: [02-27. Axial point groups with a principal axis of order 7 to 18](crystod-group.md#02-27-axial-point-groups-with-a-principal-axis-of-order-7-to-18---table---point-group-7--18mmm)
+*Command:* `crystod-group --table --point-group PG` for PG = `7`, `-7`, `-14`, `72`, `7m`, `-7m`, `-14m2`, ..., `18`, `-36`, `18/m`, `1822`, `18mm`, `-362m`, `18/mmm` and `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`: [02-27. Axial point groups with a principal axis of order 7 to 18](crystod-group-noncrystallographic.md#02-27-axial-point-groups-with-a-principal-axis-of-order-7-to-18---table---point-group-7--18mmm)
 
 A finite point group with one principal rotation axis of order n and no
 other axis of order above 2 is one of seven axial groups: $C_n$, $S_{2n}$,
@@ -4575,7 +4575,7 @@ and $\tau$.
 
 #### Products, shells and double groups
 
-*Command:* `crystod-group --product`, `--jahn-teller`, `--decompose`, `--ligand-field ORB [--spinor]` and `--table --spinor` with the same PG: [02-37](crystod-group.md#02-37-character-modes-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---product---jahn-teller---decompose---ligand-field---table---spinor)
+*Command:* `crystod-group --product`, `--jahn-teller`, `--decompose`, `--ligand-field ORB [--spinor]` and `--table --spinor` with the same PG: [02-37](crystod-group-noncrystallographic.md#02-37-character-modes-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---product---jahn-teller---decompose---ligand-field---table---spinor)
 
 The other character modes use the same numbers. From
 $2\cos a \cdot 2\cos b = 2\cos(a + b) + 2\cos(a - b)$ the product of two
@@ -4606,11 +4606,11 @@ $c_1 = 2\cos(\pi/14)$). Which rows occur in each of the seven kinds of group
 follows from the rotation group that the proper parts form, $C_n$, $D_n$,
 $C_{2n}$ or $D_{2n}$, with g and u when the group has the inversion; the
 table of the rows and the derivation are in
-[02-37-B](crystod-group.md#02-37-b-double-groups---table---spinor).
+[02-37-B](crystod-group-noncrystallographic.md#02-37-b-double-groups---table---spinor).
 
 #### Subgroups: correlations and cosets
 
-*Command:* `crystod-group --correlate --point-group PG --subgroup H [--spinor]` and `--coset --point-group PG --subgroup H` with the same PG: [02-38](crystod-group.md#02-38-correlations-and-cosets-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---correlate---coset)
+*Command:* `crystod-group --correlate --point-group PG --subgroup H [--spinor]` and `--coset --point-group PG --subgroup H` with the same PG: [02-38](crystod-group-noncrystallographic.md#02-38-correlations-and-cosets-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---correlate---coset)
 
 A subgroup H whose principal axis has the order n' = n/d holds
 $C_{n'} = C_n^d$, on which the row $E_k$ of G has
@@ -4622,12 +4622,12 @@ Which class of in-plane axes or mirrors of G a subgroup holds decides its
 one-dimensional rows, and a subgroup type can occur in up to four
 inequivalent orientations (mm2 in 16/mmm); the derivations, the orientation labels and the
 rule for the number of orientations are in
-[02-38-A](crystod-group.md#02-38-a-orientation-labels) and
-[02-38-B](crystod-group.md#02-38-b-why-the-rows-split-the-restriction-of-2cos2-pi-k-m--n).
+[02-38-A](crystod-group-noncrystallographic.md#02-38-a-orientation-labels) and
+[02-38-B](crystod-group-noncrystallographic.md#02-38-b-why-the-rows-split-the-restriction-of-2cos2-pi-k-m--n).
 
 #### Property tensors and terms
 
-*Command:* `crystod-group --tensor KIND --point-group PG` and `--multiplet CONFIG --point-group PG [--orbital s|p|d|f]` with the same PG: [02-39](crystod-group.md#02-39-property-tensors-and-multi-electron-terms-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---tensor---multiplet)
+*Command:* `crystod-group --tensor KIND --point-group PG` and `--multiplet CONFIG --point-group PG [--orbital s|p|d|f]` with the same PG: [02-39](crystod-group-noncrystallographic.md#02-39-property-tensors-and-multi-electron-terms-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---tensor---multiplet)
 
 In the circular basis $e_\pm = x \pm i y$, $e_0 = z$ a component of a
 rank-r tensor carries the azimuthal number $m$, the number of $e_+$ minus
@@ -4652,12 +4652,12 @@ $$
 
 and the multiplicity of a spin S in $\Gamma$ is that of $M_S = S$ minus that
 of $M_S = S + 1$; the derivations, the counts and the checks are in
-[02-39-A](crystod-group.md#02-39-a-why-every-form-is-that-of-a-cylindrical-limit-group) and
-[02-39-C](crystod-group.md#02-39-c-terms-from-the-exterior-powers).
+[02-39-A](crystod-group-noncrystallographic.md#02-39-a-why-every-form-is-that-of-a-cylindrical-limit-group) and
+[02-39-C](crystod-group-noncrystallographic.md#02-39-c-terms-from-the-exterior-powers).
 
 #### Basis functions
 
-*Command:* `crystod-group --generate-basis [--order N ...] --point-group PG` and `--basis FUNC [FUNC ...] --point-group PG` with the same PG: [02-40](crystod-group.md#02-40-basis-functions-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---basis---generate-basis)
+*Command:* `crystod-group --generate-basis [--order N ...] --point-group PG` and `--basis FUNC [FUNC ...] --point-group PG` with the same PG: [02-40](crystod-group-noncrystallographic.md#02-40-basis-functions-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---basis---generate-basis)
 
 With $w = x + iy$ the polynomials
 $(x^2+y^2)^b z^c\,\mathrm{Re}\,w^k$ and $(x^2+y^2)^b z^c\,\mathrm{Im}\,w^k$
@@ -4679,8 +4679,8 @@ $$
 
 the row rule, the first occurrences, a worked example and the closed
 spaces of `--basis` are in
-[02-40-A](crystod-group.md#02-40-a-the-functions-and-the-row-of-a-function) to
-[02-40-D](crystod-group.md#02-40-d-closed-spaces---basis-and-rational-coefficients).
+[02-40-A](crystod-group-noncrystallographic.md#02-40-a-the-functions-and-the-row-of-a-function) to
+[02-40-D](crystod-group-noncrystallographic.md#02-40-d-closed-spaces---basis-and-rational-coefficients).
 
 #### How the statements were checked
 
@@ -4704,7 +4704,7 @@ none was read for this section.
 
 ### Isotropy subgroups and invariants of the point groups with a fivefold axis (`crystod-group --isotropy`)
 
-*Command:* `crystod-group --isotropy --point-group PG --irrep IR [--invariants [--degree N]]` for PG = `235`, `m-3-5`, `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2`, `10`, `10/m`, `1022`, `10mm`, `10/mmm`: [02-12. Isotropy subgroups of the point groups with a fivefold axis](crystod-group.md#02-12-isotropy-subgroups-of-the-point-groups-with-a-fivefold-axis---isotropy)
+*Command:* `crystod-group --isotropy --point-group PG --irrep IR [--invariants [--degree N]]` for PG = `235`, `m-3-5`, `5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2`, `10`, `10/m`, `1022`, `10mm`, `10/mmm`: [02-12. Isotropy subgroups of the point groups with a fivefold axis](crystod-group-noncrystallographic.md#02-12-isotropy-subgroups-of-the-point-groups-with-a-fivefold-axis---isotropy)
 
 An order parameter of one irrep $\Gamma$ of a point group $G$ is a vector
 $\boldsymbol\eta = \sum_i \eta_i f_i$ on the partner functions $f_1, \dots,
@@ -4852,7 +4852,7 @@ mirror of m-3m are both of type $m$, but give Pm and Cm.
 
 ### Isotropy subgroups and invariants of the axial point groups with a principal axis of order 7 to 18 (`crystod-group --isotropy`)
 
-*Command:* `crystod-group --isotropy --point-group PG --irrep IR [--invariants [--degree N]]` for the octagonal and dodecagonal point groups `8`, ..., `12/mmm` and the 69 axial point groups `7`, ..., `18/mmm`, `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`: [02-29. Isotropy subgroups of the axial point groups with a principal axis of order 7 to 18](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
+*Command:* `crystod-group --isotropy --point-group PG --irrep IR [--invariants [--degree N]]` for the octagonal and dodecagonal point groups `8`, ..., `12/mmm` and the 69 axial point groups `7`, ..., `18/mmm`, `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`: [02-29. Isotropy subgroups of the axial point groups with a principal axis of order 7 to 18](crystod-group-noncrystallographic.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
 
 The fixed spaces, the condition for an isotropy subgroup and the Molien
 function of the previous subsection hold unchanged. For an axial group
@@ -7777,7 +7777,7 @@ rigid motions of $\Gamma_{\mathrm{trans}} + \Gamma_{\mathrm{rot}}$. The
 
 ### Linear molecules: characters of C-infinity-v and D-infinity-h (crystod-mol)
 
-*Command:* `crystod-mol --symmetry`, `--xyz FILE.xyz --element EL --orbital L`, `--axial`, `--vibration` and `--diagram` on a linear molecule — [07-09. Linear molecules (C\*v and D\*h)](crystod-mol.md#07-09-linear-molecules-cv-and-dh); the Character Table: `crystod-group --table --pg D_infh` — [02-34. Point groups of linear molecules (C\*v, D\*h)](crystod-group.md#02-34-point-groups-of-linear-molecules-cv-dh)
+*Command:* `crystod-mol --symmetry`, `--xyz FILE.xyz --element EL --orbital L`, `--axial`, `--vibration` and `--diagram` on a linear molecule — [07-09. Linear molecules (C\*v and D\*h)](crystod-mol.md#07-09-linear-molecules-cv-and-dh); the Character Table: `crystod-group --table --pg D_infh` — [02-34. Point groups of linear molecules (C\*v, D\*h)](crystod-group-noncrystallographic.md#02-34-point-groups-of-linear-molecules-cv-dh)
 
 **The groups.** Let the atoms lie on the z axis. Every rotation $C(\varphi)$
 about z and every mirror $\sigma_v$ through z maps the molecule onto itself:
@@ -7838,7 +7838,7 @@ The four one-dimensional rows of $D_{\infty h}$ are $\Sigma_g^+$
 $\Sigma_u^-$ ($z R_z$), with $\chi(C_2') = \chi(i)\,\chi(\sigma_v)$. The
 printed Character Table, the reduction formula of a continuous group and a
 hand check of the vibrations of CO2 are in
-[section 02-34](crystod-group.md#02-34-point-groups-of-linear-molecules-cv-dh).
+[section 02-34](crystod-group-noncrystallographic.md#02-34-point-groups-of-linear-molecules-cv-dh).
 
 **Characters in the output.** The output writes
 $c_k = 2\cos k\varphi$ (`ck = 2cos(k phi)`, the legend line under the

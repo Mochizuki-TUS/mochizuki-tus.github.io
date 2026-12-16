@@ -2137,7 +2137,7 @@ transcripts only; not in the pip package yet).*
 Which magnetic point groups does a point group have, and which one does a
 magnetic order of a given irrep and direction keep? `crystod-mag --pg PG`
 answers both without a structure file, for the 129 point groups that
-[`crystod-group --isotropy --pg`](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
+[`crystod-group --isotropy --pg`](crystod-group-noncrystallographic.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
 takes: the 32 crystallographic point groups, the icosahedral point groups
 235 and m-3-5, the pentagonal and decagonal point groups, the octagonal and
 dodecagonal point groups and the axial point groups with a principal axis of

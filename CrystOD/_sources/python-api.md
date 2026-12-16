@@ -170,7 +170,7 @@ alias such as `"Ih"` or `"D10h"`, given as a string; a number such as `"5"`,
 `"52"` or `"10"` stays a space group, so the point groups 5, 52 and 10 are
 written `"C5"`, `"D5"` and `"C10"` here, while `"1022"` is not a space-group
 number and is the point group) the same function returns the rows of
-[`crystod-group --isotropy`](crystod-group.md#02-12-isotropy-subgroups-of-the-point-groups-with-a-fivefold-axis---isotropy)
+[`crystod-group --isotropy`](crystod-group-noncrystallographic.md#02-12-isotropy-subgroups-of-the-point-groups-with-a-fivefold-axis---isotropy)
 as dicts, and `crystod.group.irrep_invariants` the invariant polynomials:
 
 ```python
@@ -216,7 +216,7 @@ The 83 other axial point groups (the octagonal and dodecagonal point groups
 `8`, ..., `12/mmm`, those with a principal axis of order 7, 9, 11 and 13 to
 18, `7`, ..., `18/mmm`, and `-16`, `-162m`, `-20`, `-202m`, `-24`, `-242m`)
 are served in the same way, with the rows of
-[`crystod-group --isotropy`](crystod-group.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
+[`crystod-group --isotropy`](crystod-group-noncrystallographic.md#02-29-isotropy-subgroups-of-the-axial-point-groups-with-a-principal-axis-of-order-7-to-18---isotropy)
 (engine `crystod.axial_isotropy`). A string of digits from 1 to 230 stays a
 space group in `isotropy_subgroups`: `"72"` is Ibam, and the point group 72
 (D7) is written `"D7"` (`"8"` is Cm, the point group 8 is `"C8"`; a symbol

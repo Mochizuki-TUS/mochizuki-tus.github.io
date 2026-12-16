@@ -615,8 +615,8 @@ fivefold axis: C5, S10 (= C5i), D5, C5v, D5d, C5h, D5h, I and Ih. Ferrocene,
 the cyclopentadienyl anion, corannulene, dodecahedrane, B12H12(2-) and C60
 are handled exactly like NH3 or benzene. The character tables are those of
 `crystod-group` (`5`, `-5`, `52`, `5m`, `-5m`, `-10`, `-10m2`, `235`, `m-3-5`;
-[02-22](crystod-group.md#02-22-icosahedral-point-groups---point-group-235-m-3-5)
-and [02-23](crystod-group.md#02-23-pentagonal-point-groups---point-group-5-5m-52--5m--10m2)),
+[02-22](crystod-group-noncrystallographic.md#02-22-icosahedral-point-groups---point-group-235-m-3-5)
+and [02-23](crystod-group-noncrystallographic.md#02-23-pentagonal-point-groups---point-group-5-5m-52--5m--10m2)),
 and the irrep names are their rows.
 
 ```{seealso}
@@ -1161,7 +1161,7 @@ C10h, D10, C10v and D10h. The Nb-centred boron wheel NbB10(-), a
 ten-membered ring and a ring of ten spins are handled exactly like benzene.
 The character tables are those of `crystod-group` (`10`, `10/m`, `1022`,
 `10mm`, `10/mmm`;
-[02-25](crystod-group.md#02-25-decagonal-point-groups---point-group-10-10m-1022-10mm-10mmm)),
+[02-25](crystod-group-noncrystallographic.md#02-25-decagonal-point-groups---point-group-10-10m-1022-10mm-10mmm)),
 and the irrep names are their rows.
 
 ```{seealso}
@@ -1521,9 +1521,9 @@ point groups and the two icosahedral point groups (129 groups), and since
 section 07-09 also the linear molecules (C\*v, D\*h). The character
 tables are those of `crystod-group`: the octagonal and dodecagonal point
 groups of
-[02-26](crystod-group.md#02-26-octagonal-and-dodecagonal-point-groups---point-group-8--12mmm)
+[02-26](crystod-group-noncrystallographic.md#02-26-octagonal-and-dodecagonal-point-groups---point-group-8--12mmm)
 and the axial point groups of
-[02-27](crystod-group.md#02-27-axial-point-groups-with-a-principal-axis-of-order-7-to-18---table---point-group-7--18mmm),
+[02-27](crystod-group-noncrystallographic.md#02-27-axial-point-groups-with-a-principal-axis-of-order-7-to-18---table---point-group-7--18mmm),
 and the irrep and class names are their rows and columns.
 
 ```{seealso}
@@ -2403,7 +2403,7 @@ with an error message instead of a wrong label.
 The Character Table of C\*v and D\*h, with which every decomposition of
 this section can be checked by hand, is printed by
 `crystod-group --table --pg D_infh` (or `C_infv`;
-[section 02-34](crystod-group.md#02-34-point-groups-of-linear-molecules-cv-dh),
+[section 02-34](crystod-group-noncrystallographic.md#02-34-point-groups-of-linear-molecules-cv-dh),
 with the hand check of the vibrations of CO2).
 
 ```{seealso}
