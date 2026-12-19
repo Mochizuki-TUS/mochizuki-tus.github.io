@@ -14,10 +14,10 @@
  *   縦の軸（data の frame[2]）のまわりの回転と，画面の横軸のまわりの回転（SIM/xrd-simulator.html の view3Matrix と同じ方式）．
  *
  * 投影：視点の向き t = cos el (cos az e1 + sin az e2) + sin el e3，右 r = e3 × t / |…| = −sin az e1 + cos az e2，上 u = t × r．
- *   （figs_work/crystfig.py の View.oblique と同じ式．roll は画面内の回転）．点 p の画面座標 x = (p−C)·r，y = (p−C)·u，奥行き z = (p−C)·t（手前が正）．
+ *   （静止の図を描いた台本と同じ式．roll は画面内の回転）．点 p の画面座標 x = (p−C)·r，y = (p−C)·u，奥行き z = (p−C)·t（手前が正）．
  *   弱い透視（奥の物を少し小さく）と，奥ほど白に寄せる淡さで奥行きを示す．奥から順に描く（painter）．長い線・面は短く分けて並べる．
  *
- * データの形式は MarkDown/261219_ssp_part12_work/figs_work/r2/V/README_c3d.md を参照．
+ * データの形式は figs3d/ の各ファイルを参照．
  */
 (function () {
   'use strict';
