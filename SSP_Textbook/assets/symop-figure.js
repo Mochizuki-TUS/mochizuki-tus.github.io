@@ -8,6 +8,8 @@
  *           <button type="button" data-symop-key="n" data-symop-step="1">         move along the values of a key (no wrap)
  *           <div data-symop-status aria-live="polite"></div>                      filled from the template of the current state
  *           <template data-symop-state="mz:7">…</template>
+ *             (or one template per value of the first key, data-symop-state="mz", completed from symop.fill["mz:7"]:
+ *              <span data-symop-fill="t"></span> gets fill.t;  data-symop-if="move" / "!move" keeps the element or drops it)
  *           <tr data-symop-row="mz">                                              marked while key "row" (first key) has this value
  *           <g data-symop-turn="45">                                              SVG hand turned by 45 deg x (value of the first key)
  * Data (figs3d/NAME.js):  symop: { keys: ["op","ni"], values: {op:[…], ni:[…]}, initial: {op:"mz", ni:"7"},
@@ -78,7 +80,16 @@
         if (b.hasAttribute('data-symop-step')) b.setAttribute('aria-disabled', target(b) == null ? 'true' : 'false');
         else if (!b.hasAttribute('data-symop-plain')) b.setAttribute('aria-pressed', state[b.getAttribute('data-symop-key')] === b.getAttribute('data-symop-val') ? 'true' : 'false');
       });
-      if (box && templates[id]) { box.textContent = ''; box.appendChild(templates[id].content.cloneNode(true)); }
+      var tpl = templates[id] || templates[state[first]];
+      if (box && tpl) {
+        var words = tpl.content.cloneNode(true), fill = (S.fill || {})[id] || {};
+        each(words.querySelectorAll('[data-symop-if]'), function (e) {
+          var k = e.getAttribute('data-symop-if'), no = k.charAt(0) === '!';
+          if (!fill[no ? k.slice(1) : k] !== no) e.parentNode.removeChild(e);
+        });
+        each(words.querySelectorAll('[data-symop-fill]'), function (e) { e.innerHTML = fill[e.getAttribute('data-symop-fill')] || ''; });
+        box.textContent = ''; box.appendChild(words);
+      }
       each(root.querySelectorAll('[data-symop-row]'), function (r) { r.classList.toggle('symop-now', r.getAttribute('data-symop-row') === state[first]); });
       each(root.querySelectorAll('[data-symop-turn]'), function (g) {
         g.setAttribute('transform', 'rotate(' + parseFloat(g.getAttribute('data-symop-turn')) * index(first) + ')');
