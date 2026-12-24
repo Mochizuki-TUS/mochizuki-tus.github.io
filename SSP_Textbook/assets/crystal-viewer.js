@@ -18,6 +18,14 @@
  *   弱い透視（奥の物を少し小さく）と，奥ほど白に寄せる淡さで奥行きを示す．奥から順に描く（painter）．長い線・面は短く分けて並べる．
  *
  * データの形式は figs3d/ の各ファイルを参照．
+ *
+ * 図ごとに有効にできるボタン（書かなければ何も変わらない）．データの一番外側（panels と同じ段）に書く：
+ *   polyToggle: true                       … 「八面体を隠す」⇄「八面体を表示する」のボタン（全パネルに同時に効く）．
+ *     文字を変えるとき { noun: '四面体', nounEn: 'tetrahedra' }，または { hide: '…', show: '…', hideEn: '…', showEn: '…' }．
+ *     隠れるのは t:'hull' の部品と，when:'shown' を書いた部品．when:'hidden' の部品は，隠したときだけ描く（頂点の原子など）．
+ *     when:'always' の hull は隠さない．
+ *   zoom: true                             … 「拡大」「縮小」と「ドラッグ：回す／ずらす」のボタン．{ steps: [1, 1.5, 2, 3, 4] } で倍率の段を変えられる．
+ *     倍率は全パネル共通，ずらす量はパネルごと．文字の大きさと線の太さは変えない．ホイールは使わない（ページのスクロールのまま）．
  */
 (function () {
   'use strict';
@@ -40,6 +48,10 @@
   var EN = /^en/i.test((document.documentElement && document.documentElement.lang) || '');
   var T = EN ? { hint: 'Drag to rotate', reset: 'Reset view', keys: 'the arrow keys also rotate it' }
              : { hint: 'ドラッグで回せます', reset: '向きを戻す', keys: '矢印キーでも回せます' };
+  var TZ = EN ? { zin: 'Zoom in', zout: 'Zoom out', drag: 'Drag:', rot: 'rotate', pan: 'move', panHint: 'Drag to move', resetAll: 'Reset view and zoom', times: '\u00d7',
+                  hide: 'Hide ', show: 'Show ', noun: 'octahedra' }
+              : { zin: '拡大', zout: '縮小', drag: 'ドラッグ：', rot: '回す', pan: 'ずらす', panHint: 'ドラッグでずらせます', resetAll: '向きと大きさを戻す', times: '倍',
+                  hide: 'を隠す', show: 'を表示する', noun: '八面体' };
   var FONT = '"DejaVu Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
   var DEG_PER_PX = 0.5, DEG_PER_KEY = 5;
 
@@ -183,6 +195,7 @@
     function nch(lines) { var n = 1; (lines || []).forEach(function (ln) { var m = 0; (ln || []).forEach(function (r) { m += (r[0] || '').length; }); n = Math.max(n, m); }); return n; }
     this.items.forEach(function (it) {
       var i;
+      if (it.when === 'hidden') return;              /* ボタンで隠したときだけ描く部品は，枠の大きさに数えない */
       switch (it.t) {
         case 'atom': case 'ring': take(it.p, it.r, (it.lw || 1)); break;
         case 'bond': case 'line': take(it.a, 0, it.lw || 1); take(it.b, 0, it.lw || 1); break;
@@ -285,13 +298,16 @@
     var B = this.view(), C = this.C, box = this.box;
     var k = W / (box[1] - box[0]);                  /* px / 図の単位 */
     var pt = this.ptUnit * k;                       /* px / pt */
-    var ks = k;
+    var Z = this.fig.zoom || 1;
+    var ks = k * Z;                                 /* 拡大で変わるのは位置と球の大きさ．文字と線の太さ（pt）は変えない */
+    var tg = Z > 1 && this.tgt ? [dot(this.tgt, B.r), dot(this.tgt, B.u)] : [0, 0];
     var D = this.persp > 0 ? this.persp * this.rad : 0;
     var c2 = this.c2;
     var self = this;
     function proj(p) {
       var d = sub(p, C), x = dot(d, B.r), y = dot(d, B.u), z = dot(d, B.t);
       var f = D > 0 ? D / (D - z) : 1;
+      if (Z > 1) return [(c2[0] + (x * f - tg[0]) * Z - box[0]) * k, (box[3] - (c2[1] + (y * f - tg[1]) * Z)) * k, z, f];
       return [(c2[0] + x * f - box[0]) * k, (box[3] - (c2[1] + y * f)) * k, z, f];
     }
     this._proj = proj;
@@ -424,8 +440,11 @@
       texts.push({ it: it, x: x, y: y });
     }
 
+    var noPoly = !!this.fig.polyHidden;
     this.items.forEach(function (it) {
       var q, a, b;
+      if (it.when === 'hidden' && !noPoly) return;
+      if (noPoly && (it.when === 'shown' || (it.t === 'hull' && !it.when))) return;
       switch (it.t) {
         case 'atom': {
           q = proj(it.p);
@@ -500,7 +519,7 @@
           a = it.a; b = it.b;
           var qa2 = proj(a), qb2 = proj(b);
           var dx = qb2[0] - qa2[0], dy = qb2[1] - qa2[1], dl = Math.sqrt(dx * dx + dy * dy);
-          var sh = (it.shrink || 0) * pt, hl2 = 0.4 * (it.head || 12) * pt;
+          var sh = (it.shrink || 0) * pt * Z, hl2 = 0.4 * (it.head || 12) * pt;
           if (dl < 1e-6) break;
           var s1 = Math.max(0, (dl - sh) / dl), s0 = Math.max(0, (dl - sh - hl2 * 0.9) / dl);
           var tipQ = [qa2[0] + dx * s1, qa2[1] + dy * s1];
@@ -640,6 +659,7 @@
         }
       }
     });
+    var pl = Z > 1 ? this.plates(L, k, pt) : null;
     /* 奥から順に（安定な並べ替え） */
     for (i = 0; i < L.length; i++) L[i].i = i;
     L.sort(function (x, y) { return (x.z - y.z) || (x.i - y.i); });
@@ -648,11 +668,50 @@
     var minPx = 9;
     texts.forEach(function (tx) {
       var it = tx.it, px = Math.max(minPx, (it.size || 13) * pt);
+      if (pl && it.t === 'text' && pl.some(function (r) { return tx.x > r[0] - 4 && tx.x < r[0] + r[2] + 4 && tx.y > r[1] - 4 && tx.y < r[1] + r[3] + 4; })) return;
       drawRich(g, it.lines, tx.x, tx.y, px, it.color || '#1a1a1a', it.ha || 'center', it.va || 'center', it.halo !== false);
     });
+    if (Z > 1) {                                    /* 拡大中は，切り抜いている枠を細い線で示す */
+      g.setLineDash([]); g.lineWidth = 1; g.strokeStyle = '#d5d8dc'; g.strokeRect(0.5, 0.5, W - 1, H - 1);
+    }
     info.k = k; info.pt = pt; info.W = W; info.H = H;
     this.lastInfo = info;
     return info;
+  };
+
+  /* 拡大中：枠に固定した部品（題，凡例，軸の矢印）の下に白い地を敷き，広がった構造と重なっても読めるようにする */
+  Panel.prototype.plates = function (L, k, pt) {
+    var g = this.g, box = this.box, rs = [];
+    this.items.forEach(function (it) {
+      var at, x, y, w, h;
+      if (it.t === 'overlay') {
+        at = it._at || it.at;
+        var px = Math.max(9, (it.size || 13) * pt), nL = (it.lines || []).length;
+        x = (at[0] - box[0]) * k; y = (box[3] - at[1]) * k; w = 0; h = nL * px * 1.18;
+        (it.lines || []).forEach(function (ln) { w = Math.max(w, lineWidth(g, ln, px)); });
+        x -= it.ha === 'left' ? 0 : (it.ha === 'right' ? w : w / 2);
+        y -= it.va === 'top' ? 0 : (it.va === 'bottom' ? h : h / 2);
+        rs.push([x - 3, y - 5, w + 6, h + 7]);
+      } else if (it.t === 'disc') {
+        at = it._at || it.at; w = it.r * k + 3;
+        rs.push([(at[0] - box[0]) * k - w, (box[3] - at[1]) * k - w, 2 * w, 2 * w]);
+      } else if (it.t === 'triad') {
+        at = it._anchor || it.anchor; w = it.len * k * (1 + (it.pad || 0.28)) + 4;
+        rs.push([(at[0] - box[0]) * k - w, (box[3] - at[1]) * k - w, 2 * w, 2 * w, w]);
+      }
+    });
+    var W = this.cssW, H = this.cssH;
+    L.push({ z: -1e9, f: function () { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } });
+    if (rs.length) L.push({ z: 9e8, f: function () {
+      g.fillStyle = 'rgba(255,255,255,0.86)';
+      g.beginPath();                                /* まとめて塗る（重なりが濃くならない） */
+      rs.forEach(function (r) {
+        if (r[4]) { g.moveTo(r[0] + 2 * r[4], r[1] + r[4]); g.arc(r[0] + r[4], r[1] + r[4], r[4], 0, 2 * Math.PI); }
+        else g.rect(r[0], r[1], r[2], r[3]);
+      });
+      g.fill();
+    } });
+    return rs;
   };
 
   /* ---------------- 図（パネルの集まり，操作の帯） ---------------- */
@@ -662,6 +721,7 @@
     this.shared = { daz: 0, del: 0 };
     this.panels = [];
     this.pending = false;
+    this.zoom = 1; this.panMode = false; this.polyHidden = false;
     var self = this, Ly = data.layout || {};
     var img = host.querySelector('img');
     var alt = img ? (img.getAttribute('alt') || '') : '';
@@ -709,7 +769,10 @@
     btn.className = 'c3d-reset';
     btn.textContent = T.reset;
     btn.addEventListener('click', function () { self.reset(); });
-    bar.appendChild(hint); bar.appendChild(btn);
+    bar.appendChild(hint);
+    this.hint = hint;
+    this.extras(bar, btn);
+    bar.appendChild(btn);
     this.bar = bar;
     /* 今の図（img か inline の svg．host の直下のもの）は隠す（印刷では出す） */
     for (var i = 0; i < host.children.length; i++) {
@@ -749,6 +812,110 @@
       if (typeof ResizeObserver === 'undefined' || d !== self.dpr0) { self.dpr0 = d; self.layout(); }
     });
   }
+  /* 図ごとに有効にするボタン（data.polyToggle，data.zoom）．どちらも無ければ何もしない */
+  Figure.prototype.extras = function (bar, btnReset) {
+    var self = this, PT = this.data.polyToggle, ZM = this.data.zoom;
+    if (!PT && !ZM) return;
+    bar.style.flexWrap = 'wrap';
+    bar.style.gap = '0.35em 0.7em';
+    function button(txt, fn, par) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'c3d-reset'; b.textContent = txt;
+      b.style.whiteSpace = 'nowrap';
+      b.addEventListener('click', fn);
+      par.appendChild(b);
+      return b;
+    }
+    function group() {
+      var s = document.createElement('span');
+      s.style.cssText = 'display:inline-flex;align-items:center;gap:0.35em;white-space:nowrap';
+      bar.appendChild(s);
+      return s;
+    }
+    if (PT) {
+      var noun = (EN ? PT.nounEn : PT.noun) || TZ.noun;
+      var hide = (EN ? PT.hideEn : PT.hide) || (EN ? TZ.hide + noun : noun + TZ.hide);
+      var show = (EN ? PT.showEn : PT.show) || (EN ? TZ.show + noun : noun + TZ.show);
+      /* 2 つの文字を同じ所に重ね，片方だけ見せる（押してもボタンの幅が変わらず，並びがずれない） */
+      var bp = button('', function () {
+        self.polyHidden = !self.polyHidden;
+        label();
+        self.drawAll();
+      }, bar);
+      var words = [hide, show].map(function (w) {
+        var e = document.createElement('span');
+        e.textContent = w; e.style.gridArea = '1 / 1';
+        bp.appendChild(e);
+        return e;
+      });
+      bp.style.display = 'inline-grid'; bp.style.justifyItems = 'center';
+      var label = function () { words.forEach(function (e, i) { e.style.visibility = (i === 1) === self.polyHidden ? '' : 'hidden'; }); };
+      label();
+      this.btnPoly = bp;
+    }
+    if (ZM) {
+      this.zoomSteps = ZM.steps || [1, 1.5, 2, 3, 4];
+      btnReset.textContent = TZ.resetAll;
+      btnReset.style.whiteSpace = 'nowrap';
+      var g1 = group(), g2 = group();
+      this.btnIn = button(TZ.zin, function () { self.zoomBy(1); }, g1);
+      this.btnOut = button(TZ.zout, function () { self.zoomBy(-1); }, g1);
+      this.zoomLab = document.createElement('span');
+      this.zoomLab.setAttribute('aria-live', 'polite');
+      this.zoomLab.style.cssText = 'display:inline-block;min-width:3em';
+      g1.appendChild(this.zoomLab);
+      var lab = document.createElement('span');
+      lab.textContent = TZ.drag;
+      g2.appendChild(lab);
+      this.btnRot = button(TZ.rot, function () { self.setPan(false); }, g2);
+      this.btnPan = button(TZ.pan, function () { self.setPan(true); }, g2);
+      this.syncBar();
+    }
+  };
+  Figure.prototype.syncBar = function () {
+    if (!this.zoomSteps) return;
+    var i = this.zoomSteps.indexOf(this.zoom), pan = this.panMode;
+    function dis(b, d) { b.disabled = d; b.style.opacity = d ? '0.45' : ''; b.style.cursor = d ? 'default' : ''; }
+    function on(b, v) { b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.style.background = v ? 'var(--accent)' : ''; b.style.color = v ? '#fff' : ''; }
+    dis(this.btnIn, i >= this.zoomSteps.length - 1); dis(this.btnOut, i <= 0); dis(this.btnPan, i <= 0);
+    on(this.btnRot, !pan); on(this.btnPan, pan);
+    this.zoomLab.textContent = EN ? TZ.times + this.zoom : this.zoom + TZ.times;
+    this.hint.textContent = pan ? TZ.panHint : T.hint;
+    this.panels.forEach(function (p) {
+      if (p.P.image) return;
+      p.canvas.style.touchAction = pan ? 'none' : '';    /* ずらすときは，指の縦の動きも図に使う */
+      p.canvas.style.cursor = pan ? 'move' : '';
+    });
+  };
+  Figure.prototype.setPan = function (v) { this.panMode = !!v && this.zoom > 1; this.syncBar(); };
+  /* 倍率を 1 段変える．1 倍に戻したら，ずらした量も捨てる（最初の表示と同じになる） */
+  Figure.prototype.zoomBy = function (d) {
+    var S = this.zoomSteps;
+    if (!S) return;
+    this.zoom = S[clamp(S.indexOf(this.zoom) + d, 0, S.length - 1)];
+    if (this.zoom <= 1) this.home0();
+    this.syncBar();
+    this.drawAll();
+  };
+  Figure.prototype.home0 = function () { this.zoom = 1; this.panMode = false; this.panels.forEach(function (p) { p.tgt = null; }); };
+  /* 画面の上で dx，dy px ずらす．枠の中央に来る点 C + tgt を 3 次元で持つので，ずらした後に回すと，見ている所のまわりに回る */
+  Figure.prototype.shift = function (p, dx, dy) {
+    var B = p.view(), s = (p.box[1] - p.box[0]) / p.cssW / this.zoom, t = p.tgt || [0, 0, 0], m = p.rad;
+    var x = clamp(dot(t, B.r) - dx * s, -m, m), y = clamp(dot(t, B.u) + dy * s, -m, m);
+    p.tgt = add(add(mul(B.r, x), mul(B.u, y)), mul(B.t, dot(t, B.t)));
+    this.invalidate();
+  };
+  /* ずらし終えたら，中央に最も近い原子の奥行きに合わせる（画面の上の位置は変わらない） */
+  Figure.prototype.settle = function (p) {
+    if (!p.tgt) return;
+    var B = p.view(), x = dot(p.tgt, B.r), y = dot(p.tgt, B.u), best = 1e30, z = 0;
+    p.items.forEach(function (it) {
+      if (it.t !== 'atom') return;
+      var d = sub(it.p, p.C), ex = dot(d, B.r) - x, ey = dot(d, B.u) - y, e = ex * ex + ey * ey, dz = dot(d, B.t);
+      if (e < best - 1e-6 || (e < best + 1e-6 && dz > z)) { best = e; z = dz; }
+    });
+    p.tgt = add(add(mul(B.r, x), mul(B.u, y)), mul(B.t, z));
+  };
   Figure.prototype.stateOf = function (p) { return p.P.image ? { daz: 0, del: 0 } : (this.data.sync ? this.shared : this.states[p.idx]); };
   Figure.prototype.layout = function () {
     var Ly = this.data.layout || {}, W = this.stage.clientWidth || (Ly.maxWidth || 560);
@@ -807,6 +974,7 @@
   Figure.prototype.reset = function () {
     this.shared.daz = 0; this.shared.del = 0;
     this.states.forEach(function (s) { s.daz = 0; s.del = 0; });
+    if (this.zoomSteps) { this.home0(); this.syncBar(); }
     this.drawAll();
   };
   /* 右へ dx px，下へ dy px 動かした分だけ回す（手前の点がドラッグの向きに動く） */
@@ -834,10 +1002,10 @@
       if (!drag || drag.id !== e.pointerId) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY;
-      if (dx || dy) self.turn(p, dx, dy);
+      if (dx || dy) { if (self.panMode) self.shift(p, dx, dy); else self.turn(p, dx, dy); }
     });
     function end(e) {
-      if (drag && drag.id === e.pointerId) { drag = null; cv.classList.remove('c3d-grabbing'); }
+      if (drag && drag.id === e.pointerId) { drag = null; cv.classList.remove('c3d-grabbing'); if (self.panMode) self.settle(p); }
     }
     cv.addEventListener('pointerup', end);
     cv.addEventListener('pointercancel', end);
@@ -845,6 +1013,7 @@
     cv.addEventListener('dblclick', function (e) { e.preventDefault(); self.reset(); });
     cv.addEventListener('keydown', function (e) {
       var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (d && self.panMode) { e.preventDefault(); self.shift(p, d[0] * 15, d[1] * 15); self.settle(p); return; }
       if (d) { e.preventDefault(); self.turn(p, d[0] * DEG_PER_KEY / DEG_PER_PX, d[1] * DEG_PER_KEY / DEG_PER_PX); return; }
       if (e.key === 'Home' || e.key === '0') { e.preventDefault(); self.reset(); }
     });

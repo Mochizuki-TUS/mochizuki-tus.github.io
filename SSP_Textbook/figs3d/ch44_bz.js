@@ -1,4 +1,4 @@
-/* 図44.5　rhombohedral-R の Brillouin 域（Bi2Te3 の形，引き伸ばしなし），8 つの TRIM の δ，層に平行な表面への射影．部品は assets/surf3d-figure.js
+/* 図44.5　trigonal-R の Brillouin 域（Bi2Te3 の形，引き伸ばしなし），8 つの TRIM の δ，層に平行な表面への射影．部品は assets/surf3d-figure.js
  * 単位は Å⁻¹（2π 込み）．域の頂点と面は，逆格子から数値で作った Wigner–Seitz 胞（面 14，頂点 24） */
 (function () {
   'use strict';

@@ -1,4 +1,4 @@
-/* surf3d-figure.js — 曲面・矢印・輪の回せる図（固体物理学入門 第41・42・44章）．
+/* surf3d-figure.js — 曲面・矢印・輪の回せる図（固体物理学入門 第39・41・42・44章）．
  *
  * 依存なし（canvas 2D，正射影）．file:// でも動く．必要な CSS は自分で挿す．
  *
@@ -14,6 +14,7 @@
  *
  * 設定：
  *   { layout: 'side' | 'top' | 'none',       操作の欄の置き場所（760 px 以下ではいつも 操作 → 数字 → 図 の順に縦に並ぶ）
+ *     cols: n,                                  複数のパネルを n 枚ずつの段に分ける（書かなければ 1 段に並べる）
  *     state: {…初期値…}, controls: [ {type:'range', key, label, min, max, step, fmt(v)}, {type:'choice', key, label, options:[[値, HTML],…]},
  *                                    値のかわりに {key:値,…} を書くと，まとめて入れるボタンになる ],
  *     readout(state) → HTML,   calc: {…検算に使う関数…},
@@ -293,6 +294,10 @@
       cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', (P.alt || alt) + (P.fixed ? '' : T.keys));
       stage.appendChild(cv); if (!P.fixed) self.bind(p); return p;
     });
+    if (D.cols) {                      /* n 枚ずつの段：舞台の幅を n 枚ぶんまでにして折り返す */
+      var full = 0; D.panels.forEach(function (P) { full += P.w; });
+      stage.style.maxWidth = (full * D.cols / D.panels.length + 12 * (D.cols - 1) + 2) + 'px'; stage.style.margin = '0 auto';
+    }
     view.appendChild(stage);
     var bar = el('div', 's3d-bar', '<span>' + T.hint + '</span>'), rb = el('button', '', T.reset);
     rb.type = 'button'; rb.addEventListener('click', function () { self.reset(); });
@@ -320,9 +325,10 @@
   }
   Figure.prototype = {
     layout: function () {
-      var W = this.stage.clientWidth, sum = 0, dpr = Math.min(3, window.devicePixelRatio || 1), self = this, gap = 12 * (this.panels.length - 1);
+      var W = this.stage.clientWidth, sum = 0, dpr = Math.min(3, window.devicePixelRatio || 1), self = this, cols = this.D.cols || this.panels.length, gap = 12 * (cols - 1);
       if (!W) return;
       this.panels.forEach(function (p) { sum += p.P.w; });
+      if (this.D.cols) sum = sum * cols / this.panels.length;
       this.panels.forEach(function (p) {     /* 横に並べて入る幅（560 px 以上）なら縮めて並べ，狭ければ縦に積む */
         var row = self.panels.length > 1 && W >= 560, w = Math.floor(Math.min(p.P.w, row ? (W - gap - 1) * p.P.w / sum : W)), h = Math.round(p.P.h * (p.P.scaleH === false ? 1 : w / p.P.w));
         p.W = w; p.H = h; p.cv.style.width = w + 'px'; p.cv.style.height = h + 'px';
