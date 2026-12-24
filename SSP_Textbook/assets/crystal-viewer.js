@@ -24,6 +24,10 @@
  *     文字を変えるとき { noun: '四面体', nounEn: 'tetrahedra' }，または { hide: '…', show: '…', hideEn: '…', showEn: '…' }．
  *     隠れるのは t:'hull' の部品と，when:'shown' を書いた部品．when:'hidden' の部品は，隠したときだけ描く（頂点の原子など）．
  *     when:'always' の hull は隠さない．
+ *   ligandToggle: true                     … 「酸素（配位子）を隠す」⇄「酸素（配位子）を表示する」のボタン（polyToggle とは独立）．
+ *     元素と文字を変えるとき { elements: ['F'], noun: 'フッ素（配位子）', nounEn: 'fluorine (ligands)' }．既定は elements: ['O']．
+ *     隠れるのは，その元素の atom と，端がその元素の原子にある bond．操作の矢印（arrow，poly）の始点・終点と，輪（ring）の中心にある原子は残す．
+ *     ほかに残したい原子には keep: true を書く．
  *   zoom: true                             … 「拡大」「縮小」と「ドラッグ：回す／ずらす」のボタン．{ steps: [1, 1.5, 2, 3, 4] } で倍率の段を変えられる．
  *     倍率は全パネル共通，ずらす量はパネルごと．文字の大きさと線の太さは変えない．ホイールは使わない（ページのスクロールのまま）．
  */
@@ -49,9 +53,9 @@
   var T = EN ? { hint: 'Drag to rotate', reset: 'Reset view', keys: 'the arrow keys also rotate it' }
              : { hint: 'ドラッグで回せます', reset: '向きを戻す', keys: '矢印キーでも回せます' };
   var TZ = EN ? { zin: 'Zoom in', zout: 'Zoom out', drag: 'Drag:', rot: 'rotate', pan: 'move', panHint: 'Drag to move', resetAll: 'Reset view and zoom', times: '\u00d7',
-                  hide: 'Hide ', show: 'Show ', noun: 'octahedra' }
+                  hide: 'Hide ', show: 'Show ', noun: 'octahedra', lig: 'oxygen (ligands)' }
               : { zin: '拡大', zout: '縮小', drag: 'ドラッグ：', rot: '回す', pan: 'ずらす', panHint: 'ドラッグでずらせます', resetAll: '向きと大きさを戻す', times: '倍',
-                  hide: 'を隠す', show: 'を表示する', noun: '八面体' };
+                  hide: 'を隠す', show: 'を表示する', noun: '八面体', lig: '酸素（配位子）' };
   var FONT = '"DejaVu Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
   var DEG_PER_PX = 0.5, DEG_PER_KEY = 5;
 
@@ -153,6 +157,7 @@
     var b = this.basis(this.home.az, this.home.el, this.home.roll);
     this.c2 = [dot(this.C, b.r), dot(this.C, b.u)];
     this.prepare();
+    if (fig.data.ligandToggle) this.markLigands(fig.data.ligandToggle.elements || ['O']);
     this.box0 = P.box.slice();
     if (P.fit !== false && !P.image) this.box = this.fitBox();     /* 回さない image パネルは元の枠のまま */
   }
@@ -278,6 +283,25 @@
         it._arc = arc;
       }
     });
+  };
+  /* 「配位子を隠す」で描かない部品に印（_lig）を付ける．矢印と結合の端は原子の縁で切ってあるので，端に最も近い原子を，その球の縁から 0.3 以内で探す */
+  Panel.prototype.markLigands = function (els) {
+    var atoms = this.items.filter(function (it) { return it.t === 'atom'; });
+    function isLig(a) { return els.indexOf(a.el) >= 0; }
+    function at(q, tol) {                            /* 点 q にある原子（同じ位置に重なっているものは全部） */
+      var dm = 1e30, out = [];
+      atoms.forEach(function (a) { dm = Math.min(dm, norm(sub(a.p, q))); });
+      atoms.forEach(function (a) { var d = norm(sub(a.p, q)); if (d < dm + 1e-3 && d <= (tol == null ? a.r + 0.3 : tol)) out.push(a); });
+      return out;
+    }
+    var keep = atoms.filter(function (a) { return a.keep; });
+    this.items.forEach(function (it) {
+      if (it.t === 'arrow') keep = keep.concat(at(it.a), at(it.b));
+      else if (it.t === 'poly') keep = keep.concat(at(it.pts[0]), at(it.pts[it.pts.length - 1]));
+      else if (it.t === 'ring') keep = keep.concat(at(it.p, 0.02));
+      else if (it.t === 'bond') it._lig = at(it.a).concat(at(it.b)).some(isLig);
+    });
+    atoms.forEach(function (a) { a._lig = isLig(a) && keep.indexOf(a) < 0; });
   };
   Panel.prototype.subdivTri = function (a, b, c, out) {
     var L = Math.max(norm(sub(a, b)), norm(sub(b, c)), norm(sub(c, a)));
@@ -440,10 +464,11 @@
       texts.push({ it: it, x: x, y: y });
     }
 
-    var noPoly = !!this.fig.polyHidden;
+    var noPoly = !!this.fig.polyHidden, noLig = !!this.fig.ligHidden;
     this.items.forEach(function (it) {
       var q, a, b;
       if (it.when === 'hidden' && !noPoly) return;
+      if (noLig && it._lig) return;
       if (noPoly && (it.when === 'shown' || (it.t === 'hull' && !it.when))) return;
       switch (it.t) {
         case 'atom': {
@@ -721,7 +746,7 @@
     this.shared = { daz: 0, del: 0 };
     this.panels = [];
     this.pending = false;
-    this.zoom = 1; this.panMode = false; this.polyHidden = false;
+    this.zoom = 1; this.panMode = false; this.polyHidden = false; this.ligHidden = false;
     var self = this, Ly = data.layout || {};
     var img = host.querySelector('img');
     var alt = img ? (img.getAttribute('alt') || '') : '';
@@ -812,10 +837,10 @@
       if (typeof ResizeObserver === 'undefined' || d !== self.dpr0) { self.dpr0 = d; self.layout(); }
     });
   }
-  /* 図ごとに有効にするボタン（data.polyToggle，data.zoom）．どちらも無ければ何もしない */
+  /* 図ごとに有効にするボタン（data.polyToggle，data.ligandToggle，data.zoom）．どちらも無ければ何もしない */
   Figure.prototype.extras = function (bar, btnReset) {
-    var self = this, PT = this.data.polyToggle, ZM = this.data.zoom;
-    if (!PT && !ZM) return;
+    var self = this, PT = this.data.polyToggle, LT = this.data.ligandToggle, ZM = this.data.zoom;
+    if (!PT && !LT && !ZM) return;
     bar.style.flexWrap = 'wrap';
     bar.style.gap = '0.35em 0.7em';
     function button(txt, fn, par) {
@@ -832,27 +857,25 @@
       bar.appendChild(s);
       return s;
     }
-    if (PT) {
-      var noun = (EN ? PT.nounEn : PT.noun) || TZ.noun;
-      var hide = (EN ? PT.hideEn : PT.hide) || (EN ? TZ.hide + noun : noun + TZ.hide);
-      var show = (EN ? PT.showEn : PT.show) || (EN ? TZ.show + noun : noun + TZ.show);
-      /* 2 つの文字を同じ所に重ね，片方だけ見せる（押してもボタンの幅が変わらず，並びがずれない） */
-      var bp = button('', function () {
-        self.polyHidden = !self.polyHidden;
-        label();
-        self.drawAll();
-      }, bar);
+    /* 隠す⇄表示するのボタン．2 つの文字を同じ所に重ね，片方だけ見せる（押してもボタンの幅が変わらず，並びがずれない） */
+    function toggle(O, noun0, key) {
+      var noun = (EN ? O.nounEn : O.noun) || noun0;
+      var hide = (EN ? O.hideEn : O.hide) || (EN ? TZ.hide + noun : noun + TZ.hide);
+      var show = (EN ? O.showEn : O.show) || (EN ? TZ.show + noun : noun + TZ.show);
+      var b = button('', function () { self[key] = !self[key]; label(); self.drawAll(); }, bar);
       var words = [hide, show].map(function (w) {
         var e = document.createElement('span');
         e.textContent = w; e.style.gridArea = '1 / 1';
-        bp.appendChild(e);
+        b.appendChild(e);
         return e;
       });
-      bp.style.display = 'inline-grid'; bp.style.justifyItems = 'center';
-      var label = function () { words.forEach(function (e, i) { e.style.visibility = (i === 1) === self.polyHidden ? '' : 'hidden'; }); };
+      function label() { words.forEach(function (e, i) { e.style.visibility = (i === 1) === self[key] ? '' : 'hidden'; }); }
+      b.style.display = 'inline-grid'; b.style.justifyItems = 'center';
       label();
-      this.btnPoly = bp;
+      return b;
     }
+    if (PT) this.btnPoly = toggle(PT, TZ.noun, 'polyHidden');
+    if (LT) this.btnLig = toggle(LT, TZ.lig, 'ligHidden');
     if (ZM) {
       this.zoomSteps = ZM.steps || [1, 1.5, 2, 3, 4];
       btnReset.textContent = TZ.resetAll;
